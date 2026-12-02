@@ -148,12 +148,12 @@ function ComplianceNotifications({ user }) {
       disableRowModal
       matchAllSearchTerms
       resetPaginationKey={statusFilter}
-      filtersSlot={<>
+      leadingFiltersSlot={
         <div className="notifications-filters">
           <label className="notifications-filter notifications-status-filter"><select aria-label="Filter notifications by read status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} data-log-title="Filter notification read status"><option value="all">All notifications</option><option value="unread">Unread</option><option value="read">Read</option></select></label>
         </div>
-        {loadError && <div className="notifications-load-error"><p role="alert">{loadError}</p><ModalButton icon="clock" onClick={() => setLoadVersion((version) => version + 1)} data-log-title="Retry loading notifications">Retry</ModalButton></div>}
-      </>}
+      }
+      filtersSlot={loadError && <div className="notifications-load-error"><p role="alert">{loadError}</p><ModalButton icon="clock" onClick={() => setLoadVersion((version) => version + 1)} data-log-title="Retry loading notifications">Retry</ModalButton></div>}
     />
     {selectedNotification && <NotificationDetailsModal notification={selectedNotification} onClose={closeNotification} readError={selectedUpdate?.error || ""} markingRead={Boolean(selectedUpdate?.pending)} onRetryRead={retryRead} />}
   </>;

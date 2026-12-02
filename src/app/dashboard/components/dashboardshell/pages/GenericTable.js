@@ -31,6 +31,7 @@ export default function GenericTable({
   onAddClient,
   onAddTeam,
   hideDefaultFilter = false,
+  leadingFiltersSlot = null,
   filtersSlot = null,
   resetPaginationKey,
   matchAllSearchTerms = false,
@@ -307,6 +308,7 @@ export default function GenericTable({
           filterValue={filterValue}
           setFilterValue={setFilterValue}
           hideDefaultFilter={hideDefaultFilter}
+          leadingFilters={leadingFiltersSlot}
           customFilters={filtersSlot}
           onAdd={addAction?.onClick}
           addLabel={addAction?.label}

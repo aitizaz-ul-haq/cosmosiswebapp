@@ -64,7 +64,8 @@ html[data-dashboard-theme="dark"] :is(.notifications-error, .notifications-load-
   .notifications-filters { flex-basis: 125px; }
 }
 @media (max-width: 600px) {
-  .notifications-table-page .management-table-filters { flex-basis: 100%; width: 100%; }
+  .notifications-table-page .management-table-filters { flex-basis: 100%; width: 100%; flex-wrap: wrap; }
+  .notifications-table-page .management-filter-search { flex-basis: 100%; }
   .notifications-table-page .generic-table td { grid-template-columns: 88px minmax(0, 1fr); gap: 10px; }
   .notification-details-overlay { padding: 16px; }
   .notification-details-overlay .mk-card { max-height: calc(100dvh - 32px); }

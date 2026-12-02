@@ -11,6 +11,7 @@ export default function ManagementTableToolbar({
   addLogTitle,
   searchPlaceholder,
   hideDefaultFilter = false,
+  leadingFilters = null,
   customFilters = null,
 }) {
   const fields = filterableFields.filter(Boolean);
@@ -35,6 +36,7 @@ export default function ManagementTableToolbar({
     <div className={`management-table-toolbar${hideDefaultFilter ? " has-custom-filters" : ""}`}>
       {!hideDefaultFilter && (
         <div className="management-table-filters">
+          {leadingFilters}
           <div className="management-filter-select">
             <select aria-label={`Filter ${title.toLowerCase()} by field`} value={filterField} onChange={(event) => setFilterField(event.target.value)}>
               <option value="all">All Fields</option>
