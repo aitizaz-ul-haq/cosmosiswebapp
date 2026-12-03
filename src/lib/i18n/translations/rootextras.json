@@ -1,0 +1,179 @@
+{
+  "Unable to log out. Please try again.": ["Abmelden fehlgeschlagen. Bitte versuchen Sie es erneut.", "Impossible de vous déconnecter. Veuillez réessayer.", "No se pudo cerrar sesión. Inténtelo de nuevo.", "Impossibile disconnettersi. Riprova.", "Nie można się wylogować. Spróbuj ponownie.", "Uitloggen is niet gelukt. Probeer het opnieuw.", "Não foi possível terminar a sessão. Tente novamente.", "Det gick inte att logga ut. Försök igen.", "Çıkış yapılamadı. Lütfen yeniden deneyin."],
+  "No data found": [
+    "Keine Daten gefunden",
+    "Aucune donnée trouvée",
+    "No se encontraron datos",
+    "Nessun dato trovato",
+    "Nie znaleziono danych",
+    "Geen gegevens gevonden",
+    "Nenhum dado encontrado",
+    "Inga data hittades",
+    "Veri bulunamadı"
+  ],
+  "All sub-sections completed ({value0})": [
+    "Alle Unterabschnitte abgeschlossen ({value0})",
+    "Toutes les sous-sections terminées ({value0})",
+    "Todas las subsecciones completadas ({value0})",
+    "Tutte le sottosezioni completate ({value0})",
+    "Wszystkie podsekcje ukończone ({value0})",
+    "Alle onderdelen voltooid ({value0})",
+    "Todas as subsecções concluídas ({value0})",
+    "Alla underavsnitt klara ({value0})",
+    "Tüm alt bölümler tamamlandı ({value0})"
+  ],
+  "Choose your preferred interface language": [
+    "Wählen Sie Ihre bevorzugte Oberflächensprache",
+    "Choisissez votre langue d'interface préférée",
+    "Elija su idioma de interfaz preferido",
+    "Scegli la lingua dell'interfaccia",
+    "Wybierz preferowany język interfejsu",
+    "Kies uw voorkeurstaal voor de interface",
+    "Escolha o idioma preferido da interface",
+    "Välj önskat gränssnittsspråk",
+    "Tercih ettiğiniz arayüz dilini seçin"
+  ],
+  "Edit {section}": [
+    "{section} bearbeiten",
+    "Modifier {section}",
+    "Editar {section}",
+    "Modifica {section}",
+    "Edytuj {section}",
+    "{section} bewerken",
+    "Editar {section}",
+    "Redigera {section}",
+    "{section} düzenle"
+  ],
+  "Only interface text is translated. Enter and view all data in English.": [
+    "Nur Oberflächentexte werden übersetzt. Geben Sie alle Daten auf Englisch ein und zeigen Sie sie auf Englisch an.",
+    "Seul le texte de l'interface est traduit. Saisissez et consultez toutes les données en anglais.",
+    "Solo se traduce el texto de la interfaz. Introduzca y consulte todos los datos en inglés.",
+    "Viene tradotto solo il testo dell'interfaccia. Inserisci e visualizza tutti i dati in inglese.",
+    "Tłumaczony jest tylko interfejs. Wprowadzaj i przeglądaj wszystkie dane po angielsku.",
+    "Alleen de interfacetekst wordt vertaald. Voer alle gegevens in het Engels in en bekijk ze in het Engels.",
+    "Apenas o texto da interface é traduzido. Introduza e consulte todos os dados em inglês.",
+    "Endast gränssnittstexten översätts. Ange och visa alla uppgifter på engelska.",
+    "Yalnızca arayüz metni çevrilir. Tüm verileri İngilizce girin ve görüntüleyin."
+  ],
+  "Saving preferences...": [
+    "Einstellungen werden gespeichert...",
+    "Enregistrement des préférences...",
+    "Guardando preferencias...",
+    "Salvataggio preferenze...",
+    "Zapisywanie preferencji...",
+    "Voorkeuren opslaan...",
+    "A guardar preferências...",
+    "Sparar inställningar...",
+    "Tercihler kaydediliyor..."
+  ],
+  "Unable to save your preferences. Please try again.": [
+    "Ihre Einstellungen konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+    "Impossible d'enregistrer vos préférences. Veuillez réessayer.",
+    "No se pudieron guardar sus preferencias. Inténtelo de nuevo.",
+    "Impossibile salvare le preferenze. Riprova.",
+    "Nie można zapisać preferencji. Spróbuj ponownie.",
+    "Uw voorkeuren konden niet worden opgeslagen. Probeer het opnieuw.",
+    "Não foi possível guardar as suas preferências. Tente novamente.",
+    "Det gick inte att spara inställningarna. Försök igen.",
+    "Tercihleriniz kaydedilemedi. Lütfen yeniden deneyin."
+  ],
+  "Your preferences are saved to your account across devices.": [
+    "Ihre Einstellungen werden geräteübergreifend in Ihrem Konto gespeichert.",
+    "Vos préférences sont enregistrées dans votre compte sur tous vos appareils.",
+    "Sus preferencias se guardan en su cuenta para todos sus dispositivos.",
+    "Le preferenze vengono salvate nel tuo account su tutti i dispositivi.",
+    "Preferencje są zapisywane na koncie na wszystkich urządzeniach.",
+    "Uw voorkeuren worden in uw account opgeslagen voor al uw apparaten.",
+    "As suas preferências são guardadas na sua conta em todos os dispositivos.",
+    "Dina inställningar sparas på ditt konto på alla enheter.",
+    "Tercihleriniz tüm cihazlarınız için hesabınıza kaydedilir."
+  ],
+  "matching “{value0}”": [
+    "passend zu „{value0}“",
+    "correspondant à « {value0} »",
+    "que coinciden con «{value0}»",
+    "corrispondenti a «{value0}»",
+    "pasujących do „{value0}”",
+    "overeenkomend met ‘{value0}’",
+    "correspondentes a «{value0}»",
+    "som matchar ”{value0}”",
+    "“{value0}” ile eşleşen"
+  ],
+  "{section} is unavailable": [
+    "{section} ist nicht verfügbar",
+    "{section} est indisponible",
+    "{section} no está disponible",
+    "{section} non è disponibile",
+    "{section} jest niedostępne",
+    "{section} is niet beschikbaar",
+    "{section} está indisponível",
+    "{section} är inte tillgänglig",
+    "{section} kullanılamıyor"
+  ],
+  "{value0} functions in {value1} sections": [
+    "{value0} Funktionen in {value1} Abschnitten",
+    "{value0} fonctions dans {value1} sections",
+    "{value0} funciones en {value1} secciones",
+    "{value0} funzioni in {value1} sezioni",
+    "{value0} funkcji w {value1} sekcjach",
+    "{value0} functies in {value1} onderdelen",
+    "{value0} funções em {value1} secções",
+    "{value0} funktioner i {value1} avsnitt",
+    "{value1} bölümde {value0} işlev"
+  ],
+  "{value0} of {value1} sub-sections completed": [
+    "{value0} von {value1} Unterabschnitten abgeschlossen",
+    "{value0} sous-sections terminées sur {value1}",
+    "{value0} de {value1} subsecciones completadas",
+    "{value0} di {value1} sottosezioni completate",
+    "Ukończono {value0} z {value1} podsekcji",
+    "{value0} van {value1} onderdelen voltooid",
+    "{value0} de {value1} subsecções concluídas",
+    "{value0} av {value1} underavsnitt klara",
+    "{value1} alt bölümden {value0} tanesi tamamlandı"
+  ],
+  "Edit schedule for {value0}": [
+    "Zeitplan für {value0} bearbeiten",
+    "Modifier le planning de {value0}",
+    "Editar programación de {value0}",
+    "Modifica programma di {value0}",
+    "Edytuj harmonogram dla {value0}",
+    "Planning voor {value0} bewerken",
+    "Editar agendamento de {value0}",
+    "Redigera schema för {value0}",
+    "{value0} için takvimi düzenle"
+  ],
+  "Schedule onboarding for {value0}": [
+    "Onboarding für {value0} planen",
+    "Planifier l’entrée en relation de {value0}",
+    "Programar incorporación de {value0}",
+    "Programma l’attivazione di {value0}",
+    "Zaplanuj wdrożenie dla {value0}",
+    "Onboarding voor {value0} plannen",
+    "Agendar integração de {value0}",
+    "Schemalägg introduktion för {value0}",
+    "{value0} için müşteri kabulünü planla"
+  ],
+  "{value0} does not exist in {value1} on that date (clocks change).": [
+    "{value0} gibt es an diesem Datum in {value1} nicht (Zeitumstellung).",
+    "{value0} n’existe pas à {value1} à cette date (changement d’heure).",
+    "{value0} no existe en {value1} en esa fecha (cambio de hora).",
+    "{value0} non esiste a {value1} in quella data (cambio di orario).",
+    "Godzina {value0} nie istnieje w {value1} w tym dniu (zmiana czasu).",
+    "{value0} bestaat op die datum niet in {value1} (klokverzet).",
+    "{value0} não existe em {value1} nessa data (mudança de hora).",
+    "{value0} finns inte i {value1} det datumet (tidsomställning).",
+    "{value0}, {value1} konumunda o tarihte mevcut değil (saat değişikliği)."
+  ],
+  "The selected date and time has already passed.": [
+    "Das gewählte Datum und die Uhrzeit liegen bereits in der Vergangenheit.",
+    "La date et l’heure sélectionnées sont déjà passées.",
+    "La fecha y hora seleccionadas ya han pasado.",
+    "La data e l’ora selezionate sono già trascorse.",
+    "Wybrana data i godzina już minęły.",
+    "De geselecteerde datum en tijd zijn al verstreken.",
+    "A data e a hora selecionadas já passaram.",
+    "Valt datum och klockslag har redan passerat.",
+    "Seçilen tarih ve saat zaten geçti."
+  ]
+}

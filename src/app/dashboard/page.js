@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { dashboardConfigs } from "./config";
 import { logUIAction } from "@/lib/logUIAction";
 import { getRoleLabel } from "@/lib/roles";
+import { useTranslation, UiText } from "@/app/context/LanguageContext";
 import { useUser } from "../context/UserContext";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -55,7 +56,7 @@ const getPageMap = (userRole, setActiveMenu) => {
     scheduled: <ScheduledPage />,
     approvals: <ApprovalsPage />,
     reports: <ReportsPage />,
-    profile: <ProfilePage />,
+    profile: <SettingsPage />,
     companies: <CompaniesPage />,
     onboarding: <OnboardingPage />,
     supervisors: <SupervisorsPage />,
@@ -101,19 +102,20 @@ const getPageMap = (userRole, setActiveMenu) => {
 
   return {
     ...baseMap,
-    dashboard: <div>🏠 Super Admin Dashboard Overview</div>,
+    dashboard: <div><UiText text="🏠 Super Admin Dashboard Overview" /></div>,
   };
 };
 
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<p>Loading...</p>}>
+    <Suspense fallback={<p><UiText text="Loading..." /></p>}>
       <Dashboard />
     </Suspense>
   );
 }
 
 function Dashboard() {
+  const { t: tUi } = useTranslation();
   const { user, logout, loading } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -146,7 +148,7 @@ function Dashboard() {
     }
   }, [user, router, activeMenu, searchParams, loading]);
 
-  if (loading || !user) return <p>Loading...</p>;
+  if (loading || !user) return <p><UiText text="Loading..." /></p>;
 
   const handleLogout = async () => {
     if (logoutPending.current) return;
@@ -159,7 +161,7 @@ function Dashboard() {
     } catch (err) {
       logoutPending.current = false;
       console.error("Logout failed:", err);
-      window.alert("Unable to log out. Please try again.");
+      window.alert(tUi("Unable to log out. Please try again."));
     }
   };
 
@@ -175,7 +177,7 @@ function Dashboard() {
     >
       {/* 🔒 Tracks every button/menu interaction in the dashboard for the audit log */}
       <ActionLogger context="dashboard" />
-      {getPageMap(user.role, setActiveMenu)[activeMenu] || <div>Welcome {getRoleLabel(user.role)}!</div>}
+      {getPageMap(user.role, setActiveMenu)[activeMenu] || <div><UiText text="Welcome" /> {getRoleLabel(user.role)}!</div>}
     </DashboardShell>
   );
 }

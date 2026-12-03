@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -54,6 +56,7 @@ function restoreTeamTriggerFocus(trigger) {
 }
 
 function TeamFormModal({ mode, form, managers, error, submitting, onChange, onLeaderChange, onMemberChange, onAddMember, onRemoveMember, onSubmit, onClose }) {
+  const { t: tUi } = useTranslation();
   const isEdit = mode === "edit";
   const managerIds = new Set(managers.map((manager) => String(manager._id)));
   const availableCount = managers.filter((manager) => String(manager._id) !== form.leaderUserId && !form.memberUserIds.includes(String(manager._id))).length;
@@ -63,7 +66,7 @@ function TeamFormModal({ mode, form, managers, error, submitting, onChange, onLe
   return createPortal(
     <ModalShell
       icon="users"
-      title={isEdit ? "Edit Team" : "Add Team"}
+      title={isEdit ? tUi("Edit Team") : tUi("Add Team")}
       subtitle="Choose one investment manager to lead the team, then add its members."
       size="md"
       overlayClassName="teams-modal-overlay"
@@ -74,21 +77,21 @@ function TeamFormModal({ mode, form, managers, error, submitting, onChange, onLe
       dismissOnOverlay={!submitting}
       footer={
         <>
-          <ModalButton variant="neutral" onClick={onClose} disabled={submitting}>Cancel</ModalButton>
+          <ModalButton variant="neutral" onClick={onClose} disabled={submitting}><UiText text={"Cancel"} /></ModalButton>
           <ModalButton type="submit" variant="primary" icon="save" disabled={submitting || managers.length < 2} data-log-title={isEdit ? "Save team changes" : "Create team"}>
-            {submitting ? "Saving…" : isEdit ? "Save Changes" : "Add Team"}
+            {submitting ? <UiText text={"Saving…"} /> : isEdit ? <UiText text={"Save Changes"} /> : <UiText text={"Add Team"} />}
           </ModalButton>
         </>
       }
     >
-      {error && <p className="teams-error" role="alert">{error}</p>}
-      {managers.length < 2 && <p className="teams-notice">At least two active investment managers are needed: one team leader and one team member.</p>}
-      {selectedUnavailable && <p className="teams-notice">An assigned investment manager is no longer available. Choose a replacement or remove the member before saving.</p>}
+      {error && <p className="teams-error" role="alert"><UiText text={error} /></p>}
+      {managers.length < 2 && <p className="teams-notice"><UiText text={"At least two active investment managers are needed: one team leader and one team member."} /></p>}
+      {selectedUnavailable && <p className="teams-notice"><UiText text={"An assigned investment manager is no longer available. Choose a replacement or remove the member before saving."} /></p>}
       <ModalGrid cols={1}>
         <ModalInput label="Team Name" name="name" icon="users" required autoFocus maxLength={120} value={form.name} onChange={(event) => onChange(event.target.value)} disabled={submitting} placeholder="Enter team name" />
         <ModalSelect label="Team Leader" name="leaderUserId" icon="user" required value={form.leaderUserId} onChange={(event) => onLeaderChange(event.target.value)} disabled={submitting} hint="The team has one leader, selected from your investment managers.">
-          <option value="">Select Investment Manager</option>
-          {form.leaderUserId && !managerIds.has(form.leaderUserId) && <option value={form.leaderUserId} disabled>Unavailable investment manager — choose a replacement</option>}
+          <option value=""><UiText text={"Select Investment Manager"} /></option>
+          {form.leaderUserId && !managerIds.has(form.leaderUserId) && <option value={form.leaderUserId} disabled><UiText text={"Unavailable investment manager — choose a replacement"} /></option>}
           {managers.map((manager) => <option key={manager._id} value={String(manager._id)}>{managerName(manager)}</option>)}
         </ModalSelect>
       </ModalGrid>
@@ -96,9 +99,9 @@ function TeamFormModal({ mode, form, managers, error, submitting, onChange, onLe
         <div className="teams-member-fields">
           {form.memberUserIds.map((memberId, index) => (
             <div className="teams-member-field" key={index}>
-              <ModalSelect label={`Team Member ${index + 1}`} name={`memberUserIds.${index}`} icon="user" required value={memberId} onChange={(event) => onMemberChange(index, event.target.value)} disabled={submitting}>
-                <option value="">Select Investment Manager</option>
-                {memberId && !managerIds.has(memberId) && <option value={memberId} disabled>Unavailable investment manager — choose a replacement</option>}
+              <ModalSelect label={tUi("Team Member {value0}", { value0: index + 1 })} name={`memberUserIds.${index}`} icon="user" required value={memberId} onChange={(event) => onMemberChange(index, event.target.value)} disabled={submitting}>
+                <option value=""><UiText text={"Select Investment Manager"} /></option>
+                {memberId && !managerIds.has(memberId) && <option value={memberId} disabled><UiText text={"Unavailable investment manager — choose a replacement"} /></option>}
                 {managers.filter((manager) => {
                   const id = String(manager._id);
                   return id !== form.leaderUserId && (id === memberId || !form.memberUserIds.includes(id));
@@ -108,8 +111,8 @@ function TeamFormModal({ mode, form, managers, error, submitting, onChange, onLe
             </div>
           ))}
         </div>
-        <ModalButton variant="violet" icon="userPlus" className="teams-add-member" onClick={onAddMember} disabled={submitting || !canAddMember} data-log-title="Add another team member">Add Team Member</ModalButton>
-        {!canAddMember && <p className="mk-hint">{form.memberUserIds.some((id) => !id) ? "Choose an investment manager in each member field before adding another." : "All available investment managers have been selected."}</p>}
+        <ModalButton variant="violet" icon="userPlus" className="teams-add-member" onClick={onAddMember} disabled={submitting || !canAddMember} data-log-title="Add another team member"><UiText text={"Add Team Member"} /></ModalButton>
+        {!canAddMember && <p className="mk-hint">{form.memberUserIds.some((id) => !id) ? <UiText text={"Choose an investment manager in each member field before adding another."} /> : <UiText text={"All available investment managers have been selected."} />}</p>}
       </ModalSection>
     </ModalShell>,
     document.body
@@ -117,20 +120,21 @@ function TeamFormModal({ mode, form, managers, error, submitting, onChange, onLe
 }
 
 function TeamDetailsModal({ team, onClose }) {
+  const { t: tUi } = useTranslation();
   const emailHref = teamEmailHref(team, true);
   return createPortal(
     <ModalShell
       icon="users"
       title="Team Details"
-      subtitle={team.name}
+      subtitle={<>{team.name}</>}
       size="md"
       overlayClassName="teams-modal-overlay"
       onClose={onClose}
       closeLogTitle={`Closed team details: ${team.name}`}
       footer={
         <>
-          <ModalButton variant="neutral" onClick={onClose} autoFocus>Close</ModalButton>
-          {emailHref ? <a className="mk-btn mk-btn-primary" href={emailHref} title="Open a group email to the team leader and every member" data-log-title={`Send message to team: ${team.name}`}><Icon name="mail" size={17} />Send message to team</a> : <ModalButton variant="primary" icon="mail" disabled title="Every team member and the leader need an email address">Send message to team</ModalButton>}
+          <ModalButton variant="neutral" onClick={onClose} autoFocus><UiText text={"Close"} /></ModalButton>
+          {emailHref ? <a className="mk-btn mk-btn-primary" href={emailHref} title={tUi("Open a group email to the team leader and every member")} data-log-title={`Send message to team: ${team.name}`}><Icon name="mail" size={17} /><UiText text={"Send message to team"} /></a> : <ModalButton variant="primary" icon="mail" disabled title="Every team member and the leader need an email address"><UiText text={"Send message to team"} /></ModalButton>}
         </>
       }
     >
@@ -154,14 +158,15 @@ function TeamDetailsModal({ team, onClose }) {
           })}
         </ul>
       </ModalSection>
-      <p className="mk-hint">Send message to team opens your email application with the team leader and all members included.</p>
-      {!emailHref && <p className="teams-notice" role="status">Group messaging is unavailable until every team member and the leader have an email address. Update their investment manager accounts first.</p>}
+      <p className="mk-hint"><UiText text={"Send message to team opens your email application with the team leader and all members included."} /></p>
+      {!emailHref && <p className="teams-notice" role="status"><UiText text={"Group messaging is unavailable until every team member and the leader have an email address. Update their investment manager accounts first."} /></p>}
     </ModalShell>,
     document.body
   );
 }
 
 export default function TeamsPage() {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const [teams, setTeams] = useState([]);
   const [managers, setManagers] = useState([]);
@@ -343,20 +348,20 @@ export default function TeamsPage() {
         const team = row.original;
         const leaderHref = teamEmailHref(team);
         return <div className="management-row-actions teams-row-actions">
-          {leaderHref ? <a className="management-row-action is-neutral" href={leaderHref} title={`Email ${managerName(team.leader)}`} data-log-title={`Email Team Leader: ${team.name}`}><Icon name="mail" size={16} />Email Team Leader</a> : <button type="button" className="management-row-action is-neutral" disabled title="The team leader's email is unavailable"><Icon name="mail" size={16} />Email Team Leader</button>}
-          <button type="button" className="management-row-action is-edit" onClick={(event) => openEdit(team, event)} data-team-id={team._id} data-team-action="edit" data-log-title={`Edit team: ${team.name}`}><Icon name="pencil" size={16} />Edit</button>
-          <button type="button" className="management-row-action is-info" onClick={(event) => { returnFocus.current = event.currentTarget; setViewId(team._id); }} data-team-id={team._id} data-team-action="view" data-log-title={`View team: ${team.name}`}><Icon name="eye" size={16} />View</button>
-          <button type="button" className="management-row-action is-danger" onClick={(event) => { returnFocus.current = event.currentTarget; setDeleteError(""); setDeleteTarget(team); }} data-team-id={team._id} data-team-action="delete" data-log-title={`Delete team: ${team.name}`}><Icon name="trash" size={16} />Delete</button>
+          {leaderHref ? <a className="management-row-action is-neutral" href={leaderHref} title={tUi("Email {value0}", { value0: managerName(team.leader) })} data-log-title={`Email Team Leader: ${team.name}`}><Icon name="mail" size={16} /><UiText text={"Email Team Leader"} /></a> : <button type="button" className="management-row-action is-neutral" disabled title={tUi("The team leader's email is unavailable")}><Icon name="mail" size={16} /><UiText text={"Email Team Leader"} /></button>}
+          <button type="button" className="management-row-action is-edit" onClick={(event) => openEdit(team, event)} data-team-id={team._id} data-team-action="edit" data-log-title={`Edit team: ${team.name}`}><Icon name="pencil" size={16} /><UiText text={"Edit"} /></button>
+          <button type="button" className="management-row-action is-info" onClick={(event) => { returnFocus.current = event.currentTarget; setViewId(team._id); }} data-team-id={team._id} data-team-action="view" data-log-title={`View team: ${team.name}`}><Icon name="eye" size={16} /><UiText text={"View"} /></button>
+          <button type="button" className="management-row-action is-danger" onClick={(event) => { returnFocus.current = event.currentTarget; setDeleteError(""); setDeleteTarget(team); }} data-team-id={team._id} data-team-action="delete" data-log-title={`Delete team: ${team.name}`}><Icon name="trash" size={16} /><UiText text={"Delete"} /></button>
         </div>;
       },
     },
   ];
   const viewedTeam = teams.find((team) => team._id === viewId);
 
-  if (user?.role !== "supervisor") return <p className="teams-notice">Teams are managed by your Compliance Officer.</p>;
+  if (user?.role !== "supervisor") return <p className="teams-notice"><UiText text={"Teams are managed by your Compliance Officer."} /></p>;
 
   return <>
-    {loadError && <div className="teams-page-notice"><p className="teams-error" role="alert">{loadError}</p><ModalButton icon="clock" onClick={() => setLoadVersion((value) => value + 1)} data-log-title="Retry loading teams">Retry</ModalButton></div>}
+    {loadError && <div className="teams-page-notice"><p className="teams-error" role="alert">{loadError}</p><ModalButton icon="clock" onClick={() => setLoadVersion((value) => value + 1)} data-log-title="Retry loading teams"><UiText text={"Retry"} /></ModalButton></div>}
     {deleteError && <p className="teams-error teams-page-notice" role="alert">{deleteError}</p>}
     <GenericTable title="Teams" description="Organize your investment managers into teams and manage their leaders and members." className="teams-page" data={teams} columns={columns} filterableFields={["name", "leaderName", "memberNames"]} loading={loading} onAddTeam={openAdd} disableRowModal />
     {formMode && <TeamFormModal mode={formMode} form={form} managers={managers} error={formError} submitting={submitting} onChange={(name) => setForm((previous) => ({ ...previous, name }))} onLeaderChange={handleLeaderChange} onMemberChange={(index, id) => setForm((previous) => ({ ...previous, memberUserIds: previous.memberUserIds.map((value, position) => position === index ? id : value) }))} onAddMember={() => setForm((previous) => ({ ...previous, memberUserIds: [...previous.memberUserIds, ""] }))} onRemoveMember={(index) => setForm((previous) => ({ ...previous, memberUserIds: previous.memberUserIds.filter((_, position) => position !== index) }))} onSubmit={handleSubmit} onClose={closeForm} />}

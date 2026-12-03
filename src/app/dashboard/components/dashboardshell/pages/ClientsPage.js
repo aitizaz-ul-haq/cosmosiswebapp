@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useId, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -24,11 +26,12 @@ import { logUIAction } from "@/lib/logUIAction";
 
 // Form controls that keep the native `required` attribute on the input itself.
 function FormInput({ label, icon, hint, id, required, ...inputProps }) {
+  const { t: tUi } = useTranslation();
   const autoId = useId();
   const inputId = id || autoId;
   return (
     <ModalField label={label} required={required} icon={icon} hint={hint} htmlFor={inputId}>
-      <input id={inputId} required={required} {...inputProps} />
+      <input id={inputId} required={required} {...inputProps} placeholder={tUi(inputProps.placeholder)} />
     </ModalField>
   );
 }
@@ -47,17 +50,18 @@ function FormSelect({ label, icon, hint, id, required, children, ...selectProps 
 }
 
 function FormPassword({ label, hint, id, required, ...inputProps }) {
+  const { t: tUi } = useTranslation();
   const autoId = useId();
   const inputId = id || autoId;
   const [shown, setShown] = useState(false);
   return (
     <ModalField label={label} required={required} icon="lock" hint={hint} htmlFor={inputId}>
-      <input id={inputId} required={required} type={shown ? "text" : "password"} {...inputProps} />
+      <input id={inputId} required={required} type={shown ? "text" : "password"} {...inputProps} placeholder={tUi(inputProps.placeholder)} />
       <button
         type="button"
         className="mk-control-btn"
         onClick={() => setShown((s) => !s)}
-        aria-label={shown ? "Hide password" : "Show password"}
+        aria-label={shown ? tUi("Hide password") : tUi("Show password")}
       >
         <Icon name={shown ? "eyeOff" : "eye"} size={18} />
       </button>
@@ -75,13 +79,11 @@ function SharePanel({ form, rmUsers, onSharedChange, onToggleRm }) {
           type="checkbox"
           checked={form.isShared}
           onChange={(e) => onSharedChange(e.target.checked)}
-        />
-        Shared client (assign to additional Investment Managers)
-      </label>
+        /><UiText text={"Shared client (assign to additional Investment Managers)"} /></label>
       {form.isShared && (
         <div className="mk-check-list">
           {others.length === 0 ? (
-            <span className="mk-hint">No other Investment Managers available to share with.</span>
+            <span className="mk-hint"><UiText text={"No other Investment Managers available to share with."} /></span>
           ) : (
             others.map((rm) => (
               <label key={rm._id} className="mk-check">
@@ -101,6 +103,7 @@ function SharePanel({ form, rmUsers, onSharedChange, onToggleRm }) {
 }
 
 export default function ClientsPage() {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -164,7 +167,7 @@ export default function ClientsPage() {
     });
     if (!res.ok) {
       const result = await res.json().catch(() => ({}));
-      window.alert(result?.error || "Failed to delete client");
+      window.alert(tUi(result?.error || "Failed to delete client"));
       return;
     }
     setClients((prev) =>
@@ -304,6 +307,7 @@ export default function ClientsPage() {
 
   // Progress oval: neutral, light-bordered pill showing percentage + phase
   const ProgressOval = ({ client }) => {
+  const { t: tUi } = useTranslation();
     // Progress oval only applies to individual onboarding type
     if ((client?.onboardingType || "individual") !== "individual") {
       return <span>—</span>;
@@ -311,7 +315,7 @@ export default function ClientsPage() {
     const cfg = getPhaseConfig(client);
     return (
       <span
-        title={`Progress is ${cfg.pct}% — the client is at Phase ${cfg.phase} of 6: ${cfg.name}`}
+        title={tUi("Progress is {value0}% — the client is at Phase {value1} of 6: {value2}", { value0: cfg.pct, value1: cfg.phase, value2: cfg.name })}
         style={{
           display: "inline-block",
           textAlign: "center",
@@ -326,7 +330,7 @@ export default function ClientsPage() {
           whiteSpace: "nowrap",
         }}
       >
-        {cfg.pct}% · Phase {cfg.phase}
+        {cfg.pct}<UiText text={"% · Phase "} />{cfg.phase}
       </span>
     );
   };
@@ -462,7 +466,7 @@ export default function ClientsPage() {
     });
     const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-      window.alert(result?.error || "Failed to create client");
+      window.alert(tUi(result?.error || "Failed to create client"));
       return;
     }
     if (result?.client) {
@@ -526,7 +530,7 @@ export default function ClientsPage() {
     });
     const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-      window.alert(result?.error || "Failed to update client");
+      window.alert(tUi(result?.error || "Failed to update client"));
       return;
     }
     if (result?.user?._id) {
@@ -572,7 +576,7 @@ export default function ClientsPage() {
       );
       const assignResult = await assignRes.json().catch(() => ({}));
       if (!assignRes.ok) {
-        window.alert(assignResult?.error || "Failed to update client details");
+        window.alert(tUi(assignResult?.error || "Failed to update client details"));
         return;
       }
       if (assignResult?.client) {
@@ -665,45 +669,37 @@ export default function ClientsPage() {
           <button
             type="button"
             onClick={() => handleEmail(row?.original?.email)}
-            title="Send email now"
+            title={tUi("Send email now")}
             data-log-title={`Email Client button clicked: ${row?.original?.fullName || row?.original?.email || row?.original?._id}`}
             className="management-row-action is-neutral"
           >
-            <Icon name="mail" size={16} />
-            Email
-          </button>
+            <Icon name="mail" size={16} /><UiText text={"Email"} /></button>
           {!isWorkflowStatus(row?.original?.status) && (
             <button
               type="button"
               onClick={() => openEditModal(row?.original)}
-              title="Edit client details"
+              title={tUi("Edit client details")}
               data-log-title={`Edit Client button clicked: ${row?.original?.fullName || row?.original?.username || row?.original?._id}`}
               className="management-row-action is-edit"
             >
-              <Icon name="pencil" size={16} />
-              Edit
-            </button>
+              <Icon name="pencil" size={16} /><UiText text={"Edit"} /></button>
           )}
           <button
             type="button"
             onClick={() => openInfoModal(row?.original)}
-            title="Show client info"
+            title={tUi("Show client info")}
             data-log-title={`Info Client button clicked: ${row?.original?.fullName || row?.original?.username || row?.original?._id}`}
             className="management-row-action is-info"
           >
-            <Icon name="info" size={16} />
-            Info
-          </button>
+            <Icon name="info" size={16} /><UiText text={"Info"} /></button>
           <button
             type="button"
             onClick={() => handleDelete(row?.original)}
-            title="Delete client"
+            title={tUi("Delete client")}
             data-log-title={`Delete Client button clicked: ${row?.original?.fullName || row?.original?.username || row?.original?._id}`}
             className="management-row-action is-danger"
           >
-            <Icon name="trash" size={16} />
-            Delete
-          </button>
+            <Icon name="trash" size={16} /><UiText text={"Delete"} /></button>
         </div>
       ),
     },
@@ -735,9 +731,7 @@ export default function ClientsPage() {
             color: "#7f1d1d",
             fontWeight: 600,
           }}
-        >
-          No company assigned to your account. Please contact administrator.
-        </div>
+        ><UiText text={"No company assigned to your account. Please contact administrator."} /></div>
       )}
       {error ? (
         <div
@@ -750,7 +744,7 @@ export default function ClientsPage() {
             fontWeight: 600,
           }}
         >
-          {error}
+          <UiText text={error} />
         </div>
       ) : null}
 
@@ -774,9 +768,7 @@ export default function ClientsPage() {
           icon="userPlus"
           title="Add Client"
           subtitle={
-            isRm
-              ? "Enter the client's basic information to submit for approval."
-              : "Enter the client's information to create a new client record."
+            isRm ? tUi("Enter the client's basic information to submit for approval.") : tUi("Enter the client's information to create a new client record.")
           }
           onClose={closeAddModal}
           closeLogTitle="Closed Add Client form"
@@ -784,12 +776,8 @@ export default function ClientsPage() {
           dismissOnOverlay={false}
           footer={
             <>
-              <ModalButton variant="danger" onClick={closeAddModal}>
-                Cancel
-              </ModalButton>
-              <ModalButton variant="primary" icon="save" type="submit">
-                Save
-              </ModalButton>
+              <ModalButton variant="danger" onClick={closeAddModal}><UiText text={"Cancel"} /></ModalButton>
+              <ModalButton variant="primary" icon="save" type="submit"><UiText text={"Save"} /></ModalButton>
             </>
           }
         >
@@ -867,7 +855,7 @@ export default function ClientsPage() {
                 onChange={handleAddChange("assignedToUserId")}
                 required
               >
-                <option value="">Select Investment Manager</option>
+                <option value=""><UiText text={"Select Investment Manager"} /></option>
                 {rmUsers.map((rm) => (
                   <option key={rm._id} value={rm._id}>
                     {rm.fullName || rm.username}
@@ -922,12 +910,8 @@ export default function ClientsPage() {
           dismissOnOverlay={false}
           footer={
             <>
-              <ModalButton variant="danger" onClick={closeEditModal}>
-                Cancel
-              </ModalButton>
-              <ModalButton variant="primary" icon="save" type="submit">
-                Save Changes
-              </ModalButton>
+              <ModalButton variant="danger" onClick={closeEditModal}><UiText text={"Cancel"} /></ModalButton>
+              <ModalButton variant="primary" icon="save" type="submit"><UiText text={"Save Changes"} /></ModalButton>
             </>
           }
         >
@@ -1000,7 +984,7 @@ export default function ClientsPage() {
                 value={editForm.assignedToUserId}
                 onChange={handleEditChange("assignedToUserId")}
               >
-                <option value="">Reassign Investment Manager (optional)</option>
+                <option value=""><UiText text={"Reassign Investment Manager (optional)"} /></option>
                 {rmUsers.map((rm) => (
                   <option key={rm._id} value={rm._id}>
                     {rm.fullName || rm.username}
@@ -1047,7 +1031,7 @@ export default function ClientsPage() {
       {showInfoModal && infoClient && infoClient.status !== "scheduled" && (
         <ModalShell
           avatar={initialsOf(infoName)}
-          title={infoName}
+          title={<>{infoName}</>}
           badges={
             <>
               {infoClient.companyName ? (
@@ -1071,17 +1055,13 @@ export default function ClientsPage() {
                 icon="mail"
                 onClick={() => handleEmail(infoClient?.email)}
                 data-log-title={`Email Client button clicked (info modal): ${infoClient?.fullName || infoClient?.email}`}
-              >
-                Email
-              </ModalButton>
+              ><UiText text={"Email"} /></ModalButton>
               <ModalButton
                 variant="neutral"
                 icon="x"
                 onClick={closeInfoModal}
                 data-log-title="Close Client Info modal"
-              >
-                Close
-              </ModalButton>
+              ><UiText text={"Close"} /></ModalButton>
             </>
           }
         >
@@ -1132,11 +1112,11 @@ export default function ClientsPage() {
                 {infoPhase ? (
                   <div
                     className="mk-progress-box"
-                    title={`Progress is ${infoPhase.pct}% — the client is at Phase ${infoPhase.phase} of 6: ${infoPhase.name}`}
+                    title={tUi("Progress is {value0}% — the client is at Phase {value1} of 6: {value2}", { value0: infoPhase.pct, value1: infoPhase.phase, value2: infoPhase.name })}
                   >
                     <div className="mk-progress-row">
                       <Icon name="chart" size={17} className="mk-detail-icon" />
-                      <span style={{ fontSize: "0.85rem", color: "#6d7692" }}>Progress</span>
+                      <span style={{ fontSize: "0.85rem", color: "#6d7692" }}><UiText text={"Progress"} /></span>
                       <StatusPill tone="slate">{infoPhase.pct}%</StatusPill>
                       <div
                         className="mk-progress"
@@ -1194,7 +1174,7 @@ export default function ClientsPage() {
                 icon="calendar"
                 label="Created"
                 value={
-                  infoClient?.createdAt ? new Date(infoClient.createdAt).toLocaleString() : "—"
+                  infoClient?.createdAt ? new Date(infoClient.createdAt).toLocaleString("en-GB") : "—"
                 }
               />
             </DetailList>

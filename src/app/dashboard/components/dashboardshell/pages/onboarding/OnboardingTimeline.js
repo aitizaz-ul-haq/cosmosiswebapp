@@ -1,9 +1,12 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 // Form phases toggle their inline details; Phase 0 opens the document reader.
 export default function OnboardingTimeline({ phases, activePhase, expandedPhase, onSelect, isPhaseSubmitted }) {
+  const { t: tUi } = useTranslation();
   return (
-    <div className="onb-timeline-scroll" role="region" aria-label="Onboarding phases" tabIndex={0}>
+    <div className="onb-timeline-scroll" role="region" aria-label={tUi("Onboarding phases")} tabIndex={0}>
       <div className="onb-timeline">
         {phases.map((phase) => {
           const isActive = activePhase === phase.id;
@@ -17,7 +20,7 @@ export default function OnboardingTimeline({ phases, activePhase, expandedPhase,
               id={`onb-phase-trigger-${phase.id}`}
               className={`onb-tl-step ${submitted ? "submitted" : "pending"}${isActive ? " active" : ""}${isExpanded ? " expanded" : ""}`}
               onClick={() => onSelect(phase.id)}
-              aria-label={`Phase ${phase.id}: ${phase.name} — ${submitted ? "Submitted" : "Not submitted"}`}
+              aria-label={tUi("Phase {value0}: {value1} — {value2}", { value0: phase.id, value1: phase.name, value2: submitted ? "Submitted" : "Not submitted" })}
               aria-current={isActive ? "step" : undefined}
               aria-expanded={hasDetails ? isExpanded : undefined}
               aria-controls={hasDetails ? `onb-phase-details-${phase.id}` : undefined}
@@ -35,8 +38,8 @@ export default function OnboardingTimeline({ phases, activePhase, expandedPhase,
                   </span>
                 )}
               </span>
-              <span className="onb-tl-label">Phase {phase.id}</span>
-              <span className="onb-tl-name">{phase.name}</span>
+              <span className="onb-tl-label"><UiText text={"Phase "} />{phase.id}</span>
+              <span className="onb-tl-name"><UiText text={phase.name} /></span>
               <svg className="onb-tl-chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>

@@ -1,3 +1,5 @@
+
+import { useTranslation, UiText } from "@/app/context/LanguageContext";
 // components/pagecomponents/generictablecomps/generictablefilter.js
 export default function GenericTableFilter({
   filterField,
@@ -6,13 +8,14 @@ export default function GenericTableFilter({
   setFilterValue,
   filterableFields,
 }) {
+  const { t: tUi } = useTranslation();
   return (
     <div className="generic-table-filters">
       <select
         value={filterField}
         onChange={(e) => setFilterField(e.target.value)}
       >
-        <option value="all">All Fields</option>
+        <option value="all"><UiText text="All Fields" /></option>
         {filterableFields.map((f) => (
           <option key={f} value={f}>
             {f}
@@ -24,9 +27,7 @@ export default function GenericTableFilter({
         value={filterValue}
         onChange={(e) => setFilterValue(e.target.value)}
         placeholder={
-          filterField.toLowerCase().includes("date")
-            ? "Select date"
-            : "Enter filter value"
+          filterField.toLowerCase().includes("date") ? tUi("Select date") : tUi("Enter filter value")
         }
       />
     </div>

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { LANGUAGE_CODES, THEME_MODES } from "@/lib/userPreferences";
 
 const UserSchema = new mongoose.Schema(
   {
@@ -26,6 +27,10 @@ const UserSchema = new mongoose.Schema(
     phone: { type: String, trim: true },
 
     isActive: { type: Boolean, default: true, index: true },
+    preferences: {
+      language: { type: String, enum: LANGUAGE_CODES, default: "en" },
+      theme: { type: String, enum: THEME_MODES, default: "light" },
+    },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true }

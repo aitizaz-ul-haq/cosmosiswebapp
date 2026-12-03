@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useState } from "react";
 // import GenericTable from "./shared/GenericTable";
@@ -7,6 +9,7 @@ import { StatusPill } from "./modalkit/ModalKit";
 import { getRoleLabel } from "@/lib/roles";
 
 export default function DemoRequestsTable() {
+  const { t: tUi } = useTranslation();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -32,7 +35,7 @@ export default function DemoRequestsTable() {
   };
 
   const deleteRequest = async (id) => {
-    if (!confirm("Are you sure?")) return;
+    if (!confirm(tUi("Are you sure?"))) return;
     await fetch("/api/demo-requests", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -59,7 +62,7 @@ export default function DemoRequestsTable() {
     {
       accessorKey: "createdAt",
       header: "Date Submitted",
-      cell: ({ getValue }) => new Date(getValue()).toLocaleDateString(),
+      cell: ({ getValue }) => new Date(getValue()).toLocaleDateString("en-GB"),
     },
   ];
 

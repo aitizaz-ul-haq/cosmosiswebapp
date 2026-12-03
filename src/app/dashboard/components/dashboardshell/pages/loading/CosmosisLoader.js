@@ -1,3 +1,5 @@
+
+import { UiText } from "@/app/context/LanguageContext";
 import "./cosmosisloader.css";
 
 export default function CosmosisLoader({ label = "Loading", className = "" }) {
@@ -21,8 +23,8 @@ export default function CosmosisLoader({ label = "Loading", className = "" }) {
           <circle className="cosmosis-loader-satellite" cx="102" cy="60" r="8.5" />
         </g>
       </svg>
-      <span className="cosmosis-loader-label" aria-hidden="true">Loading</span>
-      <span className="cosmosis-loader-announcement">{label}</span>
+      <span className="cosmosis-loader-label" aria-hidden="true"><UiText text={"Loading"} /></span>
+      <span className="cosmosis-loader-announcement"><UiText text={label} /></span>
     </div>
   );
 }

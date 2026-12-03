@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import {
   DetailList,
@@ -10,13 +12,14 @@ import {
 import "../styles/submissions.css";
 
 export default function SubmissionViewModal({ clientName, submission, onClose, clientActions = false }) {
+  const { t: tUi } = useTranslation();
   return (
     <ModalShell
       size="lg"
       overlayClassName={`mk-submission-overlay${submission.sections.length > 1 ? " has-multiple-sections" : ""}`}
       icon="file"
       title={submission.name}
-      subtitle={`${clientName} - Phase ${submission.phase}`}
+      subtitle={tUi("{value0} - Phase {value1}", { value0: clientName, value1: submission.phase })}
       onClose={onClose}
       headerActions={
         clientActions ? (
@@ -26,23 +29,17 @@ export default function SubmissionViewModal({ clientName, submission, onClose, c
               variant="neutral"
               icon="send"
               data-log-title={`Notify Investment Manager clicked: Phase ${submission.phase}`}
-            >
-              Notify Investment Manager
-            </ModalButton>
+            ><UiText text={"Notify Investment Manager"} /></ModalButton>
             <ModalButton
               variant="primary"
               icon="pencil"
               data-log-title={`Edit submission clicked: Phase ${submission.phase}`}
-            >
-              Edit
-            </ModalButton>
+            ><UiText text={"Edit"} /></ModalButton>
           </>
         ) : null
       }
       footer={
-        <ModalButton variant="neutral" icon="x" onClick={onClose}>
-          Close
-        </ModalButton>
+        <ModalButton variant="neutral" icon="x" onClick={onClose}><UiText text={"Close"} /></ModalButton>
       }
     >
       <div className="sub-details-grid">

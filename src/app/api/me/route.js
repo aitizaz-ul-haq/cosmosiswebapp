@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
+import { normalizePreferences } from "@/lib/userPreferences";
 
 export async function GET(req) {
   const decoded = verifyToken(req);
@@ -21,7 +22,9 @@ export async function GET(req) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, user });
+    return NextResponse.json({ success: true, user: { ...user, preferences: normalizePreferences(user.preferences) } }, {
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (err) {
     console.error("Error fetching user:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

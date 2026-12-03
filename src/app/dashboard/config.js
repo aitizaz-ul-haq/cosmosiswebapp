@@ -48,7 +48,7 @@ export const dashboardConfigs = {
         // },
         {
           key: "profile",
-          label: "Profile",
+          label: "Settings",
           iconlink: "/images/profile-user.png",
         },
       ],
@@ -164,7 +164,7 @@ export const dashboardConfigs = {
         },
         {
           key: "profile",
-          label: "Profile Settings",
+          label: "Settings",
           iconlink: "/images/profile-user.png",
         },
       ],
@@ -191,7 +191,7 @@ export const dashboardConfigs = {
         },
         { 
           key: "profile", 
-          label: "Profile",
+          label: "Settings",
           iconlink: "/images/profile-user.png",
         },
       ],

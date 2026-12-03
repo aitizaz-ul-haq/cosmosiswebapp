@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useMemo, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -20,6 +22,7 @@ const FILTER_COLUMNS = [
 
 // The client's own submitted phases only, without the staff client accordion.
 export default function ClientSubmissionsPage() {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -88,19 +91,19 @@ export default function ClientSubmissionsPage() {
         searchPlaceholder="Search submissions by phase, name, or status..."
       />
 
-      {error ? <div className="sub-error">{error}</div> : null}
+      {error ? <div className="sub-error"><UiText text={error} /></div> : null}
 
       {loading ? <GenericTableLoader /> : filteredSubmissions.length === 0 ? (
-        <div className="sub-empty">{error ? "" : submissions.length === 0 ? "You have not submitted any phases yet." : "No submissions match your search."}</div>
+        <div className="sub-empty">{error ? "" : submissions.length === 0 ? <UiText text={"You have not submitted any phases yet."} /> : <UiText text={"No submissions match your search."} />}</div>
       ) : (
-        <div className="sub-list sub-list-tight" role="region" aria-label="Submitted phases" tabIndex={0}>
+        <div className="sub-list sub-list-tight" role="region" aria-label={tUi("Submitted phases")} tabIndex={0}>
           <div className="sub-phase-list-heading" aria-hidden="true">
             <span />
             <span>#</span>
-            <span>Phase</span>
-            <span>Completed at</span>
-            <span>Progress</span>
-            <span>Actions</span>
+            <span><UiText text={"Phase"} /></span>
+            <span><UiText text={"Completed at"} /></span>
+            <span><UiText text={"Progress"} /></span>
+            <span><UiText text={"Actions"} /></span>
           </div>
           {filteredSubmissions.map((s) => (
             <PhaseRow

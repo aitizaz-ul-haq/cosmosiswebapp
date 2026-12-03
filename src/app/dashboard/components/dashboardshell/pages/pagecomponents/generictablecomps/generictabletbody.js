@@ -1,4 +1,6 @@
 "use client";
+import { UiText } from "@/app/context/LanguageContext";
+
 
 import { flexRender } from "@tanstack/react-table";
 
@@ -18,7 +20,7 @@ export default function GenericTableTbody({
       {rows.length === 0 ? (
         <tr>
           <td className="generic-table-empty" colSpan={totalCols} style={{ textAlign: "center" }}>
-            No data found
+            <UiText text="No data found" />
           </td>
         </tr>
       ) : (
@@ -58,7 +60,7 @@ export default function GenericTableTbody({
                       act.onClick?.(row.original?._id);
                     }}
                   >
-                    {act.label}
+                    <UiText text={act.label} />
                   </button>
                 ))}
               </td>

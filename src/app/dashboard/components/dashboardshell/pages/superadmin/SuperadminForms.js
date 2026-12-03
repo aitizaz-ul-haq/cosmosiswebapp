@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import {
   ModalButton,
@@ -121,6 +123,7 @@ export function CompanyFormFields({ form, onChange, mode = "create" }) {
 }
 
 export function UserFormFields({ form, onChange, companies = [], mode = "create" }) {
+  const { t: tUi } = useTranslation();
   const editing = mode === "edit";
   const passwordKey = editing ? "password" : "passwordHash";
 
@@ -138,10 +141,10 @@ export function UserFormFields({ form, onChange, companies = [], mode = "create"
         <ModalGrid>
           <ModalInput label="Username" icon="user" required placeholder="Username" value={form.username} onChange={onChange("username")} />
           <ModalPasswordInput
-            label={editing ? "New password" : "Password"}
+            label={editing ? tUi("New password") : tUi("Password")}
             required={!editing}
             placeholder={editing ? "Leave blank to keep" : "Password"}
-            hint={editing ? "Leave blank to keep the current password." : undefined}
+            hint={editing ? tUi("Leave blank to keep the current password.") : undefined}
             value={form[passwordKey]}
             onChange={onChange(passwordKey)}
           />
@@ -157,7 +160,7 @@ export function UserFormFields({ form, onChange, companies = [], mode = "create"
             value={form.companyId}
             onChange={onChange("companyId")}
           >
-            <option value="">Select company</option>
+            <option value=""><UiText text={"Select company"} /></option>
             {companies.map((company) => (
               <option key={company._id} value={company._id}>{company.name}</option>
             ))}
@@ -183,8 +186,8 @@ export function AddCompanyModal({ form, onChange, onSubmit, onClose, canSubmit =
       closeLogTitle="Closed Add Company form"
       footer={(
         <>
-          <ModalButton onClick={onClose} data-log-title="Cancelled Add Company form">Cancel</ModalButton>
-          <ModalButton variant="primary" icon="save" type="submit" disabled={!canSubmit} data-log-title="Save new company">Save</ModalButton>
+          <ModalButton onClick={onClose} data-log-title="Cancelled Add Company form"><UiText text={"Cancel"} /></ModalButton>
+          <ModalButton variant="primary" icon="save" type="submit" disabled={!canSubmit} data-log-title="Save new company"><UiText text={"Save"} /></ModalButton>
         </>
       )}
     >
@@ -207,8 +210,8 @@ export function AddUserModal({ form, onChange, companies = [], onSubmit, onClose
       closeLogTitle="Closed Add User form"
       footer={(
         <>
-          <ModalButton onClick={onClose} data-log-title="Cancelled Add User form">Cancel</ModalButton>
-          <ModalButton variant="primary" icon="save" type="submit" disabled={!canSubmit} data-log-title="Save new user">Save</ModalButton>
+          <ModalButton onClick={onClose} data-log-title="Cancelled Add User form"><UiText text={"Cancel"} /></ModalButton>
+          <ModalButton variant="primary" icon="save" type="submit" disabled={!canSubmit} data-log-title="Save new user"><UiText text={"Save"} /></ModalButton>
         </>
       )}
     >

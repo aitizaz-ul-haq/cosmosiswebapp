@@ -1,11 +1,17 @@
 "use client";
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { PreferencesProvider } from "./PreferencesContext";
 
 const UserContext = createContext();
 
 export function UserProvider({ children }) {
   const [user, setUser] = useState(null); // { id, username, role, companyId }
   const [loading, setLoading] = useState(true); // show loader on refresh
+  const saveUserPreferences = useCallback((userId, preferences) => {
+    setUser((current) => String(current?._id || current?.id || "") === String(userId)
+      ? { ...current, preferences: { ...current.preferences, ...preferences } }
+      : current);
+  }, []);
 
   // 🔑 login function calls backend API
   async function login(username, password) {
@@ -84,7 +90,9 @@ export function UserProvider({ children }) {
 
   return (
     <UserContext.Provider value={{ user, login, logout, loading }}>
-      {children}
+      <PreferencesProvider key={String(user?._id || user?.id || "anonymous")} user={user} onPreferencesSaved={saveUserPreferences}>
+        {children}
+      </PreferencesProvider>
     </UserContext.Provider>
   );
 }

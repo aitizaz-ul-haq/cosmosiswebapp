@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -13,6 +15,7 @@ export default function PhaseModal({
   initialSection,
   children,
 }) {
+  const { t: tUi } = useTranslation();
   const bodyRef = useRef(null);
 
   useEffect(() => {
@@ -46,18 +49,16 @@ export default function PhaseModal({
         <div className="onb-modal-header">
           <span className="onb-modal-badge">{id}</span>
           <div className="onb-modal-titles">
-            <p className="onb-modal-title">
-              Phase {id}: {name}
+            <p className="onb-modal-title"><UiText text={"Phase "} />{id}: <UiText text={name} />
             </p>
-            <p className="onb-modal-sub">
-              Step {id} of {totalPhases}
+            <p className="onb-modal-sub"><UiText text={"Step "} />{id}<UiText text={" of "} />{totalPhases}
             </p>
           </div>
           <button
             type="button"
             className="onb-modal-close"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={tUi("Close")}
           >
             ×
           </button>
@@ -66,17 +67,13 @@ export default function PhaseModal({
         <div className="onb-modal-body" ref={bodyRef}>{children}</div>
 
         <div className="onb-modal-footer">
-          <button type="button" className="onb-modal-btn neutral" onClick={onClose}>
-            Close
-          </button>
+          <button type="button" className="onb-modal-btn neutral" onClick={onClose}><UiText text={"Close"} /></button>
           {!isLast && (
             <button
               type="button"
               className="onb-modal-btn primary"
               onClick={() => onNext(id + 1)}
-            >
-              Next phase
-            </button>
+            ><UiText text={"Next phase"} /></button>
           )}
         </div>
       </div>

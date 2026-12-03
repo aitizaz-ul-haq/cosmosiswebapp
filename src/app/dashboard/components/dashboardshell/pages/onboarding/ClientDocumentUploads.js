@@ -1,4 +1,6 @@
 "use client";
+import { UiText } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -151,25 +153,25 @@ export default function ClientDocumentUploads() {
     <section className="onb-document-uploads" aria-labelledby="onboarding-upload-heading" aria-busy={loading || uploading}>
       <div className="onb-upload-heading">
         <span className="onb-upload-icon"><Icon name="file" size={20} /></span>
-        <div><h3 id="onboarding-upload-heading">Upload Documents</h3><p>Upload the documents requested in your checklist. {DOCUMENT_UPLOAD_HELP}</p></div>
+        <div><h3 id="onboarding-upload-heading"><UiText text={"Upload Documents"} /></h3><p><UiText text={"Upload the documents requested in your checklist. "} />{DOCUMENT_UPLOAD_HELP}</p></div>
       </div>
-      {loading ? <p role="status">Loading your documents…</p> : loadError ? (
-        <div><p className="onb-upload-error" role="alert">{loadError}</p><button type="button" className="onb-modal-btn neutral" onClick={() => setReload((value) => value + 1)}>Retry</button></div>
+      {loading ? <p role="status"><UiText text={"Loading your documents…"} /></p> : loadError ? (
+        <div><p className="onb-upload-error" role="alert">{loadError}</p><button type="button" className="onb-modal-btn neutral" onClick={() => setReload((value) => value + 1)}><UiText text={"Retry"} /></button></div>
       ) : (
         <>
           {!canUpload && <p className="onb-upload-notice">{availabilityMessage || "Document uploads are currently unavailable."}</p>}
           <form onSubmit={uploadFiles} className="onb-upload-form">
-            <label htmlFor="onboarding-document-files">Choose documents</label>
+            <label htmlFor="onboarding-document-files"><UiText text={"Choose documents"} /></label>
             <input ref={inputRef} id="onboarding-document-files" name="files" type="file" accept={DOCUMENT_FILE_ACCEPT} multiple disabled={uploading || !canUpload || loadedFor !== identity} onChange={chooseFiles} />
             {selectedFiles.length > 0 && <ul className="onb-upload-selection">{selectedFiles.map((file, index) => <li key={`${file.name}:${index}`}><span>{file.name}</span><span>{formatBytes(file.size)}</span></li>)}</ul>}
             {uploadError && <p className="onb-upload-error" role="alert">{uploadError}</p>}
-            <div className="onb-upload-submit"><button type="submit" className="onb-modal-btn primary" disabled={uploading || !canUpload || !selectedFiles.length || loadedFor !== identity} data-log-title="Upload onboarding documents">{uploading ? `Uploading ${progress} of ${uploadTotal}…` : "Upload Documents"}</button><span role="status" aria-live="polite">{statusMessage}</span></div>
+            <div className="onb-upload-submit"><button type="submit" className="onb-modal-btn primary" disabled={uploading || !canUpload || !selectedFiles.length || loadedFor !== identity} data-log-title="Upload onboarding documents">{uploading ? <UiText text="Uploading {value0} of {value1}…" values={{value0: progress, value1: uploadTotal}} /> : <UiText text={"Upload Documents"} />}</button><span role="status" aria-live="polite">{statusMessage}</span></div>
           </form>
-          <div className="onb-uploaded-heading"><h4>Uploaded Documents ({visibleDocuments.length})</h4><span>Storage used: {unknownSize ? "Some file sizes are unavailable" : formatBytes(totalBytes)}</span></div>
+          <div className="onb-uploaded-heading"><h4><UiText text={"Uploaded Documents ("} />{visibleDocuments.length})</h4><span><UiText text={"Storage used: "} />{unknownSize ? <UiText text={"Some file sizes are unavailable"} /> : formatBytes(totalBytes)}</span></div>
           {visibleDocuments.length ? <ul className="onb-uploaded-list">{visibleDocuments.map((document) => {
             const href = safeDocumentUrl(document.url);
-            return <li key={document.id}><span><strong>{document.name}</strong><small>{formatBytes(document.sizeBytes)}</small></span>{href ? <a href={href} target="_blank" rel="noopener noreferrer" data-log-title={`Open own document: ${document.name}`}>Open Document</a> : <span>File unavailable</span>}</li>;
-          })}</ul> : <p className="onb-upload-empty">No documents uploaded yet.</p>}
+            return <li key={document.id}><span><strong>{document.name}</strong><small>{formatBytes(document.sizeBytes)}</small></span>{href ? <a href={href} target="_blank" rel="noopener noreferrer" data-log-title={`Open own document: ${document.name}`}><UiText text={"Open Document"} /></a> : <span><UiText text={"File unavailable"} /></span>}</li>;
+          })}</ul> : <p className="onb-upload-empty"><UiText text={"No documents uploaded yet."} /></p>}
         </>
       )}
     </section>

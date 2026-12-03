@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -33,6 +35,7 @@ function profileCompletion(holder) {
 }
 
 export default function ClientDashboard() {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -83,7 +86,9 @@ export default function ClientDashboard() {
       icon: "document", tone: "teal", onClick: () => goTo("onboarding"),
     });
     if (!completedSteps.has(currentStep)) pendingActions.push({
-      title: `Complete ${currentPhase.name}${currentStep === 2 ? " Questionnaire" : ""}`,
+      title: currentStep === 2 ? "Complete {value0} Questionnaire" : "Complete {value0}",
+      titleValues: { value0: tUi(currentPhase.name) },
+      logTitle: `Complete ${currentPhase.name}${currentStep === 2 ? " Questionnaire" : ""}`,
       description: "Complete the remaining requirements to continue",
       icon: "userPlus", tone: "violet", onClick: () => goTo("onboarding"),
     });
@@ -103,27 +108,27 @@ export default function ClientDashboard() {
   return (
     <div className="dsh-dashboard dsh-dashboard--client">
       <DashboardHero
-        title={`Welcome back, ${clientName}`}
+        title={tUi("Welcome back, {value0}", { value0: clientName })}
         subtitle="Track your onboarding progress, complete outstanding tasks, and submit required documents."
         tagline="Your onboarding journey to greater possibilities."
       />
-      {error && <div className="dsh-error" role="alert">{error}</div>}
+      {error && <div className="dsh-error" role="alert"><UiText text={error} /></div>}
       <div className="dsh-stats">
         <StatCard label="Onboarding Status" value={profile ? STATUS_LABELS[rawStatus] || rawStatus : unavailable} icon="trend" tone="teal"
-          description={profile ? rawStatus === "approved" ? "Your onboarding has been approved." : submitted ? "Your onboarding has been submitted for review." : `You are currently in the ${currentPhase.name} phase.` : "Your onboarding status will appear here."} sparkline={false} />
+          description={profile ? rawStatus === "approved" ? tUi("Your onboarding has been approved.") : submitted ? tUi("Your onboarding has been submitted for review.") : tUi("You are currently in the {value0} phase.", { value0: currentPhase.name }) : tUi("Your onboarding status will appear here.")} sparkline={false} />
         <StatCard label="Current Phase" value={profile ? submitted ? "All Phases Complete" : currentPhase.name : unavailable} icon="flag"
-          description={submitted ? "All onboarding phases have been completed." : "Complete the remaining requirements to continue."} sparkline={false} />
+          description={submitted ? tUi("All onboarding phases have been completed.") : tUi("Complete the remaining requirements to continue.")} sparkline={false} />
         <StatCard label="Overall Completion" value={profile ? `${completedCount} of ${PHASE_CONFIG.length} Phases` : unavailable} tone="teal"
-          description={`You have completed ${completedCount} phase${completedCount === 1 ? "" : "s"} so far.`} sparkline={false}>
+          description={tUi("You have completed {value0} phase{value1} so far.", { value0: completedCount, value1: completedCount === 1 ? "" : "s" })} sparkline={false}>
           <DonutProgress value={progress} size={100} />
         </StatCard>
         <StatCard label="Last Updated" value={profile ? formatDate(profile.updatedAt) : unavailable} icon="calendar"
-          description={profile?.updatedAt ? "Your most recent saved onboarding progress." : "Save your progress to update your onboarding."} sparkline={false} />
+          description={profile?.updatedAt ? tUi("Your most recent saved onboarding progress.") : tUi("Save your progress to update your onboarding.")} sparkline={false} />
       </div>
 
       <div className="dsh-client-grid dsh-row-top">
-        <Panel title="Onboarding Phase Progress" icon="chart" action={<button type="button" data-log-title="Client dashboard: view all onboarding phases" className="dsh-text-button" onClick={() => goTo("onboarding")}>View all phases</button>}>
-          <div className="dsh-phase-list" aria-label="Onboarding phase progress">
+        <Panel title="Onboarding Phase Progress" icon="chart" action={<button type="button" data-log-title="Client dashboard: view all onboarding phases" className="dsh-text-button" onClick={() => goTo("onboarding")}><UiText text={"View all phases"} /></button>}>
+          <div className="dsh-phase-list" aria-label={tUi("Onboarding phase progress")}>
             {PHASE_CONFIG.map((phase) => {
               const done = submitted || completedSteps.has(phase.phase);
               const active = Boolean(profile) && !done && rawStatus !== "not_started" && phase.phase === currentStep;
@@ -131,7 +136,7 @@ export default function ClientDashboard() {
               return (
                 <div className={`dsh-phase-row ${done ? "is-complete" : active ? "is-current" : ""}`} key={phase.phase}>
                   <span className="dsh-phase-number">{phase.phase}</span>
-                  <span className="dsh-phase-name">{phase.name}</span>
+                  <span className="dsh-phase-name"><UiText text={phase.name} /></span>
                   <div className="dsh-phase-track" role="progressbar" aria-label={phase.name} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
                     <span className="dsh-phase-fill" style={{ width: `${percent}%` }} />
                   </div>
@@ -142,13 +147,13 @@ export default function ClientDashboard() {
             })}
           </div>
         </Panel>
-        <Panel title="Pending Actions" icon="lightning" action={<button type="button" data-log-title="Client dashboard: view pending onboarding actions" className="dsh-text-button" onClick={() => goTo("onboarding")}>View all</button>}>
-          {pendingActions.length > 0 ? <ActionList items={pendingActions.slice(0, 4)} /> : <EmptyState>{loading ? "Loading your pending actions…" : submitted ? "All requirements have been submitted." : error ? "Pending actions are unavailable." : "You are all caught up."}</EmptyState>}
+        <Panel title="Pending Actions" icon="lightning" action={<button type="button" data-log-title="Client dashboard: view pending onboarding actions" className="dsh-text-button" onClick={() => goTo("onboarding")}><UiText text={"View all"} /></button>}>
+          {pendingActions.length > 0 ? <ActionList items={pendingActions.slice(0, 4)} /> : <EmptyState>{loading ? <UiText text={"Loading your pending actions…"} /> : submitted ? <UiText text={"All requirements have been submitted."} /> : error ? <UiText text={"Pending actions are unavailable."} /> : <UiText text={"You are all caught up."} />}</EmptyState>}
         </Panel>
       </div>
 
       <div className="dsh-client-grid dsh-row-bottom">
-        <Panel title="Recent Submissions" icon="clock" action={<button type="button" data-log-title="Client dashboard: view all submissions" className="dsh-text-button" onClick={() => goTo("submissions")}>View all submissions</button>}>
+        <Panel title="Recent Submissions" icon="clock" action={<button type="button" data-log-title="Client dashboard: view all submissions" className="dsh-text-button" onClick={() => goTo("submissions")}><UiText text={"View all submissions"} /></button>}>
           <ActivityTable columns={[
             { key: "uploadedAt", label: "Date & Time", render: (value) => formatDate(value, true) },
             { key: "label", label: "Document Name", render: (value) => value || "Supporting Document" },
@@ -159,9 +164,9 @@ export default function ClientDashboard() {
         <Panel title="Profile Completion" icon="user">
           <div className="dsh-profile-summary">
             <DonutProgress value={completion} size={110} />
-            <div className="dsh-profile-copy"><span>Your Profile</span><strong>{completion}% Complete</strong><p>Complete your profile to help us process your application faster.</p></div>
+            <div className="dsh-profile-copy"><span><UiText text={"Your Profile"} /></span><strong>{completion}<UiText text={"% Complete"} /></strong><p><UiText text={"Complete your profile to help us process your application faster."} /></p></div>
           </div>
-          <button type="button" data-log-title="Client dashboard: view profile" className="dsh-profile-button" onClick={() => goTo("profile")}>View Profile <Icon name="chevronRight" size={19} /></button>
+          <button type="button" data-log-title="Client dashboard: view profile" className="dsh-profile-button" onClick={() => goTo("profile")}><UiText text={"View Profile "} /><Icon name="chevronRight" size={19} /></button>
         </Panel>
       </div>
     </div>

@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -9,16 +11,15 @@ import { Icon, ModalButton, ModalGrid, ModalInput, ModalPasswordInput, ModalShel
 
 // Shared Add / Edit Investment Manager form (example_modal_4). Submit/close behaviour is owned by the page.
 function RMFormModal({ mode, form, onChange, onSubmit, onClose }) {
+  const { t: tUi } = useTranslation();
   const isEdit = mode === "edit";
   const closeLogTitle = isEdit ? "Closed Edit Investment Manager form" : "Closed Add Investment Manager form";
   return (
     <ModalShell
       icon={isEdit ? "userEdit" : "userPlus"}
-      title={isEdit ? "Edit Investment Manager" : "Add Investment Manager"}
+      title={isEdit ? tUi("Edit Investment Manager") : tUi("Add Investment Manager")}
       subtitle={
-        isEdit
-          ? "Update the investment manager's details below."
-          : "Enter the investment manager's details below."
+        isEdit ? tUi("Update the investment manager's details below.") : tUi("Enter the investment manager's details below.")
       }
       onClose={onClose}
       closeLogTitle={closeLogTitle}
@@ -27,11 +28,9 @@ function RMFormModal({ mode, form, onChange, onSubmit, onClose }) {
       wrapperProps={{ onSubmit }}
       footer={
         <>
-          <ModalButton variant="danger" icon="x" onClick={onClose}>
-            Cancel
-          </ModalButton>
+          <ModalButton variant="danger" icon="x" onClick={onClose}><UiText text={"Cancel"} /></ModalButton>
           <ModalButton type="submit" variant="primary" icon="save">
-            {isEdit ? "Save Changes" : "Save"}
+            {isEdit ? <UiText text={"Save Changes"} /> : <UiText text={"Save"} />}
           </ModalButton>
         </>
       }
@@ -98,6 +97,7 @@ function RMFormModal({ mode, form, onChange, onSubmit, onClose }) {
 }
 
 export default function RMsPage() {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const [rms, setRms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -238,7 +238,7 @@ export default function RMsPage() {
     });
     const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-      window.alert(result?.error || "Failed to create investment manager");
+      window.alert(tUi(result?.error || "Failed to create investment manager"));
       return;
     }
     if (result?.user) {
@@ -290,7 +290,7 @@ export default function RMsPage() {
     });
     const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-      window.alert(result?.error || "Failed to update investment manager");
+      window.alert(tUi(result?.error || "Failed to update investment manager"));
       return;
     }
     if (result?.user?._id) {
@@ -331,33 +331,27 @@ export default function RMsPage() {
           <button
             type="button"
             onClick={() => handleEmail(row?.original?.email)}
-            title="Send email now"
+            title={tUi("Send email now")}
             data-log-title={`Email Investment Manager button clicked: ${row?.original?.fullName || row?.original?.email || row?.original?._id}`}
             className="management-row-action is-neutral"
           >
-            <Icon name="mail" size={16} />
-            Email
-          </button>
+            <Icon name="mail" size={16} /><UiText text={"Email"} /></button>
           <button
             type="button"
             onClick={() => openEditModal(row?.original)}
-            title="Edit Investment Manager details"
+            title={tUi("Edit Investment Manager details")}
             data-log-title={`Edit Investment Manager button clicked: ${row?.original?.fullName || row?.original?.username || row?.original?._id}`}
             className="management-row-action is-edit"
           >
-            <Icon name="pencil" size={16} />
-            Edit
-          </button>
+            <Icon name="pencil" size={16} /><UiText text={"Edit"} /></button>
           <button
             type="button"
             onClick={() => handleDelete(row?.original?._id)}
-            title="Delete Investment Manager"
+            title={tUi("Delete Investment Manager")}
             data-log-title={`Delete Investment Manager button clicked: ${row?.original?.fullName || row?.original?.username || row?.original?._id}`}
             className="management-row-action is-danger"
           >
-            <Icon name="trash" size={16} />
-            Delete
-          </button>
+            <Icon name="trash" size={16} /><UiText text={"Delete"} /></button>
         </div>
       ),
     },
@@ -375,9 +369,7 @@ export default function RMsPage() {
             color: "#7f1d1d",
             fontWeight: 600,
           }}
-        >
-          No company assigned to your account. Please contact administrator.
-        </div>
+        ><UiText text={"No company assigned to your account. Please contact administrator."} /></div>
       )}
       {error ? (
         <div
@@ -390,7 +382,7 @@ export default function RMsPage() {
             fontWeight: 600,
           }}
         >
-          {error}
+          <UiText text={error} />
         </div>
       ) : null}
 

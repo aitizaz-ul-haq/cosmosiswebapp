@@ -1,4 +1,6 @@
 "use client";
+import { UiText } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -91,7 +93,7 @@ export default function PasswordGate({ onVerified, onCancel, sectionLabel = "thi
         size="sm"
         icon="lock"
         title="Password required"
-        subtitle={<span id={descriptionId}>To access {sectionLabel}, please enter your password.</span>}
+        subtitle={<span id={descriptionId}><UiText text={"To access "} />{sectionLabel}<UiText text={", please enter your password."} /></span>}
         onClose={onCancel ? handleCancel : undefined}
         closeLogTitle="Cancel section password and return to Dashboard"
         dismissOnOverlay={false}
@@ -100,14 +102,14 @@ export default function PasswordGate({ onVerified, onCancel, sectionLabel = "thi
         wrapperProps={{ onSubmit: handleSubmit, ref: dialogRef, tabIndex: -1, "aria-busy": submitting, "aria-describedby": descriptionId, "aria-modal": false }}
         footer={
           <>
-          <ModalButton type="button" variant="neutral" onClick={handleCancel} data-log-title="Cancel section password and return to Dashboard">Cancel</ModalButton>
+          <ModalButton type="button" variant="neutral" onClick={handleCancel} data-log-title="Cancel section password and return to Dashboard"><UiText text={"Cancel"} /></ModalButton>
           <ModalButton
             type="submit"
             variant="primary"
             disabled={submitting}
             data-log-title="Section password Enter button clicked"
           >
-            {submitting ? "Verifying…" : "Enter"}
+            {submitting ? <UiText text={"Verifying…"} /> : <UiText text={"Enter"} />}
           </ModalButton>
           </>
         }

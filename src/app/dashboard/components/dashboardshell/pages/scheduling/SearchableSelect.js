@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon, ModalField } from "../modalkit/ModalKit";
@@ -16,6 +18,7 @@ export default function SearchableSelect({
   disabled = false,
   emptyText = "No results",
 }) {
+  const { t: tUi } = useTranslation();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -44,7 +47,7 @@ export default function SearchableSelect({
           id={inputId}
           type="text"
           value={shown}
-          placeholder={placeholder}
+          placeholder={tUi(placeholder)}
           disabled={disabled}
           autoComplete="off"
           onFocus={() => {
@@ -72,11 +75,11 @@ export default function SearchableSelect({
                   }}
                 >
                   {o.flag ? <span className="mk-select-flag">{o.flag}</span> : null}
-                  <span>{o.label}</span>
+                  <span lang="en" translate="no">{o.label}</span>
                 </li>
               ))
             ) : (
-              <li className="mk-select-item mk-select-empty">{emptyText}</li>
+              <li className="mk-select-item mk-select-empty"><UiText text={emptyText} /></li>
             )}
           </ul>
         )}

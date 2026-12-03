@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -25,6 +27,7 @@ import { logUIAction } from "@/lib/logUIAction";
 import ScheduleOnboardingModal from "./scheduling/ScheduleOnboardingModal";
 
 export default function RegistryPage() {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +91,7 @@ export default function RegistryPage() {
     });
     if (!res.ok) {
       const result = await res.json().catch(() => ({}));
-      window.alert(result?.error || "Failed to delete client");
+      window.alert(tUi(result?.error || "Failed to delete client"));
       return;
     }
     removeFromList(client);
@@ -141,13 +144,13 @@ export default function RegistryPage() {
       );
       const result = await res.json().catch(() => ({}));
       if (!res.ok) {
-        window.alert(result?.error || "Failed to register client");
+        window.alert(tUi(result?.error || "Failed to register client"));
         return;
       }
       removeFromList(registerTarget);
       if (result?.emailSent === false) {
         window.alert(
-          "Client registered, but the email could not be sent. Please share the credentials manually."
+          tUi("Client registered, but the email could not be sent. Please share the credentials manually.")
         );
       }
       // The password is never logged.
@@ -194,7 +197,7 @@ export default function RegistryPage() {
       );
       const result = await res.json().catch(() => ({}));
       if (!res.ok) {
-        window.alert(result?.error || "Failed to update client");
+        window.alert(tUi(result?.error || "Failed to update client"));
         return;
       }
       setClients((prev) =>
@@ -247,43 +250,35 @@ export default function RegistryPage() {
             <button
               type="button"
               onClick={() => openInfo(client)}
-              title="Show client info"
+              title={tUi("Show client info")}
               data-log-title={`Info Registry button clicked: ${label}`}
               className="management-row-action is-info"
             >
-              <Icon name="info" size={16} />
-              Info
-            </button>
+              <Icon name="info" size={16} /><UiText text={"Info"} /></button>
             <button
               type="button"
               onClick={() => setDeleteTarget(client)}
-              title="Delete client"
+              title={tUi("Delete client")}
               data-log-title={`Delete Registry button clicked: ${label}`}
               className="management-row-action is-danger"
             >
-              <Icon name="trash" size={16} />
-              Delete
-            </button>
+              <Icon name="trash" size={16} /><UiText text={"Delete"} /></button>
             <button
               type="button"
               onClick={() => setChoiceTarget(client)}
-              title="Register now or schedule the onboarding"
+              title={tUi("Register now or schedule the onboarding")}
               data-log-title={`Register Client button clicked: ${label}`}
               className="management-row-action is-edit"
             >
-              <Icon name="userPlus" size={16} />
-              Register
-            </button>
+              <Icon name="userPlus" size={16} /><UiText text={"Register"} /></button>
             <button
               type="button"
               onClick={() => openEdit(client)}
-              title="Edit client details"
+              title={tUi("Edit client details")}
               data-log-title={`Edit Registry button clicked: ${label}`}
               className="management-row-action is-edit"
             >
-              <Icon name="pencil" size={16} />
-              Edit
-            </button>
+              <Icon name="pencil" size={16} /><UiText text={"Edit"} /></button>
           </div>
         );
       },
@@ -303,7 +298,7 @@ export default function RegistryPage() {
             fontWeight: 600,
           }}
         >
-          {error}
+          <UiText text={error} />
         </div>
       ) : null}
 
@@ -323,43 +318,33 @@ export default function RegistryPage() {
       {choiceTarget && (
         <ModalShell
           icon="userPlus"
-          title={`Register ${choiceTarget.fullName}`}
+          title={tUi("Register {value0}", { value0: choiceTarget.fullName })}
           subtitle="Choose how the client should be onboarded."
           size="md"
           onClose={() => setChoiceTarget(null)}
           closeLogTitle={`Closed Register choice: ${choiceTarget.fullName}`}
           footer={
             <>
-              <ModalButton variant="neutral" onClick={() => setChoiceTarget(null)}>
-                Cancel
-              </ModalButton>
+              <ModalButton variant="neutral" onClick={() => setChoiceTarget(null)}><UiText text={"Cancel"} /></ModalButton>
               <ModalButton
                 variant="violet"
                 icon="calendar"
                 onClick={() => openSchedule(choiceTarget)}
                 data-log-title={`Schedule Onboarding clicked: ${choiceTarget.fullName}`}
-              >
-                Schedule onboarding
-              </ModalButton>
+              ><UiText text={"Schedule onboarding"} /></ModalButton>
               <ModalButton
                 variant="primary"
                 icon="send"
                 onClick={() => openRegister(choiceTarget)}
                 data-log-title={`Register Now clicked: ${choiceTarget.fullName}`}
-              >
-                Register now
-              </ModalButton>
+              ><UiText text={"Register now"} /></ModalButton>
             </>
           }
         >
           <p className="mk-note">
-            <strong>Register now:</strong> the credentials are created and sent to the client in an
-            email right away.
-          </p>
+            <strong><UiText text={"Register now:"} /></strong><UiText text={" the credentials are created and sent to the client in an email right away."} /></p>
           <p className="mk-note">
-            <strong>Schedule onboarding:</strong> you create the credentials now and they are
-            emailed to the client on the date and time you choose.
-          </p>
+            <strong><UiText text={"Schedule onboarding:"} /></strong><UiText text={" you create the credentials now and they are emailed to the client on the date and time you choose."} /></p>
         </ModalShell>
       )}
 
@@ -376,8 +361,8 @@ export default function RegistryPage() {
           as="form"
           wrapperProps={{ onSubmit: handleRegisterSubmit }}
           icon="userPlus"
-          title={`Register ${registerTarget.fullName}`}
-          subtitle={`Credentials will be emailed to ${registerTarget.email}.`}
+          title={tUi("Register {value0}", { value0: registerTarget.fullName })}
+          subtitle={tUi("Credentials will be emailed to {value0}.", { value0: registerTarget.email })}
           size="md"
           dismissOnOverlay={false}
           onClose={() => setRegisterTarget(null)}
@@ -388,9 +373,7 @@ export default function RegistryPage() {
                 variant="danger"
                 onClick={() => setRegisterTarget(null)}
                 data-log-title={`Cancel Register clicked: ${registerTarget.fullName}`}
-              >
-                Cancel
-              </ModalButton>
+              ><UiText text={"Cancel"} /></ModalButton>
               <ModalButton
                 type="submit"
                 variant="primary"
@@ -398,7 +381,7 @@ export default function RegistryPage() {
                 disabled={submitting}
                 data-log-title={`Register and send email clicked: ${registerTarget.fullName}`}
               >
-                {submitting ? "Registering..." : "Register and send email"}
+                {submitting ? <UiText text={"Registering..."} /> : <UiText text={"Register and send email"} />}
               </ModalButton>
             </>
           }
@@ -444,18 +427,14 @@ export default function RegistryPage() {
                 variant="danger"
                 onClick={() => setEditTarget(null)}
                 data-log-title={`Cancel Edit Registry clicked: ${editTarget.fullName}`}
-              >
-                Cancel
-              </ModalButton>
+              ><UiText text={"Cancel"} /></ModalButton>
               <ModalButton
                 type="submit"
                 variant="primary"
                 icon="save"
                 disabled={submitting}
                 data-log-title={`Save Registry changes clicked: ${editTarget.fullName}`}
-              >
-                Save Changes
-              </ModalButton>
+              ><UiText text={"Save Changes"} /></ModalButton>
             </>
           }
         >

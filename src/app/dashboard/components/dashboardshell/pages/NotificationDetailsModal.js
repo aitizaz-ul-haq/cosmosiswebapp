@@ -1,4 +1,6 @@
 "use client";
+import { UiText } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -64,21 +66,21 @@ export default function NotificationDetailsModal({ notification, onClose, readEr
       wrapperProps={{ ref: dialogRef, tabIndex: -1 }}
       onClose={onClose}
       closeLogTitle="Close notification details"
-      footer={<ModalButton variant="neutral" icon="x" onClick={onClose} data-log-title="Close notification details">Close</ModalButton>}
+      footer={<ModalButton variant="neutral" icon="x" onClick={onClose} data-log-title="Close notification details"><UiText text={"Close"} /></ModalButton>}
     >
       <dl className="notification-details-message">
-        <div><dt>Title</dt><dd className="notification-details-title">{notification.title || "Untitled notification"}</dd></div>
-        <div><dt>Description</dt><dd className="notification-details-description">{notification.description || "No description available."}</dd></div>
+        <div><dt><UiText text={"Title"} /></dt><dd className="notification-details-title">{notification.title || "Untitled notification"}</dd></div>
+        <div><dt><UiText text={"Description"} /></dt><dd className="notification-details-description">{notification.description || "No description available."}</dd></div>
       </dl>
       <dl className="notification-details-metadata">
-        <div><dt>Date and Time</dt><dd>{formatDate(notification.date, true)}</dd></div>
-        <div><dt>User</dt><dd>{userName}</dd></div>
-        {notification.userEmail && <div><dt>Email</dt><dd>{notification.userEmail}</dd></div>}
-        {notification.recipientName && <div><dt>Recipient</dt><dd>{notification.recipientName}</dd></div>}
-        <div><dt>Status</dt><dd><StatusPill tone={read ? "green" : "blue"}>{read ? "Read" : "Unread"}</StatusPill></dd></div>
+        <div><dt><UiText text={"Date and Time"} /></dt><dd>{formatDate(notification.date, true)}</dd></div>
+        <div><dt><UiText text={"User"} /></dt><dd>{userName}</dd></div>
+        {notification.userEmail && <div><dt><UiText text={"Email"} /></dt><dd>{notification.userEmail}</dd></div>}
+        {notification.recipientName && <div><dt><UiText text={"Recipient"} /></dt><dd>{notification.recipientName}</dd></div>}
+        <div><dt><UiText text={"Status"} /></dt><dd><StatusPill tone={read ? "green" : "blue"}>{read ? "Read" : "Unread"}</StatusPill></dd></div>
       </dl>
-      {markingRead && <p className="notification-details-pending" role="status">Marking as read…</p>}
-      {readError && <div className="notification-details-read-error"><p role="alert">{readError}</p>{onRetryRead && <ModalButton variant="primary" icon="clock" onClick={onRetryRead} disabled={markingRead} data-log-title="Retry marking notification as read">Retry</ModalButton>}</div>}
+      {markingRead && <p className="notification-details-pending" role="status"><UiText text={"Marking as read…"} /></p>}
+      {readError && <div className="notification-details-read-error"><p role="alert">{readError}</p>{onRetryRead && <ModalButton variant="primary" icon="clock" onClick={onRetryRead} disabled={markingRead} data-log-title="Retry marking notification as read"><UiText text={"Retry"} /></ModalButton>}</div>}
     </ModalShell>,
     document.body
   );

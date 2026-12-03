@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "@/app/context/LanguageContext";
+
 
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import CosmosisLoader from "./CosmosisLoader";
@@ -25,6 +27,7 @@ export function useDashboardPageLoading(isLoading) {
 
 // The keyed boundary gives each destination its own timer and pending data sources.
 export default function DashboardPageLoading({ children, pageLabel = "page" }) {
+  const { t: tUi } = useTranslation();
   const [sources, setSources] = useState(() => new Set());
   const [minimumVisible, setMinimumVisible] = useState(true);
   const shownAt = useRef(null);
@@ -93,7 +96,7 @@ export default function DashboardPageLoading({ children, pageLabel = "page" }) {
         </div>
         {loading && (
           <div className="dashboard-page-loading-overlay" data-testid="dashboard-page-loader">
-            <CosmosisLoader label={`Loading ${pageLabel}`} />
+            <CosmosisLoader label={tUi("Loading {value0}", { value0: pageLabel })} />
           </div>
         )}
       </div>

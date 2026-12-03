@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useState } from "react";
 import GenericTable from "./GenericTable";
@@ -8,6 +10,7 @@ import { CompanyFormFields } from "./superadmin/SuperadminForms";
 import { logUIAction } from "@/lib/logUIAction";
 
 export default function CompaniesPage() {
+  const { t: tUi } = useTranslation();
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -123,7 +126,7 @@ export default function CompaniesPage() {
     });
     const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-      window.alert(result?.error || "Failed to update company");
+      window.alert(tUi(result?.error || "Failed to update company"));
       return;
     }
     if (result?.company?._id) {
@@ -176,30 +179,24 @@ export default function CompaniesPage() {
           <button
             type="button"
             onClick={() => handleEmail(row?.original?.primaryContact?.email)}
-            title="Send email now"
+            title={tUi("Send email now")}
             className="management-row-action is-neutral"
           >
-            <Icon name="mail" size={16} />
-            Email
-          </button>
+            <Icon name="mail" size={16} /><UiText text={"Email"} /></button>
           <button
             type="button"
             onClick={() => openEditModal(row?.original)}
-            title="Edit company details"
+            title={tUi("Edit company details")}
             className="management-row-action is-edit"
           >
-            <Icon name="pencil" size={16} />
-            Edit
-          </button>
+            <Icon name="pencil" size={16} /><UiText text={"Edit"} /></button>
           <button
             type="button"
             onClick={() => handleDelete(row?.original?._id)}
-            title="Delete company"
+            title={tUi("Delete company")}
             className="management-row-action is-danger"
           >
-            <Icon name="trash" size={16} />
-            Delete
-          </button>
+            <Icon name="trash" size={16} /><UiText text={"Delete"} /></button>
         </div>
       ),
     },
@@ -233,12 +230,8 @@ export default function CompaniesPage() {
           dismissOnOverlay={false}
           footer={
             <>
-              <ModalButton variant="danger" onClick={closeEditModal}>
-                Cancel
-              </ModalButton>
-              <ModalButton variant="primary" icon="save" type="submit">
-                Save Changes
-              </ModalButton>
+              <ModalButton variant="danger" onClick={closeEditModal}><UiText text={"Cancel"} /></ModalButton>
+              <ModalButton variant="primary" icon="save" type="submit"><UiText text={"Save Changes"} /></ModalButton>
             </>
           }
         >

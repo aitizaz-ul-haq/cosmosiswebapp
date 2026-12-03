@@ -222,6 +222,9 @@
 .dashboard-header-icon-button { position: relative; display: flex; align-items: center; justify-content: center; width: 35px; height: 37px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #292c7d; cursor: pointer; }
 .dashboard-header-icon-button:hover { background: #f0edff; }
 .dashboard-header-theme { display: flex; gap: 2px; }
+.dashboard-header-language { display: flex; flex-shrink: 0; }
+.dashboard-language-flag { display: block; width: 27px; height: 18px; flex: 0 0 auto; border-radius: 3px; box-shadow: 0 0 0 1px #6d769226; object-fit: cover; }
+.dashboard-preference-error { position: absolute; top: calc(100% + 8px); right: 15px; z-index: 80; max-width: min(420px, calc(100vw - 30px)); padding: 12px 16px; border: 1px solid #efb5b5; border-radius: 10px; background: #fde8e8; color: #9d2828; font-size: 13px; }
 .dashboard-header-theme [aria-pressed="true"] { background: #e3f8f2; color: #138b78; }
 .dashboard-notification-dot { position: absolute; top: 4px; right: 6px; width: 9px; height: 9px; border: 1px solid white; border-radius: 50%; background: #8145ff; }
 .dashboard-header-divider { width: 1px; height: 29px; margin: 0 14px 0 7px; background: #e1e7f7; }

@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useRef, useState } from "react";
 import { ModalButton, ModalPasswordInput, ModalShell } from "./modalkit/ModalKit";
@@ -18,6 +20,7 @@ export default function DeleteConfirmModal({
   onCancel,
   onConfirm,
 }) {
+  const { t: tUi } = useTranslation();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -74,7 +77,7 @@ export default function DeleteConfirmModal({
       size="sm"
       icon="trash"
       iconTone="red"
-      title={`Do you want to delete ${itemLabel}?`}
+      title={tUi("Do you want to delete {value0}?", { value0: itemLabel })}
       subtitle="Enter your password to confirm this action."
       onClose={handleCancel}
       dismissOnOverlay={!submitting}
@@ -83,9 +86,7 @@ export default function DeleteConfirmModal({
       wrapperProps={{ onSubmit: handleSubmit }}
       footer={
         <>
-          <ModalButton variant="neutral" onClick={handleCancel} disabled={submitting}>
-            Cancel
-          </ModalButton>
+          <ModalButton variant="neutral" onClick={handleCancel} disabled={submitting}><UiText text={"Cancel"} /></ModalButton>
           <ModalButton
             type="submit"
             variant="danger"
@@ -93,7 +94,7 @@ export default function DeleteConfirmModal({
             disabled={submitting}
             data-log-title={`Confirmed delete: ${itemLabel}`}
           >
-            {submitting ? "Verifying…" : "Delete"}
+            {submitting ? <UiText text={"Verifying…"} /> : <UiText text={"Delete"} />}
           </ModalButton>
         </>
       }

@@ -1,4 +1,6 @@
 "use client";
+import { UiText } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -117,7 +119,7 @@ export default function OnboardingPage() {
     return (
       <div className="onb-wrap onb-client-onboarding">
         <div className="onb-container">
-          <div className="onb-loading">Loading your onboarding…</div>
+          <div className="onb-loading"><UiText text={"Loading your onboarding…"} /></div>
         </div>
       </div>
     );
@@ -127,11 +129,8 @@ export default function OnboardingPage() {
     return (
       <div className="onb-wrap onb-client-onboarding">
         <div className="onb-container">
-          <h1 className="onb-heading">Client Onboarding</h1>
-          <div className="onb-message">
-            Onboarding for the <strong>{onboardingType}</strong> account type is
-            coming soon.
-          </div>
+          <h1 className="onb-heading"><UiText text={"Client Onboarding"} /></h1>
+          <div className="onb-message"><UiText text={"Onboarding for the "} /><strong>{onboardingType}</strong><UiText text={" account type is coming soon."} /></div>
         </div>
       </div>
     );
@@ -153,10 +152,8 @@ export default function OnboardingPage() {
       <div className="onb-container">
         {/* Onboarding progress card with timeline */}
         <div className="onb-progress-card">
-          <h2 className="onb-card-heading">Onboarding Progress</h2>
-          <p className="onb-card-sub">
-            Select a phase below to view its sections.
-          </p>
+          <h2 className="onb-card-heading"><UiText text={"Onboarding Progress"} /></h2>
+          <p className="onb-card-sub"><UiText text={"Select a phase below to view its sections."} /></p>
           <OnboardingTimeline
             phases={TIMELINE_PHASES}
             activePhase={currentStep}

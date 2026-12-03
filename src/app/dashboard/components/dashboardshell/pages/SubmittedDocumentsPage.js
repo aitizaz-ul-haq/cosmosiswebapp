@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -30,7 +32,7 @@ function storageLabel(client) {
 function uploadDate(value) {
   if (!value) return "Upload date unavailable";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Upload date unavailable" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "Upload date unavailable" : date.toLocaleString("en-GB");
 }
 
 function fileExtension(value) {
@@ -62,6 +64,7 @@ function restoreReviewFocus(trigger) {
 }
 
 function TextDocumentPreview({ url }) {
+  const { t: tUi } = useTranslation();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -109,15 +112,16 @@ function TextDocumentPreview({ url }) {
     load();
     return () => controller.abort();
   }, [url, attempt]);
-  if (loading) return <p className="submitted-documents-preview-message" role="status">Loading document…</p>;
-  if (failed) return <div className="submitted-documents-preview-message"><p role="alert">This document could not be previewed. Retry or use Open Document to view it in a new tab.</p><ModalButton icon="clock" onClick={() => setAttempt((value) => value + 1)} data-log-title="Retry submitted text preview">Retry Preview</ModalButton></div>;
+  if (loading) return <p className="submitted-documents-preview-message" role="status"><UiText text={"Loading document…"} /></p>;
+  if (failed) return <div className="submitted-documents-preview-message"><p role="alert"><UiText text={"This document could not be previewed. Retry or use Open Document to view it in a new tab."} /></p><ModalButton icon="clock" onClick={() => setAttempt((value) => value + 1)} data-log-title="Retry submitted text preview"><UiText text={"Retry Preview"} /></ModalButton></div>;
   return <>
-    <pre className="submitted-documents-text-preview" tabIndex={0} aria-label="Document text">{text || "This text document is empty."}</pre>
-    {truncated && <p className="submitted-documents-help">The preview shows the first {TEXT_PREVIEW_LIMIT.toLocaleString()} characters. Open Document to read the full file.</p>}
+    <pre className="submitted-documents-text-preview" tabIndex={0} aria-label={tUi("Document text")}>{text || "This text document is empty."}</pre>
+    {truncated && <p className="submitted-documents-help"><UiText text={"The preview shows the first "} />{TEXT_PREVIEW_LIMIT.toLocaleString("en-GB")}<UiText text={" characters. Open Document to read the full file."} /></p>}
   </>;
 }
 
 function PdfDocumentPreview({ url, name }) {
+  const { t: tUi } = useTranslation();
   const [status, setStatus] = useState("loading");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -137,9 +141,9 @@ function PdfDocumentPreview({ url, name }) {
     check();
     return () => controller.abort();
   }, [url, attempt]);
-  if (status === "loading") return <p className="submitted-documents-preview-message" role="status">Loading PDF preview…</p>;
-  if (status === "failed") return <div className="submitted-documents-preview-message"><p role="alert">This PDF could not be previewed. Retry or use Open Document to view it in a new tab.</p><ModalButton icon="clock" onClick={() => setAttempt((value) => value + 1)} data-log-title="Retry submitted PDF preview">Retry Preview</ModalButton></div>;
-  return <div className="submitted-documents-preview"><iframe title={`PDF document: ${name}`} src={url} referrerPolicy="no-referrer" tabIndex={-1} onError={() => setStatus("failed")} /></div>;
+  if (status === "loading") return <p className="submitted-documents-preview-message" role="status"><UiText text={"Loading PDF preview…"} /></p>;
+  if (status === "failed") return <div className="submitted-documents-preview-message"><p role="alert"><UiText text={"This PDF could not be previewed. Retry or use Open Document to view it in a new tab."} /></p><ModalButton icon="clock" onClick={() => setAttempt((value) => value + 1)} data-log-title="Retry submitted PDF preview"><UiText text={"Retry Preview"} /></ModalButton></div>;
+  return <div className="submitted-documents-preview"><iframe title={tUi("PDF document: {value0}", { value0: name })} src={url} referrerPolicy="no-referrer" tabIndex={-1} onError={() => setStatus("failed")} /></div>;
 }
 
 function DocumentViewerModal({ client, document, onClose }) {
@@ -157,17 +161,17 @@ function DocumentViewerModal({ client, document, onClose }) {
       onClose={onClose}
       closeLogTitle="Close Document Viewer"
       footer={<>
-        <ModalButton variant="neutral" onClick={onClose} autoFocus>Back to Documents</ModalButton>
-        {url ? <a className="mk-btn mk-btn-primary" href={url} target="_blank" rel="noopener noreferrer" data-log-title="Open submitted document in a new tab"><Icon name="file" size={17} />Open Document</a> : <ModalButton variant="primary" icon="file" disabled>Open Document</ModalButton>}
+        <ModalButton variant="neutral" onClick={onClose} autoFocus><UiText text={"Back to Documents"} /></ModalButton>
+        {url ? <a className="mk-btn mk-btn-primary" href={url} target="_blank" rel="noopener noreferrer" data-log-title="Open submitted document in a new tab"><Icon name="file" size={17} /><UiText text={"Open Document"} /></a> : <ModalButton variant="primary" icon="file" disabled><UiText text={"Open Document"} /></ModalButton>}
       </>}
     >
       <div className="submitted-documents-file-meta"><span>{document.mimeType || "File type unavailable"}</span><span>{formatBytes(document.sizeBytes)}</span><span>{uploadDate(document.uploadedAt)}</span></div>
-      {!url ? <p className="submitted-documents-notice" role="status">This document is unavailable. Its stored file link is missing or cannot be opened safely.</p>
+      {!url ? <p className="submitted-documents-notice" role="status"><UiText text={"This document is unavailable. Its stored file link is missing or cannot be opened safely."} /></p>
         : privatePdf ? <PdfDocumentPreview url={url} name={document.name} />
           : preview === "image" && !imageFailed ? <div className="submitted-documents-preview submitted-documents-image-preview"><Image src={url} alt={document.name || "Submitted document"} width={1200} height={1600} unoptimized onError={() => setImageFailed(true)} referrerPolicy="no-referrer" /></div>
             : preview === "text" ? <TextDocumentPreview url={url} />
-              : <p className="submitted-documents-preview-message" role="status">{imageFailed ? "This image could not be previewed." : "An inline preview is not available for this file type."} Use Open Document to view it in a new tab.</p>}
-      {url && preview === "pdf" && <p className="submitted-documents-help">If the PDF preview is unavailable, use Open Document to view the file in a new tab.</p>}
+              : <p className="submitted-documents-preview-message" role="status">{imageFailed ? <UiText text={"This image could not be previewed."} /> : <UiText text={"An inline preview is not available for this file type."} />}<UiText text={" Use Open Document to view it in a new tab."} /></p>}
+      {url && preview === "pdf" && <p className="submitted-documents-help"><UiText text={"If the PDF preview is unavailable, use Open Document to view the file in a new tab."} /></p>}
     </ModalShell>,
     window.document.body
   );
@@ -181,37 +185,38 @@ function DocumentReviewModal({ client, selectedId, onSelect, onView, onClose }) 
     <ModalShell
       icon="file"
       title="Review Documents"
-      subtitle={clientName(client)}
+      subtitle={<>{clientName(client)}</>}
       size="lg"
       overlayClassName="submitted-documents-overlay submitted-documents-review-overlay"
       onClose={onClose}
       closeLogTitle={`Close document review: ${clientName(client)}`}
       footer={<>
-        <ModalButton variant="neutral" onClick={onClose}>Close</ModalButton>
-        <ModalButton variant="primary" icon="eye" disabled={!canView} onClick={() => onView(selectedDocument)} data-log-title="View selected submitted document">View Doc</ModalButton>
+        <ModalButton variant="neutral" onClick={onClose}><UiText text={"Close"} /></ModalButton>
+        <ModalButton variant="primary" icon="eye" disabled={!canView} onClick={() => onView(selectedDocument)} data-log-title="View selected submitted document"><UiText text={"View Doc"} /></ModalButton>
       </>}
     >
-      <div className="submitted-documents-review-summary"><span>{documents.length} document{documents.length === 1 ? "" : "s"} uploaded</span><span>{storageLabel(client)}</span></div>
-      <p className="submitted-documents-help" id="submitted-documents-selection-help">Select one document to open it in Document Viewer.</p>
+      <div className="submitted-documents-review-summary"><span>{documents.length}<UiText text={" document"} />{documents.length === 1 ? "" : "s"}<UiText text={" uploaded"} /></span><span>{storageLabel(client)}</span></div>
+      <p className="submitted-documents-help" id="submitted-documents-selection-help"><UiText text={"Select one document to open it in Document Viewer."} /></p>
       {documents.length ? <fieldset className="submitted-documents-list" aria-describedby="submitted-documents-selection-help">
-        <legend className="submitted-documents-sr-only">Choose a document</legend>
+        <legend className="submitted-documents-sr-only"><UiText text={"Choose a document"} /></legend>
         {documents.map((document, index) => {
           const available = Boolean(safeDocumentUrl(document.url));
           return <label key={document.id} className={`submitted-documents-option${selectedId === document.id ? " is-selected" : ""}`}>
             <input type="radio" name="submittedDocument" value={document.id} checked={selectedId === document.id} onChange={() => onSelect(document.id)} autoFocus={selectedId === document.id || (!selectedId && index === 0)} />
             <span className="submitted-documents-option-icon"><Icon name="file" size={21} /></span>
             <span className="submitted-documents-option-copy"><strong>{document.name || "Unnamed document"}</strong><span>{formatBytes(document.sizeBytes)} · {uploadDate(document.uploadedAt)}</span></span>
-            <span className={`submitted-documents-file-status${available ? "" : " is-unavailable"}`}>{available ? "Available" : "Unavailable"}</span>
+            <span className={`submitted-documents-file-status${available ? "" : " is-unavailable"}`}>{available ? <UiText text={"Available"} /> : <UiText text={"Unavailable"} />}</span>
           </label>;
         })}
-      </fieldset> : <p className="submitted-documents-notice">This client has no uploaded documents.</p>}
-      {selectedDocument && !canView && <p className="submitted-documents-notice" role="status">The selected document is unavailable. Choose another document to continue.</p>}
+      </fieldset> : <p className="submitted-documents-notice"><UiText text={"This client has no uploaded documents."} /></p>}
+      {selectedDocument && !canView && <p className="submitted-documents-notice" role="status"><UiText text={"The selected document is unavailable. Choose another document to continue."} /></p>}
     </ModalShell>,
     document.body
   );
 }
 
 export default function SubmittedDocumentsPage({ onCancel }) {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const identity = `${user?.role || ""}:${user?.companyId || ""}:${user?.id || user?._id || ""}`;
   const [verifiedFor, setVerifiedFor] = useState(null);
@@ -303,13 +308,13 @@ export default function SubmittedDocumentsPage({ onCancel }) {
     { id: "clientName", header: "Client Name", accessorFn: clientName, meta: { showTitle: true }, cell: ({ getValue }) => <span className="submitted-documents-cell">{getValue()}</span> },
     { accessorKey: "documentCount", header: "Documents Uploaded" },
     { id: "storage", header: "Total Storage Used", accessorFn: storageLabel, meta: { showTitle: true }, cell: ({ getValue }) => <span className="submitted-documents-cell">{getValue()}</span> },
-    { id: "actions", header: "Actions", cell: ({ row }) => <button type="button" className="management-row-action is-edit" disabled={!row.original.documents?.length} title={row.original.documents?.length ? `Review documents for ${clientName(row.original)}` : "No documents uploaded"} onClick={(event) => openReview(row.original, event)} data-document-client-id={clientId(row.original)} data-log-title={`Review submitted documents: ${clientName(row.original)}`}><Icon name="eye" size={16} />Review</button> },
+    { id: "actions", header: "Actions", cell: ({ row }) => <button type="button" className="management-row-action is-edit" disabled={!row.original.documents?.length} title={row.original.documents?.length ? tUi("Review documents for {value0}", { value0: clientName(row.original) }) : tUi("No documents uploaded")} onClick={(event) => openReview(row.original, event)} data-document-client-id={clientId(row.original)} data-log-title={`Review submitted documents: ${clientName(row.original)}`}><Icon name="eye" size={16} /><UiText text={"Review"} /></button> },
   ];
 
-  if (user?.role !== "supervisor") return <p className="submitted-documents-notice">Submitted documents are reviewed by your Compliance Officer.</p>;
+  if (user?.role !== "supervisor") return <p className="submitted-documents-notice"><UiText text={"Submitted documents are reviewed by your Compliance Officer."} /></p>;
   return <>
     <div className="submitted-documents-protected" aria-hidden={!unlocked} inert={!unlocked ? "" : undefined}>
-      {unlocked && error && <div className="submitted-documents-load-error"><p role="alert">{error}</p><ModalButton icon="clock" onClick={() => setLoadVersion((value) => value + 1)} data-log-title="Retry submitted documents">Retry</ModalButton></div>}
+      {unlocked && error && <div className="submitted-documents-load-error"><p role="alert"><UiText text={error} /></p><ModalButton icon="clock" onClick={() => setLoadVersion((value) => value + 1)} data-log-title="Retry submitted documents"><UiText text={"Retry"} /></ModalButton></div>}
       <GenericTable title="Submitted Documents" description="Review your clients’ uploaded documents and the storage they use." className="submitted-documents-page" data={unlocked ? clients : []} columns={columns} filterableFields={["clientName", "documentCount", "storage"]} loading={unlocked && loading} disableRowModal />
     </div>
     {!unlocked && <PasswordGate onVerified={() => setVerifiedFor(identity)} onCancel={onCancel} sectionLabel="Submitted Documents" />}

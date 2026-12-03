@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -78,7 +80,7 @@ function Remarks({ text }) {
     return () => observer.disconnect();
   }, [text]);
 
-  if (!text) return <div className="onbs-remarks muted">No remarks added</div>;
+  if (!text) return <div className="onbs-remarks muted"><UiText text={"No remarks added"} /></div>;
 
   const toggle = (e) => {
     e.stopPropagation();
@@ -119,7 +121,7 @@ function Remarks({ text }) {
           onClick={toggle}
           aria-expanded={expanded}
         >
-          {expanded ? "Show less" : "Read more"}
+          {expanded ? <UiText text={"Show less"} /> : <UiText text={"Read more"} />}
         </button>
       )}
     </div>
@@ -145,6 +147,7 @@ function TickIcon() {
 
 // A phase counts as done once the client has submitted it (or the whole form).
 function PhaseTimeline({ client }) {
+  const { t: tUi } = useTranslation();
   const completed = new Set(
     (client.onboarding?.completedSteps || []).map((n) => Number(n))
   );
@@ -158,7 +161,7 @@ function PhaseTimeline({ client }) {
     isDone(phase) ? "done" : phase === currentPhase ? "current" : "pending";
 
   return (
-    <div className="onbs-tl-scroll" tabIndex={0} role="region" aria-label="Onboarding phases and submitted sections">
+    <div className="onbs-tl-scroll" tabIndex={0} role="region" aria-label={tUi("Onboarding phases and submitted sections")}>
       <div className="onbs-tl">
         <div className="onbs-tl-head">
           {TIMELINE_PHASES.map((p) => (
@@ -166,7 +169,7 @@ function PhaseTimeline({ client }) {
               key={p.phase}
               className={`onbs-tl-phase ${phaseState(p.phase)}`}
               aria-current={phaseState(p.phase) === "current" ? "step" : undefined}
-              title={`Phase ${p.phase} · ${p.name}: ${isDone(p.phase) ? "Submitted" : phaseState(p.phase) === "current" ? "Current phase" : "Not submitted yet"}`}
+              title={tUi("Phase {value0} · {value1}: {value2}", { value0: p.phase, value1: p.name, value2: isDone(p.phase) ? "Submitted" : phaseState(p.phase) === "current" ? "Current phase" : "Not submitted yet" })}
             >
               <span className="onbs-tl-number">{p.phase}</span>
               <span className="onbs-tl-phase-name">{p.name}</span>
@@ -180,10 +183,10 @@ function PhaseTimeline({ client }) {
                 <div
                   key={section}
                   className={`onbs-tag ${phaseState(p.phase)}`}
-                  title={isDone(p.phase) ? "Submitted" : "Not submitted yet"}
+                  title={isDone(p.phase) ? tUi("Submitted") : tUi("Not submitted yet")}
                 >
                   {isDone(p.phase) ? <TickIcon /> : <span className="onbs-pending-dot" aria-hidden="true" />}
-                  <span>{section}</span>
+                  <span><UiText text={section} /></span>
                 </div>
               ))}
             </div>
@@ -225,7 +228,7 @@ function StatusMenu({ current, busy, clientName, onSelect }) {
         onClick={() => setOpen((v) => !v)}
         data-log-title={`Change Status button clicked: ${clientName}`}
       >
-        {busy ? "Updating…" : "Change status ▾"}
+        {busy ? <UiText text={"Updating…"} /> : <UiText text={"Change status ▾"} />}
       </button>
       {open && (
         <ul className="onbs-status-list" role="menu">
@@ -245,7 +248,7 @@ function StatusMenu({ current, busy, clientName, onSelect }) {
                   className="onbs-status-dot"
                   style={{ backgroundColor: o.dot }}
                 />
-                {o.label}
+                <span lang="en" translate="no">{o.label}</span>
               </button>
             </li>
           ))}
@@ -277,7 +280,7 @@ function ClientDetails({ row }) {
       <dl>
         {details.map(([label, value]) => (
           <div key={label}>
-            <dt>{label}</dt>
+            <dt><UiText text={label} /></dt>
             <dd>{value || "—"}</dd>
           </div>
         ))}
@@ -287,6 +290,7 @@ function ClientDetails({ row }) {
 }
 
 function TimelineDetail({ row, closing, panelId }) {
+  const { t: tUi } = useTranslation();
   const [activeTab, setActiveTab] = useState("timeline");
   const tabs = [
     { key: "timeline", label: "Onboarding Timeline", icon: "chart" },
@@ -320,7 +324,7 @@ function TimelineDetail({ row, closing, panelId }) {
         <div
           className="onbs-tabs"
           role="tablist"
-          aria-label={`Onboarding information for ${row.fullName}`}
+          aria-label={tUi("Onboarding information for {value0}", { value0: row.fullName })}
         >
           {tabs.map((tab, index) => (
             <button
@@ -340,7 +344,7 @@ function TimelineDetail({ row, closing, panelId }) {
               ) : (
                 <Icon name={tab.icon} size={18} />
               )}
-              {tab.label}
+              <UiText text={tab.label} />
             </button>
           ))}
         </div>
@@ -359,15 +363,13 @@ function TimelineDetail({ row, closing, panelId }) {
                 row.cfg ? (
                   <PhaseTimeline client={row.client} />
                 ) : (
-                  <div className="onbs-empty">
-                    The phase timeline is available for individual onboarding only.
-                  </div>
+                  <div className="onbs-empty"><UiText text={"The phase timeline is available for individual onboarding only."} /></div>
                 )
               ) : tab.key === "details" ? (
                 <ClientDetails row={row} />
               ) : (
                 <div className="onbs-remarks-panel">
-                  <h3>Investment Manager Remarks</h3>
+                  <h3><UiText text={"Investment Manager Remarks"} /></h3>
                   <Remarks text={row.rmRemarks} />
                 </div>
               )
@@ -405,6 +407,7 @@ function OnboardingToolbar({
   phaseFilter,
   setPhaseFilter,
 }) {
+  const { t: tUi } = useTranslation();
   const selects = [
     {
       label: "Filter by onboarding status",
@@ -458,10 +461,10 @@ function OnboardingToolbar({
         </svg>
         <input
           type="search"
-          aria-label="Search onboarding status"
+          aria-label={tUi("Search onboarding status")}
           value={filterValue}
           onChange={(event) => setFilterValue(event.target.value)}
-          placeholder="Search clients by name, status, phase, or remarks..."
+          placeholder={tUi("Search clients by name, status, phase, or remarks...")}
         />
       </div>
     </div>
@@ -479,6 +482,7 @@ function ClientRow({
   onNavigate,
   fallbackRM,
 }) {
+  const { t: tUi } = useTranslation();
   const panelId = useId();
   const summaryRef = useRef(null);
   const expanded = isOpen && !closing;
@@ -500,7 +504,7 @@ function ClientRow({
           onClick={onToggle}
           aria-expanded={expanded}
           aria-controls={isOpen ? panelId : undefined}
-          aria-label={`${expanded ? "Collapse" : "Expand"} onboarding for ${row.fullName}`}
+          aria-label={tUi("{value0} onboarding for {value1}", { value0: expanded ? "Collapse" : "Expand", value1: row.fullName })}
         >
           <span className="onbs-expand-icon">{chevron}</span>
           <span className="onbs-avatar">
@@ -514,14 +518,13 @@ function ClientRow({
               </span>
             </span>
             <span className="onbs-meta">
-              {expanded ? "Added " : ""}{row.created}
-              <span aria-hidden="true"> · </span>
-              Investment Manager: {row.client.assignedToName || fallbackRM || "Unassigned"}
+              {expanded ? <UiText text={"Added "} /> : ""}{row.created}
+              <span aria-hidden="true"> · </span><UiText text={"Investment Manager: "} />{row.client.assignedToName || fallbackRM || "Unassigned"}
             </span>
           </span>
         </button>
         <div className="onbs-progress">
-          <span className="onbs-progress-title">Overall Progress</span>
+          <span className="onbs-progress-title"><UiText text={"Overall Progress"} /></span>
           <div className="onbs-progress-content">
             <span className="onbs-progress-pct">
               {row.cfg ? `${row.cfg.pct}%` : "—"}
@@ -529,7 +532,7 @@ function ClientRow({
             <div
               className="onbs-progress-track"
               role="progressbar"
-              aria-label={`Onboarding progress for ${row.fullName}`}
+              aria-label={tUi("Onboarding progress for {value0}", { value0: row.fullName })}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={row.cfg?.pct}
@@ -560,10 +563,9 @@ function ClientRow({
           {row.cfg && (
             <span
               className="onbs-phase-capsule"
-              title={`Phase ${row.cfg.phase} of 6: ${row.cfg.name}`}
+              title={tUi("Phase {value0} of 6: {value1}", { value0: row.cfg.phase, value1: row.cfg.name })}
             >
-              <Icon name="file" size={17} />
-              Phase {row.cfg.phase} · {row.cfg.name}
+              <Icon name="file" size={17} /><UiText text={"Phase "} />{row.cfg.phase} · {row.cfg.name}
             </span>
           )}
         </div>
@@ -576,20 +578,16 @@ function ClientRow({
                     type="button"
                     className="management-row-action is-neutral"
                     disabled
-                    title="Investment Manager notifications are not available yet"
+                    title={tUi("Investment Manager notifications are not available yet")}
                   >
-                    <Icon name="mail" size={15} />
-                    Notify Investment Manager
-                  </button>
+                    <Icon name="mail" size={15} /><UiText text={"Notify Investment Manager"} /></button>
                   <button
                     type="button"
                     className="management-row-action is-edit"
                     onClick={() => onNavigate?.("submissions")}
                     data-log-title={`Submissions button clicked (timeline): ${row.fullName}`}
                   >
-                    <Icon name="file" size={15} />
-                    Submitted Information
-                  </button>
+                    <Icon name="file" size={15} /><UiText text={"Submitted Information"} /></button>
                 </>
               ) : (
                 <>
@@ -597,24 +595,20 @@ function ClientRow({
                     type="button"
                     className="management-row-action is-neutral onbs-email-btn"
                     disabled={!row.client.email}
-                    title={row.client.email ? `Email ${row.client.email}` : "No email on file"}
+                    title={row.client.email ? tUi("Email {value0}", { value0: row.client.email }) : tUi("No email on file")}
                     onClick={() => {
                       window.location.href = `mailto:${row.client.email}`;
                     }}
                     data-log-title={`Email Client button clicked (timeline): ${row.fullName}`}
                   >
-                    <Icon name="mail" size={15} />
-                    Email Client
-                  </button>
+                    <Icon name="mail" size={15} /><UiText text={"Email Client"} /></button>
                   <button
                     type="button"
                     className="management-row-action is-danger"
                     disabled
-                    title="Compliance Officer reporting is not available yet"
+                    title={tUi("Compliance Officer reporting is not available yet")}
                   >
-                    <Icon name="file" size={15} />
-                    Report Compliance Officer
-                  </button>
+                    <Icon name="file" size={15} /><UiText text={"Report Compliance Officer"} /></button>
                 </>
               )}
               <button
@@ -626,8 +620,7 @@ function ClientRow({
                 }}
                 aria-expanded={expanded}
                 aria-controls={panelId}
-              >
-                Collapse {chevron}
+              ><UiText text={"Collapse "} />{chevron}
               </button>
             </>
           ) : (
@@ -648,9 +641,7 @@ function ClientRow({
                 aria-controls={isOpen ? panelId : undefined}
                 data-log-title={`Details button clicked: ${row.fullName}`}
               >
-                <Icon name="file" size={15} />
-                Details
-              </button>
+                <Icon name="file" size={15} /><UiText text={"Details"} /></button>
               <span className="onbs-row-chevron" aria-hidden="true">
                 {chevron}
               </span>
@@ -790,11 +781,11 @@ export default function OnboardingStatusPage({ onNavigate }) {
         setPhaseFilter={setPhaseFilter}
       />
 
-      {error ? <div className="onbs-error">{error}</div> : null}
+      {error ? <div className="onbs-error"><UiText text={error} /></div> : null}
 
       {loading ? <GenericTableLoader /> : pageRows.length === 0 ? (
         <div className="onbs-empty">
-          {error ? "" : rows.length === 0 ? "No clients are currently going through onboarding." : "No clients match your filters."}
+          {error ? "" : rows.length === 0 ? <UiText text={"No clients are currently going through onboarding."} /> : <UiText text={"No clients match your filters."} />}
         </div>
       ) : (
         <div className="onbs-list">

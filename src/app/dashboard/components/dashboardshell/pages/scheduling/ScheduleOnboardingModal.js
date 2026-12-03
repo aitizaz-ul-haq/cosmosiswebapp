@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useMemo, useState } from "react";
 import SearchableSelect from "./SearchableSelect";
@@ -38,6 +40,7 @@ export default function ScheduleOnboardingModal({
   onClose,
   onScheduled,
 }) {
+  const { t: tUi } = useTranslation();
   const isEdit = mode === "edit";
   const rmTz = useMemo(() => getBrowserTimeZone(), []);
   const initialCountry = initial
@@ -70,7 +73,7 @@ export default function ScheduleOnboardingModal({
   const when = date && time && tz ? zonedTimeToUtc(date, time, tz) : undefined;
   let problem = "";
   if (date && time && tz) {
-    if (when === null) problem = `${time} does not exist in ${city.name} on that date (clocks change).`;
+    if (when === null) problem = tUi("{value0} does not exist in {value1} on that date (clocks change).", { value0: time, value1: city.name });
     else if (when.getTime() <= now.getTime()) problem = "The selected date and time has already passed.";
   }
   const credentialsOk = isEdit || (username.trim() && !/\s/.test(username) && password.length >= 8);
@@ -102,7 +105,7 @@ export default function ScheduleOnboardingModal({
       );
       const result = await res.json().catch(() => ({}));
       if (!res.ok) {
-        window.alert(result?.error || "Failed to schedule onboarding");
+        window.alert(tUi(result?.error || "Failed to schedule onboarding"));
         return;
       }
       onScheduled({
@@ -126,8 +129,8 @@ export default function ScheduleOnboardingModal({
     step !== "form"
       ? "Confirm the scheduled time"
       : isEdit
-        ? `Edit schedule for ${client.fullName}`
-        : `Schedule onboarding for ${client.fullName}`;
+        ? tUi("Edit schedule for {value0}", { value0: client.fullName })
+        : tUi("Schedule onboarding for {value0}", { value0: client.fullName });
   const closeLogTitle = `Closed Schedule form: ${client.fullName}`;
 
   if (step === "confirm" && ready) {
@@ -137,7 +140,7 @@ export default function ScheduleOnboardingModal({
       <ModalShell
         icon="clock"
         title={title}
-        subtitle={place}
+        subtitle={<>{place}</>}
         size="sm"
         dismissOnOverlay={false}
         onClose={onClose}
@@ -148,9 +151,7 @@ export default function ScheduleOnboardingModal({
               variant="danger"
               onClick={() => setStep("form")}
               data-log-title={`Change schedule time clicked: ${client.fullName}`}
-            >
-              Change time
-            </ModalButton>
+            ><UiText text={"Change time"} /></ModalButton>
             <ModalButton
               variant="primary"
               icon="check"
@@ -158,7 +159,7 @@ export default function ScheduleOnboardingModal({
               disabled={saving}
               data-log-title={`Confirm schedule onboarding clicked: ${client.fullName}`}
             >
-              {saving ? "Saving..." : "Confirm and schedule"}
+              {saving ? <UiText text={"Saving..."} /> : <UiText text={"Confirm and schedule"} />}
             </ModalButton>
           </>
         }
@@ -167,7 +168,7 @@ export default function ScheduleOnboardingModal({
           <Stat
             icon="calendar"
             tone="violet"
-            label={`In ${place} (${zoneAbbreviation(when, tz)})`}
+            label={tUi("In {value0} ({value1})", { value0: place, value1: zoneAbbreviation(when, tz) })}
             value={`${formatTime(when, tz)} (${clientPart})`}
             sub={formatDate(when, tz)}
           />
@@ -175,21 +176,15 @@ export default function ScheduleOnboardingModal({
             <Stat
               icon="pin"
               tone="blue"
-              label={`In your location (${rmTz.replace(/_/g, " ")})`}
+              label={tUi("In your location ({value0})", { value0: rmTz.replace(/_/g, " ") })}
               value={`${formatTime(when, rmTz)} (${rmPart})`}
               sub={formatDate(when, rmTz)}
             />
           )}
         </ModalSection>
-        <p className="mk-note">
-          Is this the right time of day? Please check AM and PM carefully: the time you picked
-          falls in the <strong>{clientPart.toLowerCase()}</strong>. If it is a mistake, go back and
-          change it.
-        </p>
+        <p className="mk-note"><UiText text={"Is this the right time of day? Please check AM and PM carefully: the time you picked falls in the "} /><strong>{clientPart.toLowerCase()}</strong><UiText text={". If it is a mistake, go back and change it."} /></p>
         {!isEdit && (
-          <p className="mk-note">
-            The login credentials will be emailed to {client.email} at this time.
-          </p>
+          <p className="mk-note"><UiText text={"The login credentials will be emailed to "} />{client.email}<UiText text={" at this time."} /></p>
         )}
       </ModalShell>
     );
@@ -207,9 +202,7 @@ export default function ScheduleOnboardingModal({
       icon="calendar"
       title={title}
       subtitle={
-        isEdit
-          ? "Change when the client's onboarding email is sent."
-          : "Create the login and choose when it is sent."
+        isEdit ? tUi("Change when the client's onboarding email is sent.") : tUi("Create the login and choose when it is sent.")
       }
       size="md"
       dismissOnOverlay={false}
@@ -221,27 +214,20 @@ export default function ScheduleOnboardingModal({
             variant="danger"
             onClick={onClose}
             data-log-title={`Cancel Schedule clicked: ${client.fullName}`}
-          >
-            Cancel
-          </ModalButton>
+          ><UiText text={"Cancel"} /></ModalButton>
           <ModalButton
             type="submit"
             variant="primary"
             icon="send"
             disabled={!ready}
             data-log-title={`Schedule Onboarding next clicked: ${client.fullName}`}
-          >
-            Continue
-          </ModalButton>
+          ><UiText text={"Continue"} /></ModalButton>
         </>
       }
     >
       {!isEdit && (
         <>
-          <p className="mk-note">
-            Create the client&apos;s login now. It is emailed to {client.email} at the scheduled
-            time and the client cannot log in before then.
-          </p>
+          <p className="mk-note"><UiText text={"Create the client's login now. It is emailed to "} />{client.email}<UiText text={" at the scheduled time and the client cannot log in before then."} /></p>
           <ModalGrid>
             <ModalInput
               label="Username"
@@ -308,20 +294,17 @@ export default function ScheduleOnboardingModal({
       </ModalGrid>
 
       <div className="mk-note">
-        <div>
-          Your time now ({rmTz.replace(/_/g, " ")}): <strong>{formatTime(now, rmTz)}</strong>
+        <div><UiText text={"Your time now ("} />{rmTz.replace(/_/g, " ")}): <strong>{formatTime(now, rmTz)}</strong>
         </div>
         {tz && (
-          <div>
-            Time now in {place}: <strong>{formatTime(now, tz)}</strong> ({zoneAbbreviation(now, tz)})
+          <div><UiText text={"Time now in "} />{place}: <strong>{formatTime(now, tz)}</strong> ({zoneAbbreviation(now, tz)})
           </div>
         )}
-        <div>
-          The date and time you enter is in {city ? `${city.name} time` : "the client's local time"}.
+        <div><UiText text={"The date and time you enter is in "} />{city ? `${city.name} time` : <UiText text={"the client's local time"} />}.
         </div>
       </div>
 
-      {problem && <p className="mk-error">{problem}</p>}
+      {problem && <p className="mk-error"><UiText text={problem} /></p>}
     </ModalShell>
   );
 }

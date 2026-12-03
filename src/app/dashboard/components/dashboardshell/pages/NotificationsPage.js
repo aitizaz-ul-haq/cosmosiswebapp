@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,6 +18,7 @@ import "./styles/generictable.css";
 import "./styles/notifications.css";
 
 function ComplianceNotifications({ user }) {
+  const { t: tUi } = useTranslation();
   const [clients, setClients] = useState([]);
   const [readKeys, setReadKeys] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
@@ -134,8 +137,8 @@ function ComplianceNotifications({ user }) {
     { accessorKey: "description", header: "Description", meta: { searchValue: (notification) => [notification.description, notification.userName, notification.username, notification.userEmail].join(" ") }, cell: ({ getValue }) => <span className="notifications-description" title={getValue()}>{getValue()}</span> },
     { accessorKey: "dateLabel", header: "Date", meta: { filterInputType: "search", searchValue: (notification) => `${notification.dateLabel} ${notification.date}` }, cell: ({ row }) => <time className="notifications-date" dateTime={row.original.date}>{row.original.dateLabel}</time> },
     { accessorKey: "status", header: "Status", cell: ({ getValue }) => <span className="notifications-status"><StatusPill tone={getValue() === "Read" ? "green" : "blue"}>{getValue()}</StatusPill></span> },
-    { id: "actions", header: "Open", cell: ({ row }) => <button type="button" className="management-row-action is-info" data-notification-key={row.original.key} data-log-title={`Open notification: ${row.original.title} for ${row.original.userName}`} aria-label={`Open ${row.original.title.toLowerCase()} for ${row.original.userName}`} onClick={() => openNotification(row.original)}>Open</button> },
-  ], [openNotification]);
+    { id: "actions", header: "Open", cell: ({ row }) => <button type="button" className="management-row-action is-info" data-notification-key={row.original.key} data-log-title={`Open notification: ${row.original.title} for ${row.original.userName}`} aria-label={tUi("Open {value0} for {value1}", { value0: row.original.title.toLowerCase(), value1: row.original.userName })} onClick={() => openNotification(row.original)}><UiText text={"Open"} /></button> },
+  ], [openNotification, tUi]);
 
   return <>
     <GenericTable
@@ -150,10 +153,10 @@ function ComplianceNotifications({ user }) {
       resetPaginationKey={statusFilter}
       leadingFiltersSlot={
         <div className="notifications-filters">
-          <label className="notifications-filter notifications-status-filter"><select aria-label="Filter notifications by read status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} data-log-title="Filter notification read status"><option value="all">All notifications</option><option value="unread">Unread</option><option value="read">Read</option></select></label>
+          <label className="notifications-filter notifications-status-filter"><select aria-label={tUi("Filter notifications by read status")} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} data-log-title="Filter notification read status"><option value="all"><UiText text="All notifications" /></option><option value="unread">Unread</option><option value="read">Read</option></select></label>
         </div>
       }
-      filtersSlot={loadError && <div className="notifications-load-error"><p role="alert">{loadError}</p><ModalButton icon="clock" onClick={() => setLoadVersion((version) => version + 1)} data-log-title="Retry loading notifications">Retry</ModalButton></div>}
+      filtersSlot={loadError && <div className="notifications-load-error"><p role="alert">{loadError}</p><ModalButton icon="clock" onClick={() => setLoadVersion((version) => version + 1)} data-log-title="Retry loading notifications"><UiText text={"Retry"} /></ModalButton></div>}
     />
     {selectedNotification && <NotificationDetailsModal notification={selectedNotification} onClose={closeNotification} readError={selectedUpdate?.error || ""} markingRead={Boolean(selectedUpdate?.pending)} onRetryRead={retryRead} />}
   </>;
@@ -182,6 +185,7 @@ function PlatformNotifications() {
 }
 
 function ClientActivityNotifications({ user }) {
+  const { t: tUi } = useTranslation();
   const router = useRouter();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -232,16 +236,16 @@ function ClientActivityNotifications({ user }) {
 
   return (
     <div className="dashboard-page" aria-busy={loading}>
-      <DashboardHero title="Notifications" subtitle={user.role === "supervisor" ? "Recent client activity across your company." : "Recent activity from your clients."} />
-      {error && <div className="dsh-error" role="alert">{error}</div>}
+      <DashboardHero title="Notifications" subtitle={user.role === "supervisor" ? tUi("Recent client activity across your company.") : tUi("Recent activity from your clients.")} />
+      {error && <div className="dsh-error" role="alert"><UiText text={error} /></div>}
       <Panel title="Client Activity" icon="bell">
         {!loading && visibleEvents.length > 0 && !error ? <ul className="dsh-list dsh-notification-list">{visibleEvents.map((event) => (
           <li className="dsh-list-row" key={event.id}>
             <span className={`dsh-list-icon dsh-tone--${event.tone}`}><Icon name={event.icon} size={21} /></span>
             <div className="dsh-list-copy"><strong>{event.title}</strong><span>{event.description}</span><span title={formatDate(event.date, true)}>{relativeTime(event.date)}</span></div>
-            <button type="button" className="dsh-chevron" data-log-title={`Notifications: ${event.title} for ${event.name}`} aria-label={`View ${event.title.toLowerCase()} for ${event.name}`} onClick={() => router.push(`/dashboard?menu=${event.menu}`)}><Icon name="chevronRight" size={18} /></button>
+            <button type="button" className="dsh-chevron" data-log-title={`Notifications: ${event.title} for ${event.name}`} aria-label={tUi("View {value0} for {value1}", { value0: event.title.toLowerCase(), value1: event.name })} onClick={() => router.push(`/dashboard?menu=${event.menu}`)}><Icon name="chevronRight" size={18} /></button>
           </li>
-        ))}</ul> : <EmptyState>{loading ? "Loading client activity…" : error ? "Client activity is unavailable." : "No recent client activity."}</EmptyState>}
+        ))}</ul> : <EmptyState>{loading ? <UiText text={"Loading client activity…"} /> : error ? <UiText text={"Client activity is unavailable."} /> : <UiText text={"No recent client activity."} />}</EmptyState>}
         {paginate && !loading && <ManagementTablePagination pagination={{ pageIndex: currentIndex, pageSize }} total={events.length} onPageChange={setPageIndex} />}
       </Panel>
     </div>

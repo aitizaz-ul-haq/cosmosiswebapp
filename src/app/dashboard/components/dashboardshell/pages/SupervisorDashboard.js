@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -8,6 +10,7 @@ import { DashboardHero, StatCard, Panel, Icon, Badge, StackedBarChart, ActionLis
 import { clientBars, clientCompleted, clientId, clientInProgress, clientName, filterClients, formatDate, managerClients, monthlyTrend, relativeTime, submissionRows, withinPeriod } from "./dashboard/data";
 
 export default function SupervisorDashboard() {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const router = useRouter();
   const [clients, setClients] = useState([]);
@@ -71,7 +74,7 @@ export default function SupervisorDashboard() {
   }, [user]);
 
   const navigate = (menu) => router.push(`/dashboard?menu=${menu}`);
-  const viewAll = (menu, label = "View all") => <button type="button" className="dsh-text-action" data-log-title={`Dashboard: ${label} ${menu}`} onClick={() => navigate(menu)}>{label}</button>;
+  const viewAll = (menu, label = "View all") => <button type="button" className="dsh-text-action" data-log-title={`Dashboard: ${label} ${menu}`} onClick={() => navigate(menu)}><UiText text={label} /></button>;
   const completed = clients.filter(clientCompleted);
   const inProgress = clients.filter(clientInProgress);
   const activeClients = clients.filter((client) => !["cancelled", "on_hold"].includes(client.status));
@@ -95,21 +98,21 @@ export default function SupervisorDashboard() {
 
   return (
     <div className="dashboard-page dsh-page--supervisor" aria-busy={loading}>
-      <DashboardHero title="Compliance Officer Dashboard" subtitle="Monitor your team, review client onboarding progress, and manage approvals." tagline={<>Efficient Oversight.<br />Successful Onboardings.</>} />
-      {error && <div className="dsh-error" role="alert">{error}</div>}
+      <DashboardHero title="Compliance Officer Dashboard" subtitle="Monitor your team, review client onboarding progress, and manage approvals." tagline={<><UiText text={"Efficient Oversight."} /><br /><UiText text={"Successful Onboardings."} /></>} />
+      {error && <div className="dsh-error" role="alert"><UiText text={error} /></div>}
       <div className="dsh-stats">
         <StatCard label="Investment Managers" value={value(rmCount, available.managers)} icon="users" tone="violet" description="Across your team" />
-        <StatCard label="Active Clients" value={value(activeClients.length)} icon="users" tone="green" trend={activeClientTrend} description={activeClientTrend == null ? "Across your company" : "vs last month"} />
-        <StatCard label="Completed Onboardings" value={value(completed.length)} icon="check" tone="green" trend={completedTrend} description={completedTrend == null ? "Approved applications" : "vs last month"} />
+        <StatCard label="Active Clients" value={value(activeClients.length)} icon="users" tone="green" trend={activeClientTrend} description={activeClientTrend == null ? tUi("Across your company") : tUi("vs last month")} />
+        <StatCard label="Completed Onboardings" value={value(completed.length)} icon="check" tone="green" trend={completedTrend} description={completedTrend == null ? tUi("Approved applications") : tUi("vs last month")} />
         <StatCard label="In-Progress Onboardings" value={value(inProgress.length)} icon="file" tone="slate" description="Currently onboarding" />
       </div>
 
       <div className="dsh-row-top dsh-grid dsh-grid--supervisor">
-        <Panel title="Onboarding Progress by Client" icon="chart" action={<select className="dsh-select" aria-label="Filter onboarding progress by client" value={progressFilter} onChange={(event) => setProgressFilter(event.target.value)}><option value="all">All Clients</option><option value="in_progress">In Progress</option><option value="completed">Completed</option><option value="under_review">Under Review</option></select>}>
-          {progressClients.length ? <StackedBarChart bars={clientBars(progressClients)} max={6} /> : <EmptyState>{loading ? "Loading onboarding progress…" : "No clients match this filter."}</EmptyState>}
+        <Panel title="Onboarding Progress by Client" icon="chart" action={<select className="dsh-select" aria-label={tUi("Filter onboarding progress by client")} value={progressFilter} onChange={(event) => setProgressFilter(event.target.value)}><option value="all"><UiText text="All Clients" /></option><option value="in_progress">In Progress</option><option value="completed">Completed</option><option value="under_review">Under Review</option></select>}>
+          {progressClients.length ? <StackedBarChart bars={clientBars(progressClients)} max={6} /> : <EmptyState>{loading ? <UiText text={"Loading onboarding progress…"} /> : <UiText text={"No clients match this filter."} />}</EmptyState>}
         </Panel>
         <Panel title="Pending Approvals" icon="clock" action={viewAll("approvals")}>
-          {pending.length ? <ul className="dsh-list dsh-approval-list">{pending.slice(0, 5).map((client) => <li className="dsh-list-row dsh-approval-row" key={clientId(client)}><span className="dsh-list-icon dsh-tone--slate"><Icon name="file" size={19} /></span><div className="dsh-list-copy"><strong>{clientName(client)}</strong><span>{client.companyName || "Client onboarding"}</span></div><div className="dsh-list-meta"><span>{relativeTime(client.createdAt)}</span><span>Client Approval</span></div><button type="button" className="dsh-inline-action" data-log-title={`Dashboard: Review client ${clientName(client)}`} onClick={() => navigate("approvals")} aria-label={`Review ${clientName(client)}`}>Review</button></li>)}</ul> : <EmptyState>{loading ? "Loading pending approvals…" : "No approvals are waiting for review."}</EmptyState>}
+          {pending.length ? <ul className="dsh-list dsh-approval-list">{pending.slice(0, 5).map((client) => <li className="dsh-list-row dsh-approval-row" key={clientId(client)}><span className="dsh-list-icon dsh-tone--slate"><Icon name="file" size={19} /></span><div className="dsh-list-copy"><strong>{clientName(client)}</strong><span>{client.companyName || "Client onboarding"}</span></div><div className="dsh-list-meta"><span>{relativeTime(client.createdAt)}</span><span><UiText text={"Client Approval"} /></span></div><button type="button" className="dsh-inline-action" data-log-title={`Dashboard: Review client ${clientName(client)}`} onClick={() => navigate("approvals")} aria-label={tUi("Review {value0}", { value0: clientName(client) })}><UiText text={"Review"} /></button></li>)}</ul> : <EmptyState>{loading ? <UiText text={"Loading pending approvals…"} /> : <UiText text={"No approvals are waiting for review."} />}</EmptyState>}
         </Panel>
         <Panel title="Quick Actions" icon="lightning">
           <ActionList items={[{ title: "Review Pending Approvals", description: "Manage client submissions awaiting approval", icon: "checkCircle", tone: "green", onClick: () => navigate("approvals") }, { title: "View Under Review Cases", description: "Check cases currently under review", icon: "search", tone: "violet", onClick: () => navigate("underreview") }, { title: "Generate Report", description: "Create onboarding or team reports", icon: "chart", tone: "violet", onClick: () => navigate("reports") }, { title: "View Onboarding Status", description: "Track overall onboarding progress", icon: "pie", tone: "violet", onClick: () => navigate("onboardingstatus") }]} />
@@ -120,8 +123,8 @@ export default function SupervisorDashboard() {
         <Panel title="Recently Submitted Information" icon="file" action={viewAll("submissions", "View submitted information")}>
           <ActivityTable columns={[{ key: "date", label: "Date & Time", render: (date) => formatDate(date, true) }, { key: "name", label: "Client Name" }, { key: "company", label: "Company" }, { key: "manager", label: "Assigned Investment Manager" }, { key: "stage", label: "Stage" }, { key: "status", label: "Status", render: (status, row) => <Badge tone={row.tone}>{status}</Badge> }]} rows={submissions.slice(0, 5)} emptyMessage={loading ? "Loading submitted information…" : "No applications have been submitted yet."} />
         </Panel>
-        <Panel title="Investment Manager Performance" icon="users" action={<select className="dsh-select" aria-label="Investment manager performance period" value={performancePeriod} onChange={(event) => setPerformancePeriod(event.target.value)}><option value="this_month">This Month</option><option value="last_month">Last Month</option><option value="all">All Time</option></select>}>
-          <div className="dsh-performance-table"><ActivityTable columns={[{ key: "name", label: "Investment Manager", render: (name, row, index) => <div className="dsh-manager-cell"><Avatar name={name} tone={index % 2 ? "violet" : "green"} /><div><strong>{name}</strong><span>{row.total} client{row.total === 1 ? "" : "s"}</span></div></div> }, { key: "clients", label: "Clients", render: (count) => <strong className="dsh-performance-number">{count}</strong> }, { key: "completed", label: "Completed", render: (count) => <strong className="dsh-performance-number">{count}</strong> }, { key: "inProgress", label: "In Progress", render: (count) => <strong className="dsh-performance-number">{count}</strong> }]} rows={performanceRows} emptyMessage={loading ? "Loading investment managers…" : "No investment managers have been added yet."} /></div>
+        <Panel title="Investment Manager Performance" icon="users" action={<select className="dsh-select" aria-label={tUi("Investment manager performance period")} value={performancePeriod} onChange={(event) => setPerformancePeriod(event.target.value)}><option value="this_month"><UiText text="This Month" /></option><option value="last_month"><UiText text="Last Month" /></option><option value="all"><UiText text="All Time" /></option></select>}>
+          <div className="dsh-performance-table"><ActivityTable columns={[{ key: "name", label: "Investment Manager", render: (name, row, index) => <div className="dsh-manager-cell"><Avatar name={name} tone={index % 2 ? "violet" : "green"} /><div><strong>{name}</strong><span>{row.total}<UiText text={" client"} />{row.total === 1 ? "" : "s"}</span></div></div> }, { key: "clients", label: "Clients", render: (count) => <strong className="dsh-performance-number">{count}</strong> }, { key: "completed", label: "Completed", render: (count) => <strong className="dsh-performance-number">{count}</strong> }, { key: "inProgress", label: "In Progress", render: (count) => <strong className="dsh-performance-number">{count}</strong> }]} rows={performanceRows} emptyMessage={loading ? "Loading investment managers…" : "No investment managers have been added yet."} /></div>
         </Panel>
       </div>
     </div>

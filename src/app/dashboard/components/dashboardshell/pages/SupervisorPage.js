@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useState } from "react";
 import GenericTable from "./GenericTable";
@@ -9,6 +11,7 @@ import { logUIAction } from "@/lib/logUIAction";
 import { getRoleLabel } from "@/lib/roles";
 
 export default function SupervisorsPage() {
+  const { t: tUi } = useTranslation();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -136,7 +139,7 @@ export default function SupervisorsPage() {
     });
     const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-      window.alert(result?.error || "Failed to update user");
+      window.alert(tUi(result?.error || "Failed to update user"));
       return;
     }
     if (result?.user?._id) {
@@ -177,30 +180,24 @@ export default function SupervisorsPage() {
           <button
             type="button"
             onClick={() => handleEmail(row?.original?.email)}
-            title="Send email now"
+            title={tUi("Send email now")}
             className="management-row-action is-neutral"
           >
-            <Icon name="mail" size={16} />
-            Email
-          </button>
+            <Icon name="mail" size={16} /><UiText text={"Email"} /></button>
           <button
             type="button"
             onClick={() => openEditModal(row?.original)}
-            title="Edit compliance officer details"
+            title={tUi("Edit compliance officer details")}
             className="management-row-action is-edit"
           >
-            <Icon name="pencil" size={16} />
-            Edit
-          </button>
+            <Icon name="pencil" size={16} /><UiText text={"Edit"} /></button>
           <button
             type="button"
             onClick={() => handleDelete(row?.original?._id)}
-            title="Delete compliance officer"
+            title={tUi("Delete compliance officer")}
             className="management-row-action is-danger"
           >
-            <Icon name="trash" size={16} />
-            Delete
-          </button>
+            <Icon name="trash" size={16} /><UiText text={"Delete"} /></button>
         </div>
       ),
     },
@@ -219,7 +216,7 @@ export default function SupervisorsPage() {
             fontWeight: 600,
           }}
         >
-          {error}
+          <UiText text={error} />
         </div>
       ) : null}
       <GenericTable
@@ -246,12 +243,8 @@ export default function SupervisorsPage() {
           dismissOnOverlay={false}
           footer={
             <>
-              <ModalButton variant="danger" onClick={closeEditModal}>
-                Cancel
-              </ModalButton>
-              <ModalButton variant="primary" icon="save" type="submit">
-                Save Changes
-              </ModalButton>
+              <ModalButton variant="danger" onClick={closeEditModal}><UiText text={"Cancel"} /></ModalButton>
+              <ModalButton variant="primary" icon="save" type="submit"><UiText text={"Save Changes"} /></ModalButton>
             </>
           }
         >

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useMemo, useState } from "react";
 import { useReactTable, getCoreRowModel, getPaginationRowModel } from "@tanstack/react-table";
@@ -36,6 +38,7 @@ export default function GenericTable({
   resetPaginationKey,
   matchAllSearchTerms = false,
 }) {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const pageSize = getDashboardPageSize(user?.role);
   const [filterField, setFilterField] = useState("all");
@@ -154,7 +157,7 @@ export default function GenericTable({
     });
     const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-      window.alert(result?.error || "Failed to create company");
+      window.alert(tUi(result?.error || "Failed to create company"));
       return;
     }
     if (result?.company && typeof onCompanyCreated === "function") {
@@ -211,7 +214,7 @@ export default function GenericTable({
     });
     const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-      window.alert(result?.error || "Failed to create user");
+      window.alert(tUi(result?.error || "Failed to create user"));
       return;
     }
     if (result?.user && typeof onUserCreated === "function") {
@@ -316,7 +319,7 @@ export default function GenericTable({
         />
         {loading ? <GenericTableLoader /> : (
           <>
-            <div className="management-table-scroll" role="region" aria-label={`${title} table`} tabIndex={0}>
+            <div className="management-table-scroll" role="region" aria-label={tUi("{value0} table", { value0: title })} tabIndex={0}>
               <table className="generic-table">
                 <GenericTableThead table={table} actions={actions} />
                 <GenericTableTbody

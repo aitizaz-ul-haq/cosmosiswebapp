@@ -84,6 +84,7 @@ export function phaseValues(client, phaseId) {
 
 export function phaseBars(clients) {
   return DASHBOARD_PHASES.map((phase) => ({
+    uiLabel: phase.label,
     label: phase.label === "Source of Wealth" ? ["Source of", "Wealth"] : phase.label.split(" "),
     values: clients.reduce((total, client) => phaseValues(client, phase.id).map((count, index) => total[index] + count), [0, 0, 0, 0]),
   }));

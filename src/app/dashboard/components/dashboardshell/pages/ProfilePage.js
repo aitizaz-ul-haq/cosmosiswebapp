@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useState, useEffect } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -11,6 +13,7 @@ import "./styles/managementtable.css";
 import "./styles/profilepage.css";
 
 export default function ProfilePage({ settings = false }) {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const [userDetails, setUserDetails] = useState(null);
   const [companyDetails, setCompanyDetails] = useState(null);
@@ -290,7 +293,7 @@ export default function ProfilePage({ settings = false }) {
   }
 
   if (!userDetails) {
-    return <div className="profile-page-container">Failed to load profile information</div>;
+    return <div className="profile-page-container"><UiText text={"Failed to load profile information"} /></div>;
   }
 
   // Format date
@@ -310,9 +313,7 @@ export default function ProfilePage({ settings = false }) {
     <form className="profile-security-form" onSubmit={handlePasswordSubmit}>
       <div className="profile-security-grid">
         <div className="profile-form-group">
-          <label htmlFor="currentPassword" className="profile-form-label">
-            Current Password
-          </label>
+          <label htmlFor="currentPassword" className="profile-form-label"><UiText text={"Current Password"} /></label>
           <div className="profile-password-input-wrapper">
             <input
               type={showCurrentPassword ? "text" : "password"}
@@ -321,13 +322,13 @@ export default function ProfilePage({ settings = false }) {
               value={passwordForm.currentPassword}
               onChange={handlePasswordChange}
               className={`profile-form-input ${passwordErrors.currentPassword ? "error" : ""}`}
-              placeholder="Enter your current password"
+              placeholder={tUi("Enter your current password")}
               autoComplete="current-password"
             />
             <button
               type="button"
               className="profile-password-toggle"
-              aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
+              aria-label={showCurrentPassword ? tUi("Hide current password") : tUi("Show current password")}
               aria-pressed={showCurrentPassword}
               onClick={() => setShowCurrentPassword(!showCurrentPassword)}
             >
@@ -340,9 +341,7 @@ export default function ProfilePage({ settings = false }) {
         </div>
 
         <div className="profile-form-group">
-          <label htmlFor="newPassword" className="profile-form-label">
-            New Password
-          </label>
+          <label htmlFor="newPassword" className="profile-form-label"><UiText text={"New Password"} /></label>
           <div className="profile-password-input-wrapper">
             <input
               type={showNewPassword ? "text" : "password"}
@@ -351,13 +350,13 @@ export default function ProfilePage({ settings = false }) {
               value={passwordForm.newPassword}
               onChange={handlePasswordChange}
               className={`profile-form-input ${passwordErrors.newPassword ? "error" : ""}`}
-              placeholder="Enter your new password"
+              placeholder={tUi("Enter your new password")}
               autoComplete="new-password"
             />
             <button
               type="button"
               className="profile-password-toggle"
-              aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+              aria-label={showNewPassword ? tUi("Hide new password") : tUi("Show new password")}
               aria-pressed={showNewPassword}
               onClick={() => setShowNewPassword(!showNewPassword)}
             >
@@ -373,16 +372,16 @@ export default function ProfilePage({ settings = false }) {
       <div className="profile-security-footer">
         <button type="submit" className="profile-primary-btn" disabled={submitting}>
           <LockIcon />
-          {submitting ? "Changing Password..." : "Change Password"}
+          {submitting ? <UiText text={"Changing Password..."} /> : <UiText text={"Change Password"} />}
         </button>
         <div className="profile-security-info">
           <InfoBadgeIcon />
-          <span>Use a strong password and keep your login credentials secure.</span>
+          <span><UiText text={"Use a strong password and keep your login credentials secure."} /></span>
         </div>
       </div>
 
       {message.text && (
-        <div className={`profile-message ${message.type}`}>{message.text}</div>
+        <div className={`profile-message ${message.type}`}><UiText text={message.text} /></div>
       )}
     </form>
   );
@@ -391,11 +390,11 @@ export default function ProfilePage({ settings = false }) {
     <div className={`profile-page-container${settings ? " settings-page-container" : ""}`}>
       {/* Header */}
       <div className={settings ? "management-table-heading" : "profile-overview-header"}>
-        <h1 className={settings ? undefined : "profile-overview-title"}>{settings ? "Settings" : "Profile Overview"}</h1>
+        <h1 className={settings ? undefined : "profile-overview-title"}>{settings ? <UiText text={"Settings"} /> : <UiText text={"Profile Overview"} />}</h1>
         <p className={settings ? undefined : "profile-overview-subtitle"}>
           {settings
-            ? "Manage your personal details, account information, security, and appearance from one place."
-            : "Review and manage your personal details, account information, and security settings from one place."}
+            ? <UiText text={"Manage your personal details, account information, security, and appearance from one place."} />
+            : <UiText text={"Review and manage your personal details, account information, and security settings from one place."} />}
         </p>
       </div>
 
@@ -417,7 +416,7 @@ export default function ProfilePage({ settings = false }) {
                 <ShieldIcon />
               </div>
               <div className="profile-stat-body">
-                <span className="profile-stat-label">Account Status</span>
+                <span className="profile-stat-label"><UiText text={"Account Status"} /></span>
                 <span className="profile-stat-value">
                   {userDetails.isActive ? "Active" : "Inactive"}
                 </span>
@@ -429,7 +428,7 @@ export default function ProfilePage({ settings = false }) {
                 <UserIcon />
               </div>
               <div className="profile-stat-body">
-                <span className="profile-stat-label">Role</span>
+                <span className="profile-stat-label"><UiText text={"Role"} /></span>
                 <span className="profile-stat-value">{getRoleLabel(userDetails.role)}</span>
               </div>
             </div>
@@ -439,7 +438,7 @@ export default function ProfilePage({ settings = false }) {
                 <BuildingIcon />
               </div>
               <div className="profile-stat-body">
-                <span className="profile-stat-label">Company</span>
+                <span className="profile-stat-label"><UiText text={"Company"} /></span>
                 <span className="profile-stat-value">
                   {userDetails.companyName || "—"}
                 </span>
@@ -451,7 +450,7 @@ export default function ProfilePage({ settings = false }) {
                 <CalendarIcon />
               </div>
               <div className="profile-stat-body">
-                <span className="profile-stat-label">Member Since</span>
+                <span className="profile-stat-label"><UiText text={"Member Since"} /></span>
                 <span className="profile-stat-value">
                   {formatDate(userDetails.createdAt) || "—"}
                 </span>
@@ -466,7 +465,7 @@ export default function ProfilePage({ settings = false }) {
                 <span className="profile-card-icon">
                   <BuildingIcon />
                 </span>
-                <h2 className="profile-card-title">Company Information</h2>
+                <h2 className="profile-card-title"><UiText text={"Company Information"} /></h2>
               </div>
 
               <div className="profile-card-grid">
@@ -493,9 +492,7 @@ export default function ProfilePage({ settings = false }) {
                   className="profile-primary-btn profile-primary-btn-wide"
                   onClick={() => setShowCompanyEditModal(true)}
                 >
-                  <EditIcon />
-                  Edit Info
-                </button>
+                  <EditIcon /><UiText text={"Edit Info"} /></button>
               </div>
             </div>
           )}
@@ -506,7 +503,7 @@ export default function ProfilePage({ settings = false }) {
               <span className="profile-card-icon">
                 <UserIcon />
               </span>
-              <h2 className="profile-card-title">Personal Information</h2>
+              <h2 className="profile-card-title"><UiText text={"Personal Information"} /></h2>
             </div>
 
             <div className="profile-card-grid">
@@ -535,9 +532,7 @@ export default function ProfilePage({ settings = false }) {
                 className="profile-primary-btn profile-primary-btn-wide"
                 onClick={() => setShowEditModal(true)}
               >
-                <EditIcon />
-                Edit Profile
-              </button>
+                <EditIcon /><UiText text={"Edit Profile"} /></button>
             </div>
           </div>
 
@@ -548,10 +543,8 @@ export default function ProfilePage({ settings = false }) {
                 <LockIcon />
               </span>
               <div>
-                <h2 className="profile-card-title">Security Settings</h2>
-                <p className="profile-card-subtitle">
-                  Update your password to help keep your account secure.
-                </p>
+                <h2 className="profile-card-title"><UiText text={"Security Settings"} /></h2>
+                <p className="profile-card-subtitle"><UiText text={"Update your password to help keep your account secure."} /></p>
               </div>
             </div>
 
@@ -572,11 +565,9 @@ export default function ProfilePage({ settings = false }) {
           wrapperProps={{ onSubmit: handleEditSubmit }}
           footer={
             <>
-              <ModalButton variant="danger" onClick={() => setShowEditModal(false)}>
-                Cancel
-              </ModalButton>
+              <ModalButton variant="danger" onClick={() => setShowEditModal(false)}><UiText text={"Cancel"} /></ModalButton>
               <ModalButton type="submit" variant="primary" icon="save" disabled={submitting}>
-                {submitting ? "Saving..." : "Save Changes"}
+                {submitting ? <UiText text={"Saving..."} /> : <UiText text={"Save Changes"} />}
               </ModalButton>
             </>
           }
@@ -613,7 +604,7 @@ export default function ProfilePage({ settings = false }) {
           />
 
           {editMessage.text && (
-            <div className={`profile-message ${editMessage.type}`}>{editMessage.text}</div>
+            <div className={`profile-message ${editMessage.type}`}><UiText text={editMessage.text} /></div>
           )}
         </ModalShell>
       )}
@@ -630,11 +621,9 @@ export default function ProfilePage({ settings = false }) {
           wrapperProps={{ onSubmit: handleCompanyEditSubmit }}
           footer={
             <>
-              <ModalButton variant="danger" onClick={() => setShowCompanyEditModal(false)}>
-                Cancel
-              </ModalButton>
+              <ModalButton variant="danger" onClick={() => setShowCompanyEditModal(false)}><UiText text={"Cancel"} /></ModalButton>
               <ModalButton type="submit" variant="primary" icon="save" disabled={submitting}>
-                {submitting ? "Saving..." : "Save Changes"}
+                {submitting ? <UiText text={"Saving..."} /> : <UiText text={"Save Changes"} />}
               </ModalButton>
             </>
           }
@@ -693,7 +682,7 @@ export default function ProfilePage({ settings = false }) {
           </ModalGrid>
 
           {companyEditMessage.text && (
-            <div className={`profile-message ${companyEditMessage.type}`}>{companyEditMessage.text}</div>
+            <div className={`profile-message ${companyEditMessage.type}`}><UiText text={companyEditMessage.text} /></div>
           )}
         </ModalShell>
       )}
@@ -706,7 +695,7 @@ export default function ProfilePage({ settings = false }) {
 function InfoRow({ label, value }) {
   return (
     <div className="profile-info-item">
-      <span className="profile-info-label">{label}:</span>
+      <span className="profile-info-label"><UiText text={label} />:</span>
       <span className="profile-info-value">{value || "—"}</span>
     </div>
   );

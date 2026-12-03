@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { SectionTitle, Note } from "../fields";
 
@@ -15,21 +17,19 @@ const ROWS = [
 ];
 
 export default function Phase2SourceOfWealth() {
+  const { t: tUi } = useTranslation();
   return (
     <div>
-      <SectionTitle icon="wallet">Source of Wealth</SectionTitle>
-      <Note>
-        Please provide information for each individual, and for wealth that has
-        been generated jointly. Please specify the currency of each entry.
-      </Note>
+      <SectionTitle icon="wallet"><UiText text={"Source of Wealth"} /></SectionTitle>
+      <Note><UiText text={"Please provide information for each individual, and for wealth that has been generated jointly. Please specify the currency of each entry."} /></Note>
       <div className="onb-table-wrap">
         <table className="onb-table onb-table-equal">
           <thead>
             <tr>
-              <th>Source</th>
-              <th>First Account Holder</th>
-              <th>Second Account Holder</th>
-              <th>Joint</th>
+              <th><UiText text={"Source"} /></th>
+              <th><UiText text={"First Account Holder"} /></th>
+              <th><UiText text={"Second Account Holder"} /></th>
+              <th><UiText text={"Joint"} /></th>
             </tr>
           </thead>
           <tbody>
@@ -42,13 +42,13 @@ export default function Phase2SourceOfWealth() {
                   )}
                 </td>
                 <td>
-                  <input type="text" name={`sow.${row.key}.h1`} placeholder="Amount + currency" />
+                  <input type="text" name={`sow.${row.key}.h1`} placeholder={tUi("Amount + currency")} />
                 </td>
                 <td>
-                  <input type="text" name={`sow.${row.key}.h2`} placeholder="Amount + currency" />
+                  <input type="text" name={`sow.${row.key}.h2`} placeholder={tUi("Amount + currency")} />
                 </td>
                 <td>
-                  <input type="text" name={`sow.${row.key}.joint`} placeholder="Amount + currency" />
+                  <input type="text" name={`sow.${row.key}.joint`} placeholder={tUi("Amount + currency")} />
                 </td>
               </tr>
             ))}

@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import {
   SectionTitle,
@@ -58,15 +60,16 @@ function slug(str) {
 }
 
 function MoneyTable({ prefix, rows }) {
+  const { t: tUi } = useTranslation();
   return (
     <div className="onb-table-wrap">
       <table className="onb-table">
         <thead>
           <tr>
-            <th style={{ minWidth: "170px" }}>Item</th>
-            <th>First Account Holder</th>
-            <th>Second Account Holder</th>
-            <th>Joint</th>
+            <th style={{ minWidth: "170px" }}><UiText text={"Item"} /></th>
+            <th><UiText text={"First Account Holder"} /></th>
+            <th><UiText text={"Second Account Holder"} /></th>
+            <th><UiText text={"Joint"} /></th>
           </tr>
         </thead>
         <tbody>
@@ -76,13 +79,13 @@ function MoneyTable({ prefix, rows }) {
               <tr key={row}>
                 <td className="onb-row-label">{row}</td>
                 <td>
-                  <input type="text" name={`${key}.h1`} placeholder="Amount + currency" />
+                  <input type="text" name={`${key}.h1`} placeholder={tUi("Amount + currency")} />
                 </td>
                 <td>
-                  <input type="text" name={`${key}.h2`} placeholder="Amount + currency" />
+                  <input type="text" name={`${key}.h2`} placeholder={tUi("Amount + currency")} />
                 </td>
                 <td>
-                  <input type="text" name={`${key}.joint`} placeholder="Amount + currency" />
+                  <input type="text" name={`${key}.joint`} placeholder={tUi("Amount + currency")} />
                 </td>
               </tr>
             );
@@ -102,15 +105,15 @@ function KnowledgeMatrix({ prefix, title }) {
   ];
   return (
     <>
-      <span className="onb-label">{title}</span>
+      <span className="onb-label"><UiText text={title} /></span>
       <div className="onb-table-wrap onb-matrix-wrap">
         <table className="onb-table onb-matrix">
           <thead>
             <tr>
-              <th style={{ minWidth: "170px" }}>Type of Investment</th>
+              <th style={{ minWidth: "170px" }}><UiText text={"Type of Investment"} /></th>
               {levels.map((l) => (
                 <th key={l.value} className="center">
-                  {l.label}
+                  <UiText text={l.label} />
                 </th>
               ))}
             </tr>
@@ -137,25 +140,15 @@ function KnowledgeMatrix({ prefix, title }) {
 }
 
 export default function Phase3FinancialProfile({ companyName }) {
+  const { t: tUi } = useTranslation();
   const firm = companyName || "the Firm";
   return (
     <div>
-      <Note>
-        This section enables us to determine whether the service we provide is
-        suitable for you. The assessment of suitability is carried out to ensure
-        that we act in your best interests.
-      </Note>
-      <Note>
-        Please ensure that all information provided is complete, accurate, and up
-        to date. Failure to do so may result in investments being made that are
-        not appropriate for your needs or objectives.
-      </Note>
-      <Note>
-        You must notify us promptly if your circumstances change in a way that
-        affects the information supplied below.
-      </Note>
+      <Note><UiText text={"This section enables us to determine whether the service we provide is suitable for you. The assessment of suitability is carried out to ensure that we act in your best interests."} /></Note>
+      <Note><UiText text={"Please ensure that all information provided is complete, accurate, and up to date. Failure to do so may result in investments being made that are not appropriate for your needs or objectives."} /></Note>
+      <Note><UiText text={"You must notify us promptly if your circumstances change in a way that affects the information supplied below."} /></Note>
 
-      <SectionTitle icon="target">Purpose of the Portfolio</SectionTitle>
+      <SectionTitle icon="target"><UiText text={"Purpose of the Portfolio"} /></SectionTitle>
       <div className="onb-holder-col onb-purpose-col">
         <ChoiceGroup
           name="fp.purpose"
@@ -170,14 +163,14 @@ export default function Phase3FinancialProfile({ companyName }) {
         />
       </div>
 
-      <SectionTitle icon="briefcase">Employment Status</SectionTitle>
+      <SectionTitle icon="briefcase"><UiText text={"Employment Status"} /></SectionTitle>
       <div className="onb-grid-2 onb-grid-2-compact">
         <div className="onb-holder-col">
-          <h4 className="onb-holder-title">First Account Holder</h4>
+          <h4 className="onb-holder-title"><UiText text={"First Account Holder"} /></h4>
           <ChoiceGroup name="fp.employment.h1" stacked otherInput options={EMPLOYMENT_STATUS} />
         </div>
         <div className="onb-holder-col">
-          <h4 className="onb-holder-title">Second Account Holder</h4>
+          <h4 className="onb-holder-title"><UiText text={"Second Account Holder"} /></h4>
           <ChoiceGroup name="fp.employment.h2" stacked otherInput options={EMPLOYMENT_STATUS} />
         </div>
       </div>
@@ -195,11 +188,11 @@ export default function Phase3FinancialProfile({ companyName }) {
         <TextArea label="Please list any company directorships." name="fp.directorships" rows={5} />
       </div>
 
-      <SectionTitle icon="home">Assets</SectionTitle>
-      <Note>Tell us about your assets. Please specify the currency of each entry.</Note>
+      <SectionTitle icon="home"><UiText text={"Assets"} /></SectionTitle>
+      <Note><UiText text={"Tell us about your assets. Please specify the currency of each entry."} /></Note>
       <MoneyTable prefix="fp.assets" rows={ASSET_ROWS} />
 
-      <SectionTitle icon="scale">Liabilities</SectionTitle>
+      <SectionTitle icon="scale"><UiText text={"Liabilities"} /></SectionTitle>
       <MoneyTable prefix="fp.liabilities" rows={LIABILITY_ROWS} />
       <div className="onb-textarea-70">
         <TextArea
@@ -209,14 +202,14 @@ export default function Phase3FinancialProfile({ companyName }) {
         />
       </div>
 
-      <SectionTitle icon="trendUp">Net Worth & Proposed Investment</SectionTitle>
+      <SectionTitle icon="trendUp"><UiText text={"Net Worth & Proposed Investment"} /></SectionTitle>
       <div className="onb-networth-fields">
         <div className="onb-field-55">
           <Field label="What is your total net worth?" name="fp.netWorth" />
         </div>
         <div className="onb-field-55">
           <Field
-            label={`What value are you proposing to invest with ${firm}?`}
+            label={tUi("What value are you proposing to invest with {value0}?", { value0: firm })}
             name="fp.proposedValue"
           />
         </div>
@@ -239,14 +232,14 @@ export default function Phase3FinancialProfile({ companyName }) {
         </div>
       </div>
 
-      <SectionTitle icon="wallet">Annual Income</SectionTitle>
-      <Note>Tell us about your annual income. Please specify the currency of each entry.</Note>
+      <SectionTitle icon="wallet"><UiText text={"Annual Income"} /></SectionTitle>
+      <Note><UiText text={"Tell us about your annual income. Please specify the currency of each entry."} /></Note>
       <MoneyTable prefix="fp.income" rows={INCOME_ROWS} />
 
-      <SectionTitle icon="chart">Annual Expenditure</SectionTitle>
+      <SectionTitle icon="chart"><UiText text={"Annual Expenditure"} /></SectionTitle>
       <MoneyTable prefix="fp.expenditure" rows={EXPENDITURE_ROWS} />
 
-      <SectionTitle icon="users">Financial Dependents</SectionTitle>
+      <SectionTitle icon="users"><UiText text={"Financial Dependents"} /></SectionTitle>
       <div className="onb-networth-fields">
         <YesNo label="Do you have any financial dependents?" name="fp.hasDependents" />
         <div className="onb-field-55">
@@ -264,11 +257,8 @@ export default function Phase3FinancialProfile({ companyName }) {
         </div>
       </div>
 
-      <SectionTitle icon="listCheck">Knowledge & Experience</SectionTitle>
-      <Note>
-        Please indicate the extent of your knowledge and experience of the
-        following types of investments.
-      </Note>
+      <SectionTitle icon="listCheck"><UiText text={"Knowledge & Experience"} /></SectionTitle>
+      <Note><UiText text={"Please indicate the extent of your knowledge and experience of the following types of investments."} /></Note>
       <KnowledgeMatrix prefix="fp.knowledge.h1" title="First Account Holder" />
       <KnowledgeMatrix prefix="fp.knowledge.h2" title="Second Account Holder" />
     </div>

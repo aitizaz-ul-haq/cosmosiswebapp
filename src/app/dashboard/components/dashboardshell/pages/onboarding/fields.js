@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COUNTRIES } from "./countries";
@@ -61,14 +63,15 @@ export function FieldIcon({ name }) {
 }
 
 function HelpIcon({ text }) {
+  const { t: tUi } = useTranslation();
   if (!text) return null;
   return (
     <span
       className="onb-help"
       tabIndex={0}
       role="img"
-      aria-label={text}
-      data-help={text}
+      aria-label={tUi(text)}
+      data-help={tUi(text)}
     >
       ?
     </span>
@@ -81,7 +84,7 @@ function LabelRow({ label, name, icon, help }) {
     <div className="onb-field-labelrow">
       <label htmlFor={name} className="onb-field-label">
         {icon && <FieldIcon name={icon} />}
-        <span>{label}</span>
+        <span><UiText text={label} /></span>
       </label>
       <HelpIcon text={help} />
     </div>
@@ -114,6 +117,7 @@ export function Field({
   icon,
   help,
 }) {
+  const { t: tUi } = useTranslation();
   const [error, setError] = useState("");
 
   // Telephone: allow only digits and a single leading +, no fixed pattern.
@@ -143,22 +147,23 @@ export function Field({
         name={name}
         type={isTel ? "text" : type}
         inputMode={isTel ? "tel" : undefined}
-        placeholder={placeholder}
+        placeholder={tUi(placeholder)}
         defaultValue={defaultValue}
         onInput={isTel ? handleTelInput : undefined}
         onBlur={isEmail ? handleEmailBlur : undefined}
         className={error ? "onb-input-error" : undefined}
       />
-      {error && <span className="onb-field-error">{error}</span>}
+      {error && <span className="onb-field-error"><UiText text={error} /></span>}
     </div>
   );
 }
 
 export function TextArea({ label, name, rows = 3, placeholder, icon, help, half }) {
+  const { t: tUi } = useTranslation();
   return (
     <div className={`onb-field${half ? " onb-field-half" : ""}`}>
       <LabelRow label={label} name={name} icon={icon} help={help} />
-      <textarea id={name} name={name} rows={rows} placeholder={placeholder} />
+      <textarea id={name} name={name} rows={rows} placeholder={tUi(placeholder)} />
     </div>
   );
 }
@@ -175,7 +180,7 @@ export function SelectField({
     <div className="onb-field">
       <LabelRow label={label} name={name} icon={icon} help={help} />
       <select id={name} name={name} defaultValue={defaultValue}>
-        <option value="">Select…</option>
+        <option value=""><UiText text={"Select…"} /></option>
         {options.map((opt) => {
           const value = typeof opt === "string" ? opt : opt.value;
           const text = typeof opt === "string" ? opt : opt.label;
@@ -200,6 +205,7 @@ export function CountrySelect({
   placeholder = "Search and select a country…",
   defaultValue = "",
 }) {
+  const { t: tUi } = useTranslation();
   const [query, setQuery] = useState(defaultValue);
   const [selected, setSelected] = useState(defaultValue);
   const [open, setOpen] = useState(false);
@@ -233,7 +239,7 @@ export function CountrySelect({
           type="text"
           className="onb-input onb-combo-input"
           value={query}
-          placeholder={placeholder}
+          placeholder={tUi(placeholder)}
           autoComplete="off"
           onChange={(e) => {
             setQuery(e.target.value);
@@ -258,7 +264,7 @@ export function CountrySelect({
                 </li>
               ))
             ) : (
-              <li className="onb-combo-empty">No countries found</li>
+              <li className="onb-combo-empty"><UiText text={"No countries found"} /></li>
             )}
           </ul>
         )}
@@ -279,6 +285,7 @@ export function ChoiceGroup({
   help,
   otherInput = false,
 }) {
+  const { t: tUi } = useTranslation();
   return (
     <div className="onb-field">
       {label && <LabelRow label={label} name={name} icon={icon} help={help} />}
@@ -300,7 +307,7 @@ export function ChoiceGroup({
                   type="text"
                   className="onb-choice-other-input"
                   name={`${name}.otherText`}
-                  placeholder="Please specify"
+                  placeholder={tUi("Please specify")}
                   onClick={(e) => e.preventDefault()}
                 />
               )}
@@ -317,7 +324,7 @@ export function CheckRow({ label, name, big }) {
   return (
     <label className={`onb-choice${big ? " onb-choice-big" : ""}`}>
       <input type="checkbox" name={name} value="yes" />
-      <span>{label}</span>
+      <span><UiText text={label} /></span>
     </label>
   );
 }

@@ -1,0 +1,41 @@
+import base from "./translations/base.json";
+import part1 from "./translations/part1.json";
+import part2 from "./translations/part2.json";
+import part3a from "./translations/part3a.json";
+import part3b from "./translations/part3b.json";
+import supplement1 from "./translations/supplement1.json";
+import supplement2 from "./translations/supplement2.json";
+import supplement3 from "./translations/supplement3.json";
+import rootextras from "./translations/rootextras.json";
+
+export const TRANSLATION_LANGUAGES = ["de", "fr", "es", "it", "pl", "nl", "pt", "sv", "tr"];
+export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras };
+
+const normalize = (text) => text.replace(/\s+/g, " ").trim();
+const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const interpolate = (text, values) => text.replace(/\{(\w+)\}/g, (token, key) => own(values, key) ? String(values[key] ?? "") : token);
+
+// This function is used only at explicit UI display boundaries. Data stays in English.
+export function translate(text, language = "en", values = {}) {
+  if (typeof text !== "string") return text;
+  const key = normalize(text);
+  const index = TRANSLATION_LANGUAGES.indexOf(language);
+  const translated = index >= 0 && own(UI_CATALOG, key) ? UI_CATALOG[key][index] : undefined;
+  const leading = text.match(/^\s*/)?.[0] || "";
+  const trailing = text.match(/\s*$/)?.[0] || "";
+  if (!key) return text;
+  return leading + interpolate(translated || key, values) + trailing;
+}
+
+const reverseCatalogs = new Map();
+
+// Click-audit fallback labels must remain English even when their UI is localized.
+export function englishUiText(text, language = "en") {
+  if (typeof text !== "string" || language === "en") return text;
+  const index = TRANSLATION_LANGUAGES.indexOf(language);
+  if (index < 0) return text;
+  if (!reverseCatalogs.has(language)) {
+    reverseCatalogs.set(language, new Map(Object.entries(UI_CATALOG).map(([source, translations]) => [normalize(translations[index]), source])));
+  }
+  return reverseCatalogs.get(language).get(normalize(text)) || text;
+}

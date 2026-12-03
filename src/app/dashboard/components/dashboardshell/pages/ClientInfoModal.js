@@ -1,4 +1,6 @@
 "use client";
+import { UiText } from "@/app/context/LanguageContext";
+
 
 import { createPortal } from "react-dom";
 import { STATUS_LABELS, onboardingTypeLabel } from "./clientStatusShared";
@@ -28,7 +30,7 @@ export default function ClientInfoModal({ client, onClose, footerActions, extraR
   const modal = (
     <ModalShell
       avatar={initialsOf(name)}
-      title={name}
+      title={<>{name}</>}
       badges={
         <StatusPill tone={STATUS_TONES[statusKey] || "slate"} icon="clock">
           {statusLabel}
@@ -46,9 +48,7 @@ export default function ClientInfoModal({ client, onClose, footerActions, extraR
             icon="x"
             onClick={onClose}
             data-log-title={`Close Client Info modal: ${logName}`}
-          >
-            Close
-          </ModalButton>
+          ><UiText text={"Close"} /></ModalButton>
         )
       }
     >
@@ -95,7 +95,7 @@ export default function ClientInfoModal({ client, onClose, footerActions, extraR
           <span className="mk-tile mk-tile-sm tone-violet" aria-hidden="true">
             <Icon name="file" size={17} />
           </span>
-          <h3 className="mk-section-title">Investment Manager remarks</h3>
+          <h3 className="mk-section-title"><UiText text={"Investment Manager remarks"} /></h3>
         </div>
         <p className="mk-panel-text">{client.rmRemarks || "No remarks added."}</p>
       </div>
@@ -117,7 +117,7 @@ export default function ClientInfoModal({ client, onClose, footerActions, extraR
             tone="blue"
             icon="calendar"
             label="Created"
-            value={client.createdAt ? new Date(client.createdAt).toLocaleString() : ""}
+            value={client.createdAt ? new Date(client.createdAt).toLocaleString("en-GB") : ""}
           />
         </DetailList>
       </ModalSection>

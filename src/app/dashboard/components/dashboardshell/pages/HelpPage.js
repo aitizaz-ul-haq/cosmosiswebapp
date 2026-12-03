@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./dashboard/DashboardUI";
@@ -8,6 +10,7 @@ import "./styles/managementtable.css";
 import "./styles/help.css";
 
 export default function HelpPage({ onNavigate }) {
+  const { t: tUi } = useTranslation();
   const [query, setQuery] = useState("");
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [magnifierEnabled, setMagnifierEnabled] = useState(false);
@@ -46,13 +49,13 @@ export default function HelpPage({ onNavigate }) {
     if (!terms.length) return complianceHelpSections;
     return complianceHelpSections.map((section) => {
       const functions = section.functions.filter((item) => {
-        const text = [section.title, section.description, item.title, item.action, item.data, item.note].filter(Boolean).join(" ").toLocaleLowerCase();
+        const text = [section.title, section.description, item.title, item.action, item.data, item.note].filter(Boolean).flatMap((text) => [text, tUi(text)]).join(" ").toLocaleLowerCase();
         const searchableText = /window|viewer|confirmation/.test(text) ? `${text} modal dialog` : text;
         return terms.every((term) => searchableText.includes(term));
       });
       return { ...section, functions };
     }).filter((section) => section.functions.length);
-  }, [query]);
+  }, [query, tUi]);
   const functionCount = sections.reduce((count, section) => count + section.functions.length, 0);
   const clearSearch = () => { setQuery(""); searchRef.current?.focus(); };
   const jumpToSection = (event, sectionKey) => {
@@ -65,62 +68,62 @@ export default function HelpPage({ onNavigate }) {
   return (
     <div ref={pageRef} className="management-table-page compliance-help-page">
       <header className="management-table-heading">
-        <h1 ref={headingRef} tabIndex={-1}>Help</h1>
-        <p>Explore every Compliance Officer section, its functions, actions and window contents.</p>
+        <h1 ref={headingRef} tabIndex={-1}><UiText text={"Help"} /></h1>
+        <p><UiText text={"Explore every Compliance Officer section, its functions, actions and window contents."} /></p>
       </header>
 
-      <div className="compliance-help-search-panel" role="search" aria-label="Help guide">
-        <label htmlFor="compliance-help-search">Search Help</label>
+      <div className="compliance-help-search-panel" role="search" aria-label={tUi("Help guide")}>
+        <label htmlFor="compliance-help-search"><UiText text={"Search Help"} /></label>
         <div className="compliance-help-search-row">
           <div className="compliance-help-search-field">
             <Icon name="search" size={20} />
-            <input ref={searchRef} id="compliance-help-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search functions, actions, modals or data…" aria-describedby="compliance-help-search-hint" aria-controls="compliance-help-results" />
+            <input ref={searchRef} id="compliance-help-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tUi("Search functions, actions, modals or data…")} aria-describedby="compliance-help-search-hint" aria-controls="compliance-help-results" />
           </div>
-          {query && <button type="button" className="compliance-help-clear" onClick={clearSearch} data-log-title="Clear Help search"><Icon name="x" size={16} />Clear search</button>}
+          {query && <button type="button" className="compliance-help-clear" onClick={clearSearch} data-log-title="Clear Help search"><Icon name="x" size={16} /><UiText text={"Clear search"} /></button>}
         </div>
-        <p id="compliance-help-search-hint">Try “password”, “team members”, “document viewer” or “approve”.</p>
-        <p className="compliance-help-result-count" role="status" aria-live="polite" aria-atomic="true">{functionCount} function{functionCount === 1 ? "" : "s"} in {sections.length} section{sections.length === 1 ? "" : "s"}{query.trim() ? ` matching “${query.trim()}”` : ""}.</p>
+        <p id="compliance-help-search-hint"><UiText text={"Try “password”, “team members”, “document viewer” or “approve”."} /></p>
+        <p className="compliance-help-result-count" role="status" aria-live="polite" aria-atomic="true">{tUi("{value0} functions in {value1} sections", { value0: functionCount, value1: sections.length })}{query.trim() ? tUi(" matching “{value0}”", { value0: query.trim() }) : ""}.</p>
       </div>
 
       <div className="compliance-help-layout" id="compliance-help-results">
-        <nav className="compliance-help-index" aria-label="Help sections">
-          <h2>Sidebar sections</h2>
+        <nav className="compliance-help-index" aria-label={tUi("Help sections")}>
+          <h2><UiText text={"Sidebar sections"} /></h2>
           <ol>
-            {sections.map((section) => <li key={section.key}><a href={`#help-section-${section.key}`} onClick={(event) => jumpToSection(event, section.key)} data-log-title={`Help: jump to ${section.title}`}><Icon name={section.icon} size={18} /><span>{section.title}</span><span className="compliance-help-index-count" aria-label={`${section.functions.length} functions`}>{section.functions.length}</span></a></li>)}
+            {sections.map((section) => <li key={section.key}><a href={`#help-section-${section.key}`} onClick={(event) => jumpToSection(event, section.key)} data-log-title={`Help: jump to ${section.title}`}><Icon name={section.icon} size={18} /><span><UiText text={section.title} /></span><span className="compliance-help-index-count" aria-label={tUi("{value0} functions", { value0: section.functions.length })}>{section.functions.length}</span></a></li>)}
           </ol>
-          {!sections.length && <p>No matching sections.</p>}
+          {!sections.length && <p><UiText text={"No matching sections."} /></p>}
         </nav>
 
         <div className="compliance-help-articles">
-          {!sections.length && <div className="compliance-help-empty"><Icon name="search" size={28} /><h2>No functions found</h2><p>Try a section name, action or field such as “email”, “client details” or “file size”.</p><button type="button" className="compliance-help-clear" onClick={clearSearch} data-log-title="Reset Help search">Clear search</button></div>}
+          {!sections.length && <div className="compliance-help-empty"><Icon name="search" size={28} /><h2><UiText text={"No functions found"} /></h2><p><UiText text={"Try a section name, action or field such as “email”, “client details” or “file size”."} /></p><button type="button" className="compliance-help-clear" onClick={clearSearch} data-log-title="Reset Help search"><UiText text={"Clear search"} /></button></div>}
           {sections.map((section) => <section key={section.key} className="compliance-help-section" aria-labelledby={`help-section-${section.key}`}>
             <header className="compliance-help-section-header">
               <span className="compliance-help-section-icon"><Icon name={section.icon} size={22} /></span>
-              <div className="compliance-help-section-title"><h2 id={`help-section-${section.key}`} tabIndex={-1}>{section.title}</h2><p>{section.description}</p></div>
-              {onNavigate && section.key !== "help" && <button type="button" className="compliance-help-open" onClick={() => onNavigate(section.key)} aria-label={`Open ${section.title}`} data-log-title={`Help: open ${section.title}`}>Open section<Icon name="chevronRight" size={17} /></button>}
+              <div className="compliance-help-section-title"><h2 id={`help-section-${section.key}`} tabIndex={-1}><UiText text={section.title} /></h2><p><UiText text={section.description} /></p></div>
+              {onNavigate && section.key !== "help" && <button type="button" className="compliance-help-open" onClick={() => onNavigate(section.key)} aria-label={tUi("Open {value0}", { value0: section.title })} data-log-title={`Help: open ${section.title}`}><UiText text={"Open section"} /><Icon name="chevronRight" size={17} /></button>}
             </header>
             <div className="compliance-help-functions">
-              {section.functions.map((item) => <article className="compliance-help-function" key={item.title}><h3>{item.title}</h3><p>{item.action}</p><p className="compliance-help-data"><strong>Data and fields: </strong>{item.data}</p>{item.note && <p className="compliance-help-note"><Icon name="info" size={17} /><span>{item.note}</span></p>}</article>)}
+              {section.functions.map((item) => <article className="compliance-help-function" key={item.title}><h3><UiText text={item.title} /></h3><p><UiText text={item.action} /></p><p className="compliance-help-data"><strong><UiText text={"Data and fields: "} /></strong><UiText text={item.data} /></p>{item.note && <p className="compliance-help-note"><Icon name="info" size={17} /><span><UiText text={item.note} /></span></p>}</article>)}
             </div>
           </section>)}
         </div>
       </div>
-      <div className="compliance-help-floating-actions" role="group" aria-label="Help reading controls">
+      <div className="compliance-help-floating-actions" role="group" aria-label={tUi("Help reading controls")}>
         <button
           type="button"
           className="compliance-help-magnifier"
-          aria-label="Text magnifier"
+          aria-label={tUi("Text magnifier")}
           aria-pressed={magnifierEnabled}
-          title={magnifierEnabled ? "Turn off text magnifier (Escape)" : "Turn on text magnifier"}
+          title={magnifierEnabled ? tUi("Turn off text magnifier (Escape)") : tUi("Turn on text magnifier")}
           onClick={() => setMagnifierEnabled((enabled) => !enabled)}
           data-log-title={magnifierEnabled ? "Help: Disable text magnifier" : "Help: Enable text magnifier"}
         >
           <Icon name="search" size={32} />
         </button>
         {showBackToTop && (
-          <button type="button" className="compliance-help-back-to-top" onClick={backToTop} data-log-title="Help: Back to top" title="Back to top">
+          <button type="button" className="compliance-help-back-to-top" onClick={backToTop} data-log-title="Help: Back to top" title={tUi("Back to top")}>
             <Icon name="chevronDown" size={22} />
-            <span>Back to top</span>
+            <span><UiText text={"Back to top"} /></span>
           </button>
         )}
       </div>

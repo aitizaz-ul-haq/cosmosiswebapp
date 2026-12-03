@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import GenericTable from "./GenericTable";
@@ -29,13 +31,13 @@ function actionLabel(row) {
 function formatTime(value) {
   if (!value) return "—";
   const d = new Date(value);
-  return isNaN(d.getTime()) ? "—" : d.toLocaleTimeString();
+  return isNaN(d.getTime()) ? "—" : d.toLocaleTimeString("en-GB");
 }
 
 function formatDate(value) {
   if (!value) return "—";
   const d = new Date(value);
-  return isNaN(d.getTime()) ? "—" : d.toLocaleDateString();
+  return isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-GB");
 }
 
 // Combines a date input (YYYY-MM-DD) and an optional time input (HH:MM) into an ISO string
@@ -47,6 +49,7 @@ function combineDateTime(date, time, endOfDay = false) {
 }
 
 export default function LogsPage() {
+  const { t: tUi } = useTranslation();
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -186,65 +189,51 @@ export default function LogsPage() {
         filtersSlot={
           <div className="table-custom-filters">
             <div className="table-filter-grid">
-              <label className="table-filter-field">
-                From date
-                <input
+              <label className="table-filter-field"><UiText text={"From date"} /><input
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
                 />
               </label>
-              <label className="table-filter-field">
-                From time
-                <input
+              <label className="table-filter-field"><UiText text={"From time"} /><input
                   type="time"
                   step="1"
                   value={fromTime}
                   onChange={(e) => setFromTime(e.target.value)}
                 />
               </label>
-              <label className="table-filter-field">
-                To date
-                <input
+              <label className="table-filter-field"><UiText text={"To date"} /><input
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
                 />
               </label>
-              <label className="table-filter-field">
-                To time
-                <input
+              <label className="table-filter-field"><UiText text={"To time"} /><input
                   type="time"
                   step="1"
                   value={toTime}
                   onChange={(e) => setToTime(e.target.value)}
                 />
               </label>
-              <label className="table-filter-field">
-                Company
-                <input
+              <label className="table-filter-field"><UiText text={"Company"} /><input
                   type="text"
-                  placeholder="Company name"
+                  placeholder={tUi("Company name")}
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
                 />
               </label>
-              <label className="table-filter-field">
-                User
-                <input
+              <label className="table-filter-field"><UiText text={"User"} /><input
                   type="text"
-                  placeholder="Name or username"
+                  placeholder={tUi("Name or username")}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                 />
               </label>
-              <label className="table-filter-field">
-                Action
-                <select
+              <label className="table-filter-field"><UiText text={"Action"} /><select
                   value={actionType}
                   onChange={(e) => setActionType(e.target.value)}
                 >
-                  <option value="all">All actions</option>
+                  <option value="all"><UiText text="All actions" /></option>
                   <option value="login_success">Logged in</option>
                   <option value="login_failed">Failed login</option>
                   <option value="logout">Logged out</option>
@@ -264,28 +253,24 @@ export default function LogsPage() {
                 className="table-filter-button"
                 data-log-title="Logs: Get latest logs"
               >
-                {loading ? "Refreshing…" : "Get latest logs"}
+                {loading ? <UiText text={"Refreshing…"} /> : <UiText text={"Get latest logs"} />}
               </button>
               <button
                 type="button"
                 onClick={clearFilters}
                 className="table-filter-button"
                 data-log-title="Logs: Clear filters"
-              >
-                Clear
-              </button>
+              ><UiText text={"Clear"} /></button>
               <button
                 type="button"
                 onClick={() => fetchLogs()}
                 className="table-filter-button is-primary"
                 data-log-title="Logs: Apply filters"
-              >
-                Apply filters
-              </button>
+              ><UiText text={"Apply filters"} /></button>
             </div>
 
             {error && (
-              <p className="table-filter-error" role="alert">{error}</p>
+              <p className="table-filter-error" role="alert"><UiText text={error} /></p>
             )}
           </div>
         }

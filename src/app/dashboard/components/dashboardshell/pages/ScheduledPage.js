@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -15,6 +17,7 @@ import { formatCompact, getBrowserTimeZone } from "./scheduling/timeUtils";
 import { logUIAction } from "@/lib/logUIAction";
 
 export default function ScheduledPage() {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -62,7 +65,7 @@ export default function ScheduledPage() {
     });
     if (!res.ok) {
       const result = await res.json().catch(() => ({}));
-      window.alert(result?.error || "Failed to delete client");
+      window.alert(tUi(result?.error || "Failed to delete client"));
       return;
     }
     setClients((prev) => prev.filter((c) => String(getId(c)) !== String(id)));
@@ -117,7 +120,7 @@ export default function ScheduledPage() {
         if (!c.scheduledRegistrationAt || !c.scheduledTimeZone) return "—";
         const at = new Date(c.scheduledRegistrationAt);
         return (
-          <span title={`Your time: ${formatCompact(at, getBrowserTimeZone())}`}>
+          <span title={tUi("Your time: {value0}", { value0: formatCompact(at, getBrowserTimeZone()) })}>
             {formatCompact(at, c.scheduledTimeZone)}
             {c.scheduledCity ? ` · ${c.scheduledCity}, ${c.scheduledCountry}` : ""}
           </span>
@@ -135,23 +138,19 @@ export default function ScheduledPage() {
             <button
               type="button"
               onClick={() => openInfo(client)}
-              title="Show scheduled onboarding details"
+              title={tUi("Show scheduled onboarding details")}
               data-log-title={`Details Scheduled button clicked: ${label}`}
               className="management-row-action is-info"
             >
-              <Icon name="calendar" size={16} />
-              Details
-            </button>
+              <Icon name="calendar" size={16} /><UiText text={"Details"} /></button>
             <button
               type="button"
               onClick={() => setDeleteTarget(client)}
-              title="Delete client"
+              title={tUi("Delete client")}
               data-log-title={`Delete Scheduled button clicked: ${label}`}
               className="management-row-action is-danger"
             >
-              <Icon name="trash" size={16} />
-              Delete
-            </button>
+              <Icon name="trash" size={16} /><UiText text={"Delete"} /></button>
           </div>
         );
       },
@@ -171,7 +170,7 @@ export default function ScheduledPage() {
             fontWeight: 600,
           }}
         >
-          {error}
+          <UiText text={error} />
         </div>
       ) : null}
 

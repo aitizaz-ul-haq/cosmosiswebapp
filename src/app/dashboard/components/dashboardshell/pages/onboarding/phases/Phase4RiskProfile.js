@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { SectionTitle, Note, ChoiceGroup, YesNo } from "../fields";
 
@@ -46,14 +48,12 @@ const NON_STANDARD_PRODUCTS = [
 ];
 
 export default function Phase4RiskProfile({ companyName }) {
+  const { t: tUi } = useTranslation();
   const firm = companyName || "the Firm";
   return (
     <div>
-      <SectionTitle icon="shield">Risk Questionnaire</SectionTitle>
-      <Note>
-        In case of joint accounts, please provide answers considering the
-        individual circumstances of all account holders.
-      </Note>
+      <SectionTitle icon="shield"><UiText text={"Risk Questionnaire"} /></SectionTitle>
+      <Note><UiText text={"In case of joint accounts, please provide answers considering the individual circumstances of all account holders."} /></Note>
 
       <div className="onb-risk-questions">
         <ChoiceGroup
@@ -109,30 +109,22 @@ export default function Phase4RiskProfile({ companyName }) {
         />
       </div>
 
-      <SectionTitle icon="target">Investment Strategy</SectionTitle>
-      <Note>
-        Based on your answers to the Risk Questionnaire an appropriate investment
-        strategy has been suggested. Risk profiles: Conservative (6–10), Balanced
-        (11–15), Steady Growth (16–20), Equity (21–24).
-      </Note>
+      <SectionTitle icon="target"><UiText text={"Investment Strategy"} /></SectionTitle>
+      <Note><UiText text={"Based on your answers to the Risk Questionnaire an appropriate investment strategy has been suggested. Risk profiles: Conservative (6–10), Balanced (11–15), Steady Growth (16–20), Equity (21–24)."} /></Note>
       <div className="onb-risk-questions">
         <YesNo
           label="Do you wish to proceed with the recommended strategy?"
           name="risk.proceedRecommended"
         />
         <ChoiceGroup
-          label={`If you would prefer ${firm} to classify your risk profile differently, please select your preferred profile:`}
+          label={tUi("If you would prefer {value0} to classify your risk profile differently, please select your preferred profile:", { value0: firm })}
           name="risk.overrideProfile"
           options={["Conservative", "Balanced", "Steady Growth", "Equity"]}
         />
       </div>
 
-      <SectionTitle icon="chart">Non-Standard Investments</SectionTitle>
-      <Note>
-        Each authorised signatory must indicate whether they are open to using
-        non-standard investments, and confirm that {firm} may discuss these
-        products with you and that you have read the corresponding risk warnings.
-      </Note>
+      <SectionTitle icon="chart"><UiText text={"Non-Standard Investments"} /></SectionTitle>
+      <Note><UiText text={"Each authorised signatory must indicate whether they are open to using non-standard investments, and confirm that "} />{firm}<UiText text={" may discuss these products with you and that you have read the corresponding risk warnings."} /></Note>
       <div className="onb-grid-2 onb-risk-openness">
         <YesNo
           label="Account Holder 1 – I am open to using non-standard investments."
@@ -148,9 +140,9 @@ export default function Phase4RiskProfile({ companyName }) {
         <table className="onb-table onb-matrix">
           <thead>
             <tr>
-              <th style={{ minWidth: "200px" }}>Product</th>
-              <th className="center">Account Holder 1</th>
-              <th className="center">Account Holder 2</th>
+              <th style={{ minWidth: "200px" }}><UiText text={"Product"} /></th>
+              <th className="center"><UiText text={"Account Holder 1"} /></th>
+              <th className="center"><UiText text={"Account Holder 2"} /></th>
             </tr>
           </thead>
           <tbody>

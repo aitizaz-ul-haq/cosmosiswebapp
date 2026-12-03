@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useId } from "react";
 import ModalIcon from "../modalkit/Icon";
@@ -28,7 +30,7 @@ export function Icon({ name = "file", size = 22, className = "" }) {
 }
 
 export function DashboardHero({ title, subtitle, tagline }) {
-  return <header className="dsh-hero"><div className="dsh-hero-copy"><h1>{title}</h1><p>{subtitle}</p></div>{tagline && <p className="dsh-hero-tagline">{tagline}<span /></p>}</header>;
+  return <header className="dsh-hero"><div className="dsh-hero-copy"><h1><UiText text={title} /></h1><p><UiText text={subtitle} /></p></div>{tagline && <p className="dsh-hero-tagline"><UiText text={tagline} /><span /></p>}</header>;
 }
 
 export function StatCard({ label, value, icon = "users", tone = "violet", trend, description, sparkline = true, children }) {
@@ -37,13 +39,13 @@ export function StatCard({ label, value, icon = "users", tone = "violet", trend,
   const negative = Number.parseFloat(trendValue) < 0;
   return <article className={`dsh-stat dsh-stat--${tone}${sparkline ? " dsh-stat--sparkline" : ""}`}>
     {children ? <div className="dsh-stat-graphic">{children}</div> : <div className={`dsh-stat-icon dsh-tone--${tone}`}><Icon name={icon} size={29}/></div>}
-    <div className="dsh-stat-copy"><h2>{label}</h2><strong className="dsh-stat-value">{value ?? "—"}</strong>{trendValue != null && <span className={`dsh-trend${negative ? " dsh-trend--negative" : ""}`}>{negative ? "▼" : "▲"} {typeof trendValue === "number" ? `${trendValue > 0 ? "+" : ""}${trendValue}%` : trendValue}</span>}<p className="dsh-stat-description">{description || (trendValue != null ? "vs last month" : "")}</p></div>
+    <div className="dsh-stat-copy"><h2><UiText text={label} /></h2><strong className="dsh-stat-value">{value ?? "—"}</strong>{trendValue != null && <span className={`dsh-trend${negative ? " dsh-trend--negative" : ""}`}>{negative ? "▼" : "▲"} {typeof trendValue === "number" ? `${trendValue > 0 ? "+" : ""}${trendValue}%` : trendValue}</span>}<p className="dsh-stat-description"><UiText text={description || (trendValue != null ? "vs last month" : "")} /></p></div>
     {sparkline && <svg className="dsh-sparkline" viewBox="0 0 110 45" fill="none" aria-hidden="true"><defs><linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="currentColor" stopOpacity=".2"/><stop offset="1" stopColor="currentColor" stopOpacity=".03"/></linearGradient></defs><path d="M1 39C12 32 16 25 27 29S44 33 52 24 65 17 72 20 84 17 90 13 102 5 109 4V45H1Z" fill={`url(#spark-${id})`}/><path d="M1 39C12 32 16 25 27 29S44 33 52 24 65 17 72 20 84 17 90 13 102 5 109 4" stroke="currentColor" strokeWidth="1.5"/></svg>}
   </article>;
 }
 
 export function Panel({ title, icon = "chart", action, children, className = "" }) {
-  return <section className={`dsh-panel ${className}`}><div className="dsh-panel-header"><Icon name={icon}/><h2>{title}</h2>{action && <div className="dsh-panel-action">{action}</div>}</div><div className="dsh-panel-body">{children}</div></section>;
+  return <section className={`dsh-panel ${className}`}><div className="dsh-panel-header"><Icon name={icon}/><h2><UiText text={title} /></h2>{action && <div className="dsh-panel-action">{action}</div>}</div><div className="dsh-panel-body">{children}</div></section>;
 }
 
 export function Badge({ tone = "slate", status, children }) {
@@ -58,6 +60,7 @@ const SERIES = [
 ];
 
 export function StackedBarChart({ bars = [], max, filter }) {
+  const { t: tUi } = useTranslation();
   const id = useId().replace(/:/g, "");
   const normalized = bars.map(bar => ({ ...bar, values: (bar.values || [0,0,0,0]).map(value => Math.max(0,Number(value) || 0)) }));
   const largest = Math.max(0,...normalized.map(bar=>bar.values.reduce((sum,v)=>sum+v,0)));
@@ -66,32 +69,33 @@ export function StackedBarChart({ bars = [], max, filter }) {
   const plot = { left: 33, top: 18, width: 460, height: 175 };
   const column = plot.width / Math.max(normalized.length,1);
   const barWidth = Math.min(58,column * .52);
-  return <div className="dsh-chart">{filter && <div className="dsh-chart-filter">{filter}</div>}<svg className="dsh-chart-svg" viewBox="0 0 510 250" role="img" aria-label={normalized.length ? `Onboarding progress. ${normalized.map(bar => `${bar.label}: ${bar.values.map((v,i)=>`${v} ${SERIES[i].label}`).join(", ")}`).join(". ")}` : "No onboarding progress to display"}>
+  return <div className="dsh-chart">{filter && <div className="dsh-chart-filter">{filter}</div>}<svg className="dsh-chart-svg" viewBox="0 0 510 250" role="img" aria-label={normalized.length ? tUi("Onboarding progress. {value0}", { value0: normalized.map(bar => `${bar.label}: ${bar.values.map((v,i)=>`${v} ${SERIES[i].label}`).join(", ")}`).join(". ") }) : tUi("No onboarding progress to display")}>
     <defs>{SERIES.map((series,i)=><linearGradient key={series.label} id={`bar-${id}-${i}`} x1="0" y1="0" x2="0" y2="1"><stop stopColor={series.color}/><stop offset="1" stopColor={series.color} stopOpacity=".88"/></linearGradient>)}</defs>
     {ticks.map(tick => {const y=plot.top+plot.height-(tick/ceiling)*plot.height;return <g key={tick}><line x1={plot.left} y1={y} x2={plot.left+plot.width} y2={y} stroke="#E9EDF7"/><text x={plot.left-10} y={y+4} textAnchor="end" fill="#7985B2" fontSize="12">{Number.isInteger(tick)?tick:tick.toFixed(1)}</text></g>;})}
     <line x1={plot.left} y1={plot.top} x2={plot.left} y2={plot.top+plot.height} stroke="#DFE5F2"/>
-    {normalized.map((bar,index)=>{let used=0;const x=plot.left+column*index+(column-barWidth)/2;const labelLines=Array.isArray(bar.label)?bar.label:String(bar.label).split(/\n/);return <g key={`${bar.label}-${index}`}>{bar.values.map((v,i)=>{const height=v/ceiling*plot.height;used+=height;return <rect key={i} x={x} y={plot.top+plot.height-used} width={barWidth} height={height} fill={`url(#bar-${id}-${i})`} rx={i===3?2:0}><title>{`${SERIES[i].label}: ${v}`}</title></rect>;})}{labelLines.map((line,lineIndex)=><text key={lineIndex} x={x+barWidth/2} y={plot.top+plot.height+22+lineIndex*16} textAnchor="middle" fill="#23346A" fontSize={normalized.length>4?11:12}>{line}</text>)}{bar.sublabel && <text x={x+barWidth/2} y={plot.top+plot.height+40} textAnchor="middle" fill="#23346A" fontSize="12">{bar.sublabel}</text>}</g>;})}
-    {!normalized.length && <text x="263" y="110" textAnchor="middle" fill="#7985B2" fontSize="13">No onboarding data yet</text>}
-  </svg><div className="dsh-chart-legend">{SERIES.map(series=><span key={series.label}><i style={{backgroundColor:series.color}}/>{series.label}</span>)}</div></div>;
+    {normalized.map((bar,index)=>{let used=0;const x=plot.left+column*index+(column-barWidth)/2;const labelLines=bar.uiLabel?tUi(bar.uiLabel).split(/\s+/):Array.isArray(bar.label)?bar.label:String(bar.label).split(/\n/);return <g key={`${bar.label}-${index}`}>{bar.values.map((v,i)=>{const height=v/ceiling*plot.height;used+=height;return <rect key={i} x={x} y={plot.top+plot.height-used} width={barWidth} height={height} fill={`url(#bar-${id}-${i})`} rx={i===3?2:0}><title>{`${SERIES[i].label}: ${v}`}</title></rect>;})}{labelLines.map((line,lineIndex)=><text key={lineIndex} x={x+barWidth/2} y={plot.top+plot.height+22+lineIndex*16} textAnchor="middle" fill="#23346A" fontSize={normalized.length>4?11:12}>{line}</text>)}{bar.sublabel && <text x={x+barWidth/2} y={plot.top+plot.height+40} textAnchor="middle" fill="#23346A" fontSize="12">{bar.sublabel}</text>}</g>;})}
+    {!normalized.length && <text x="263" y="110" textAnchor="middle" fill="#7985B2" fontSize="13"><UiText text={"No onboarding data yet"} /></text>}
+  </svg><div className="dsh-chart-legend">{SERIES.map(series=><span key={series.label}><i style={{backgroundColor:series.color}}/><UiText text={series.label} /></span>)}</div></div>;
 }
 
 export function ActionList({ items = [] }) {
-  return <div className="dsh-actions">{items.map((item,index)=><button key={item.title || index} className={`dsh-action dsh-tone--${item.tone || "violet"}`} onClick={item.onClick} type="button" data-log-title={item.title}><span className="dsh-action-icon"><Icon name={item.icon || "file"} size={27}/></span><span className="dsh-action-copy"><strong>{item.title}</strong><span>{item.description}</span></span><Icon name="chevronRight" size={17}/></button>)}</div>;
+  return <div className="dsh-actions">{items.map((item,index)=><button key={item.title || index} className={`dsh-action dsh-tone--${item.tone || "violet"}`} onClick={item.onClick} type="button" data-log-title={item.logTitle || item.title}><span className="dsh-action-icon"><Icon name={item.icon || "file"} size={27}/></span><span className="dsh-action-copy"><strong><UiText text={item.title} values={item.titleValues} /></strong><span><UiText text={item.description} /></span></span><Icon name="chevronRight" size={17}/></button>)}</div>;
 }
 
 export function DonutProgress({ value = 0, size = 104 }) {
+  const { t: tUi } = useTranslation();
   const percent = Math.max(0,Math.min(100,Number(value) || 0));
   const radius = 43;
   const circumference = 2 * Math.PI * radius;
-  return <div className="dsh-donut" style={{width:size,height:size}} role="img" aria-label={`${Math.round(percent)}% complete`}><svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r={radius} fill="none" stroke="#E8E9F0" strokeWidth="12"/><circle cx="52" cy="52" r={radius} fill="none" stroke="#00C8B0" strokeWidth="12" strokeDasharray={`${percent/100*circumference} ${circumference}`} strokeLinecap="round" transform="rotate(-90 52 52)"/></svg><strong>{Math.round(percent)}%</strong></div>;
+  return <div className="dsh-donut" style={{width:size,height:size}} role="img" aria-label={tUi("{value0}% complete", { value0: Math.round(percent) })}><svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r={radius} fill="none" stroke="#E8E9F0" strokeWidth="12"/><circle cx="52" cy="52" r={radius} fill="none" stroke="#00C8B0" strokeWidth="12" strokeDasharray={`${percent/100*circumference} ${circumference}`} strokeLinecap="round" transform="rotate(-90 52 52)"/></svg><strong>{Math.round(percent)}%</strong></div>;
 }
 
 export function EmptyState({ children, message, icon = "file" }) {
-  return <div className="dsh-empty"><span className="dsh-empty-icon"><Icon name={icon} size={28}/></span><p>{children || message || "No activity to display yet."}</p></div>;
+  return <div className="dsh-empty"><span className="dsh-empty-icon"><Icon name={icon} size={28}/></span><p><UiText text={children || message || "No activity to display yet."} /></p></div>;
 }
 
 export function ActivityTable({ columns = [], rows = [], emptyMessage = "No activity to display yet." }) {
-  return <div className="dsh-table-scroll"><table className="dsh-table"><thead><tr>{columns.map(column=><th key={column.key} scope="col">{column.label}</th>)}</tr></thead><tbody>{rows.length ? rows.map((row,index)=><tr key={row.id || row._id || index}>{columns.map(column=><td key={column.key}>{column.render ? column.render(row[column.key],row,index) : row[column.key] ?? "—"}</td>)}</tr>) : <tr><td colSpan={columns.length} className="dsh-table-empty">{emptyMessage}</td></tr>}</tbody></table></div>;
+  return <div className="dsh-table-scroll"><table className="dsh-table"><thead><tr>{columns.map(column=><th key={column.key} scope="col"><UiText text={column.label} /></th>)}</tr></thead><tbody>{rows.length ? rows.map((row,index)=><tr key={row.id || row._id || index}>{columns.map(column=><td key={column.key}>{column.render ? column.render(row[column.key],row,index) : row[column.key] ?? "—"}</td>)}</tr>) : <tr><td colSpan={columns.length} className="dsh-table-empty"><UiText text={emptyMessage} /></td></tr>}</tbody></table></div>;
 }
 
 export function Avatar({ name = "", tone = "green" }) {

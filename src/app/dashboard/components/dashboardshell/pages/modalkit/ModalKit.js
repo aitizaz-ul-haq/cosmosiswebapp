@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 /*
  * MODAL KIT - the standard look for every dashboard modal.
@@ -41,6 +43,7 @@ export function ModalShell({
   as: Wrapper = "div",
   wrapperProps = {},
 }) {
+  const { t: tUi } = useTranslation();
   const titleId = useId();
 
   useEffect(() => {
@@ -83,11 +86,11 @@ export function ModalShell({
           <div className="mk-header-text">
             <div className="mk-title-row">
               <h2 id={titleId} className="mk-title">
-                {title}
+                <UiText text={title} />
               </h2>
               {badges ? <div className="mk-badges">{badges}</div> : null}
             </div>
-            {subtitle ? <p className="mk-subtitle">{subtitle}</p> : null}
+            {subtitle ? <p className="mk-subtitle"><UiText text={subtitle} /></p> : null}
           </div>
           {headerActions ? <div className="mk-header-actions">{headerActions}</div> : null}
           {onClose ? (
@@ -95,7 +98,7 @@ export function ModalShell({
               type="button"
               className="mk-close"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={tUi("Close")}
               data-log-title={closeLogTitle}
             >
               <Icon name="x" size={18} />
@@ -121,8 +124,8 @@ export function ModalSection({ icon, tone = "slate", title, description, childre
             </div>
           ) : null}
           <div>
-            <h3 className="mk-section-title">{title}</h3>
-            {description ? <p className="mk-section-desc">{description}</p> : null}
+            <h3 className="mk-section-title"><UiText text={title} /></h3>
+            {description ? <p className="mk-section-desc"><UiText text={description} /></p> : null}
           </div>
         </div>
       ) : null}
@@ -155,7 +158,7 @@ export function DetailRow({ icon, label, value, tile = false, tone = "slate", mo
             <Icon name={icon} size={17} className="mk-detail-icon" />
           )
         ) : null}
-        <span>{label}</span>
+        <span><UiText text={label} /></span>
       </div>
       <div className={mono ? "mk-detail-value mk-mono" : "mk-detail-value"}>
         {empty ? "—" : value}
@@ -222,10 +225,11 @@ export function ModalButton({
   className = "",
   ...rest
 }) {
+  const { t: tUi } = useTranslation();
   return (
-    <button type={type} className={`mk-btn mk-btn-${variant} ${className}`.trim()} {...rest}>
+    <button type={type} className={`mk-btn mk-btn-${variant} ${className}`.trim()} {...rest} title={tUi(rest.title)} aria-label={tUi(rest["aria-label"])}>
       {icon ? <Icon name={icon} size={17} /> : null}
-      {children}
+      <UiText text={children} />
     </button>
   );
 }
@@ -236,7 +240,7 @@ export function ModalField({ label, required, hint, error, icon, htmlFor, childr
     <div className={`mk-field ${className}`.trim()}>
       {label ? (
         <label className="mk-label" htmlFor={htmlFor}>
-          {label}
+          <UiText text={label} />
           {required ? <span className="mk-required"> *</span> : null}
         </label>
       ) : null}
@@ -244,13 +248,14 @@ export function ModalField({ label, required, hint, error, icon, htmlFor, childr
         {icon ? <Icon name={icon} size={18} className="mk-control-icon" /> : null}
         {children}
       </div>
-      {error ? <p className="mk-error">{error}</p> : hint ? <p className="mk-hint">{hint}</p> : null}
+      {error ? <p className="mk-error"><UiText text={error} /></p> : hint ? <p className="mk-hint"><UiText text={hint} /></p> : null}
     </div>
   );
 }
 
 // Text-like input that fills the control; style comes from .mk-control input.
 export function ModalInput({ label, required, hint, error, icon, id, ...inputProps }) {
+  const { t: tUi } = useTranslation();
   const autoId = useId();
   const inputId = id || autoId;
   return (
@@ -262,7 +267,7 @@ export function ModalInput({ label, required, hint, error, icon, id, ...inputPro
       icon={icon}
       htmlFor={inputId}
     >
-      <input id={inputId} required={required} {...inputProps} />
+      <input id={inputId} required={required} {...inputProps} placeholder={tUi(inputProps.placeholder)} aria-label={tUi(inputProps["aria-label"])} title={tUi(inputProps.title)} />
     </ModalField>
   );
 }
@@ -288,12 +293,13 @@ export function ModalSelect({ label, required, hint, error, icon, id, children, 
 }
 
 export function ModalTextarea({ label, required, hint, error, icon, id, maxLength, value, ...rest }) {
+  const { t: tUi } = useTranslation();
   const autoId = useId();
   const areaId = id || autoId;
   const hintNode =
     maxLength !== undefined ? (
       <span className="mk-hint-row">
-        <span>{hint}</span>
+        <span><UiText text={hint} /></span>
         <span>
           {String(value ?? "").length}/{maxLength}
         </span>
@@ -311,13 +317,14 @@ export function ModalTextarea({ label, required, hint, error, icon, id, maxLengt
       htmlFor={areaId}
       className="mk-field-area"
     >
-      <textarea id={areaId} required={required} maxLength={maxLength} value={value} {...rest} />
+      <textarea id={areaId} required={required} maxLength={maxLength} value={value} {...rest} placeholder={tUi(rest.placeholder)} />
     </ModalField>
   );
 }
 
 // Password input with a show/hide toggle (example 4).
 export function ModalPasswordInput({ label, required, hint, error, id, ...inputProps }) {
+  const { t: tUi } = useTranslation();
   const autoId = useId();
   const inputId = id || autoId;
   const [shown, setShown] = useState(false);
@@ -330,12 +337,12 @@ export function ModalPasswordInput({ label, required, hint, error, id, ...inputP
       icon="lock"
       htmlFor={inputId}
     >
-      <input id={inputId} type={shown ? "text" : "password"} required={required} {...inputProps} />
+      <input id={inputId} type={shown ? "text" : "password"} required={required} {...inputProps} placeholder={tUi(inputProps.placeholder)} />
       <button
         type="button"
         className="mk-control-btn"
         onClick={() => setShown((s) => !s)}
-        aria-label={shown ? "Hide password" : "Show password"}
+        aria-label={shown ? tUi("Hide password") : tUi("Show password")}
       >
         <Icon name={shown ? "eyeOff" : "eye"} size={18} />
       </button>
@@ -345,14 +352,15 @@ export function ModalPasswordInput({ label, required, hint, error, id, ...inputP
 
 // Value with a copy-to-clipboard button (credentials rows in example 1).
 export function CopyButton({ value, label = "Copy" }) {
+  const { t: tUi } = useTranslation();
   const [copied, setCopied] = useState(false);
   if (!value) return null;
   return (
     <button
       type="button"
       className="mk-icon-btn"
-      aria-label={label}
-      title={copied ? "Copied" : label}
+      aria-label={tUi(label)}
+      title={copied ? tUi("Copied") : tUi(label)}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(String(value));
@@ -376,7 +384,7 @@ export function Stat({ icon, tone = "violet", label, value, sub }) {
         <Icon name={icon} size={20} />
       </span>
       <div>
-        <div className="mk-stat-label">{label}</div>
+        <div className="mk-stat-label"><UiText text={label} /></div>
         <div className="mk-stat-value">{value || "—"}</div>
         {sub ? <div className="mk-stat-sub">{sub}</div> : null}
       </div>

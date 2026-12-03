@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTranslation } from "@/app/context/LanguageContext";
+import { englishUiText } from "@/lib/i18n/catalog";
 import { logUIAction as bufferLog } from "@/lib/logger";
 
 /**
@@ -18,6 +20,7 @@ import { logUIAction as bufferLog } from "@/lib/logger";
  * or `data-log-ignore` to skip logging a specific element.
  */
 export default function ActionLogger({ context = "app" }) {
+  const { language } = useTranslation();
   useEffect(() => {
     if (typeof document === "undefined") return;
 
@@ -70,7 +73,7 @@ export default function ActionLogger({ context = "app" }) {
       if (!el) return;
       if (el.closest("[data-log-ignore]")) return;
 
-      const title = getTitle(el);
+      const title = englishUiText(getTitle(el), language);
 
       bufferLog("button_click", {
         title,
@@ -82,7 +85,7 @@ export default function ActionLogger({ context = "app" }) {
 
     document.addEventListener("click", handleClick, true); // capture phase
     return () => document.removeEventListener("click", handleClick, true);
-  }, [context]);
+  }, [context, language]);
 
   return null;
 }

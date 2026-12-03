@@ -1,4 +1,6 @@
 "use client";
+import { UiText } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -33,7 +35,7 @@ function PasswordValue({ value }) {
       <span className="mk-mono">{shown ? value : "••••••••••"}</span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: "0.6rem" }}>
         <button type="button" className="mk-link-btn" onClick={() => setShown((s) => !s)}>
-          {shown ? "Hide" : "Show"}
+          {shown ? <UiText text={"Hide"} /> : <UiText text={"Show"} />}
         </button>
         <CopyButton value={value} label="Copy password" />
       </span>
@@ -109,17 +111,13 @@ export default function ScheduledDetailsModal({ client, onClose, onScheduleChang
                 icon="calendar"
                 onClick={() => setEditing(true)}
                 data-log-title={`Edit schedule clicked: ${logName}`}
-              >
-                Edit schedule
-              </ModalButton>
+              ><UiText text={"Edit schedule"} /></ModalButton>
             )}
             <ModalButton
               variant="neutral"
               onClick={onClose}
               data-log-title={`Close Scheduled details: ${logName}`}
-            >
-              Close
-            </ModalButton>
+            ><UiText text={"Close"} /></ModalButton>
           </>
         }
       >
@@ -204,7 +202,7 @@ export default function ScheduledDetailsModal({ client, onClose, onScheduleChang
                 ) : null}
                 <div className="mk-location">
                   <Icon name="pin" size={18} className="mk-detail-icon" />
-                  <span className="mk-detail-label">Location</span>
+                  <span className="mk-detail-label"><UiText text={"Location"} /></span>
                   {schedule.scheduledCity ? (
                     <StatusPill tone="green" icon="pin">
                       {schedule.scheduledCity}, {schedule.scheduledCountry}
@@ -226,7 +224,7 @@ export default function ScheduledDetailsModal({ client, onClose, onScheduleChang
                 <DetailRow
                   icon="calendar"
                   label="Created"
-                  value={client.createdAt ? new Date(client.createdAt).toLocaleString() : ""}
+                  value={client.createdAt ? new Date(client.createdAt).toLocaleString("en-GB") : ""}
                 />
               </DetailList>
             </ModalSection>

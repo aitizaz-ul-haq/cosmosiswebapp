@@ -1,4 +1,6 @@
 "use client";
+import { UiText } from "@/app/context/LanguageContext";
+
 
 import { SectionTitle, Note, CheckRow, TextArea } from "../fields";
 import ClientDocumentUploads from "../ClientDocumentUploads";
@@ -6,18 +8,8 @@ import ClientDocumentUploads from "../ClientDocumentUploads";
 export default function Phase6DocumentationChecklist() {
   return (
     <div>
-      <SectionTitle icon="listCheck">Documentation Checklist</SectionTitle>
-      <Note>
-        To fulfil our regulatory requirements please provide us with the following
-        documents. All documentation and certification must be in English. All
-        references to &ldquo;certified&rdquo; require each copy document to be
-        certified as an accurate and true copy of the original by an independent
-        certifier (e.g. a banker, notary public, solicitor, regulated accountant,
-        regulated bank or financial institution, government department, embassy or
-        consulate). Self-certification is not permitted. Certified copies must be
-        clear, signed, dated, with the certifier&rsquo;s printed name and full
-        contact details.
-      </Note>
+      <SectionTitle icon="listCheck"><UiText text={"Documentation Checklist"} /></SectionTitle>
+      <Note><UiText text={"To fulfil our regulatory requirements please provide us with the following documents. All documentation and certification must be in English. All references to “certified” require each copy document to be certified as an accurate and true copy of the original by an independent certifier (e.g. a banker, notary public, solicitor, regulated accountant, regulated bank or financial institution, government department, embassy or consulate). Self-certification is not permitted. Certified copies must be clear, signed, dated, with the certifier’s printed name and full contact details."} /></Note>
 
       <div className="onb-choice-group stacked">
         <CheckRow

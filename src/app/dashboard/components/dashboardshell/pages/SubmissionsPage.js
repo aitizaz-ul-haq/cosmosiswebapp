@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -57,6 +59,7 @@ const toRow = (client) => {
 };
 
 function SubmissionActions({ row, open, onToggle, onView }) {
+  const { t: tUi } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const ref = useRef(null);
   const triggerRef = useRef(null);
@@ -105,7 +108,7 @@ function SubmissionActions({ row, open, onToggle, onView }) {
         ref={triggerRef}
         type="button"
         className="sub-actions-trigger"
-        aria-label={`Submission actions for ${row.username}`}
+        aria-label={tUi("Submission actions for {value0}", { value0: row.username })}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         aria-controls={menuOpen ? menuId : undefined}
@@ -122,7 +125,7 @@ function SubmissionActions({ row, open, onToggle, onView }) {
           id={menuId}
           className="sub-actions-menu"
           role="menu"
-          aria-label={`Submission actions for ${row.username}`}
+          aria-label={tUi("Submission actions for {value0}", { value0: row.username })}
           onKeyDown={moveMenuFocus}
         >
           <li role="none">
@@ -134,7 +137,7 @@ function SubmissionActions({ row, open, onToggle, onView }) {
                 onToggle();
               }}
             >
-              {open ? "Hide submission phases" : "Show submission phases"}
+              {open ? <UiText text={"Hide submission phases"} /> : <UiText text={"Show submission phases"} />}
             </button>
           </li>
           <li role="none">
@@ -146,9 +149,7 @@ function SubmissionActions({ row, open, onToggle, onView }) {
                 closeMenu();
                 onView(row, row.submissions[row.submissions.length - 1]);
               }}
-            >
-              View latest phase
-            </button>
+            ><UiText text={"View latest phase"} /></button>
           </li>
         </ul>
       )}
@@ -157,6 +158,7 @@ function SubmissionActions({ row, open, onToggle, onView }) {
 }
 
 function SubmissionAccordion({ row, open, onToggle, onView }) {
+  const { t: tUi } = useTranslation();
   const panelId = useId();
   const colors = STATUS_COLORS[row.statusKey] || STATUS_COLORS.ongoing;
   const activity = row.client.onboarding?.submittedAt;
@@ -172,7 +174,7 @@ function SubmissionAccordion({ row, open, onToggle, onView }) {
           className="sub-acc-toggle"
           aria-expanded={open}
           aria-controls={panelId}
-          aria-label={`${open ? "Hide" : "Show"} submission phases for ${row.username}`}
+          aria-label={tUi("{value0} submission phases for {value1}", { value0: open ? "Hide" : "Show", value1: row.username })}
           onClick={onToggle}
           data-log-title={`Submissions accordion ${open ? "closed" : "opened"}: ${row.username}`}
         >
@@ -181,14 +183,14 @@ function SubmissionAccordion({ row, open, onToggle, onView }) {
           </span>
           <span className="sub-acc-who">
             <strong className="sub-acc-user">{row.username}</strong>
-            <span className="sub-acc-meta">Added · {row.created}</span>
+            <span className="sub-acc-meta"><UiText text={"Added · "} />{row.created}</span>
           </span>
         </button>
         <div className="sub-acc-progress">
           <span className="sub-acc-current">
             {row.cfg ? (
-              <><strong>Current phase {row.cfg.phase}</strong> · {row.cfg.name}</>
-            ) : "Phase tracking unavailable"}
+              <><strong><UiText text={"Current phase "} />{row.cfg.phase}</strong> · {row.cfg.name}</>
+            ) : <UiText text={"Phase tracking unavailable"} />}
           </span>
           <span
             className="sub-acc-status"
@@ -211,21 +213,21 @@ function SubmissionAccordion({ row, open, onToggle, onView }) {
         id={panelId}
         className="sub-acc-body"
         role="region"
-        aria-label={`Submission phases for ${row.username}`}
+        aria-label={tUi("Submission phases for {value0}", { value0: row.username })}
         aria-hidden={!open}
         inert={!open ? "" : undefined}
       >
         <div className="sub-acc-inner">
           <div className="sub-acc-card">
             <div className="sub-acc-card-header">
-              <h2>Submission phases</h2>
+              <h2><UiText text={"Submission phases"} /></h2>
               <span className="sub-last-activity">
                 <Icon name="clock" size={15} />{activityLabel}
               </span>
             </div>
             <div className="sub-acc-list">
               {row.submissions.length === 0 ? (
-                <div className="sub-acc-empty">No phases submitted yet.</div>
+                <div className="sub-acc-empty"><UiText text={"No phases submitted yet."} /></div>
               ) : (
                 row.submissions.map((s) => (
                   <PhaseRow
@@ -247,6 +249,7 @@ function SubmissionAccordion({ row, open, onToggle, onView }) {
 }
 
 function SubmissionsPagination({ pageIndex, pageSize, total, onPageChange }) {
+  const { t: tUi } = useTranslation();
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const visibleCount = Math.min(5, pageCount);
   const start = Math.max(0, Math.min(pageIndex - Math.floor(visibleCount / 2), pageCount - visibleCount));
@@ -256,12 +259,12 @@ function SubmissionsPagination({ pageIndex, pageSize, total, onPageChange }) {
 
   return (
     <div className="sub-pagination">
-      <span className="sub-pagination-info">Showing {firstRow}–{lastRow} of {total}</span>
-      <nav className="sub-pagination-controls" aria-label="Submissions pagination">
+      <span className="sub-pagination-info"><UiText text={"Showing "} />{firstRow}–{lastRow}<UiText text={" of "} />{total}</span>
+      <nav className="sub-pagination-controls" aria-label={tUi("Submissions pagination")}>
         <button
           type="button"
           className="sub-page-button is-prev"
-          aria-label="Previous page"
+          aria-label={tUi("Previous page")}
           disabled={pageIndex === 0}
           onClick={() => onPageChange(pageIndex - 1)}
         >
@@ -272,7 +275,7 @@ function SubmissionsPagination({ pageIndex, pageSize, total, onPageChange }) {
             key={page}
             type="button"
             className={`sub-page-button${page === pageIndex ? " active" : ""}`}
-            aria-label={`Page ${page + 1}`}
+            aria-label={tUi("Page {value0}", { value0: page + 1 })}
             aria-current={page === pageIndex ? "page" : undefined}
             onClick={() => onPageChange(page)}
           >
@@ -282,7 +285,7 @@ function SubmissionsPagination({ pageIndex, pageSize, total, onPageChange }) {
         <button
           type="button"
           className="sub-page-button is-next"
-          aria-label="Next page"
+          aria-label={tUi("Next page")}
           disabled={pageIndex === pageCount - 1}
           onClick={() => onPageChange(pageIndex + 1)}
         >
@@ -294,6 +297,7 @@ function SubmissionsPagination({ pageIndex, pageSize, total, onPageChange }) {
 }
 
 export default function SubmissionsPage({ onCancel }) {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const pageSize = getDashboardPageSize(user?.role);
   const isComplianceOfficer = user?.role === "supervisor";
@@ -378,7 +382,7 @@ export default function SubmissionsPage({ onCancel }) {
   return (
     <TablePageLayout
       title={sectionTitle}
-      description={isComplianceOfficer ? "Review the onboarding information submitted by your company’s clients." : "Here you can view all the phases that have been submitted by your clients."}
+      description={isComplianceOfficer ? tUi("Review the onboarding information submitted by your company’s clients.") : tUi("Here you can view all the phases that have been submitted by your clients.")}
       className="submissions-table-page"
       loading={unlocked && loading}
     >
@@ -404,17 +408,17 @@ export default function SubmissionsPage({ onCancel }) {
           )}
         </div>
 
-        {error ? <div className="sub-error">{error}</div> : null}
+        {error ? <div className="sub-error"><UiText text={error} /></div> : null}
 
         {unlocked && loading ? <GenericTableLoader /> : !unlocked ? null : pageRows.length === 0 ? (
-          <div className="sub-empty">{error ? "" : rows.length === 0 ? "No client submissions to show." : "No submissions match your search."}</div>
+          <div className="sub-empty">{error ? "" : rows.length === 0 ? <UiText text={"No client submissions to show."} /> : <UiText text={"No submissions match your search."} />}</div>
         ) : (
           <div className="sub-list">
             <div className="sub-list-heading" aria-hidden="true">
-              <span>Client</span>
-              <span>Phase &amp; status</span>
-              <span>Date created</span>
-              <span>Actions</span>
+              <span><UiText text={"Client"} /></span>
+              <span><UiText text={"Phase & status"} /></span>
+              <span><UiText text={"Date created"} /></span>
+              <span><UiText text={"Actions"} /></span>
             </div>
             {pageRows.map((row) => (
               <SubmissionAccordion

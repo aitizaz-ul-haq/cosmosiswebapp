@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -43,6 +45,7 @@ function pipelineValues(clients) {
 }
 
 export default function SuperAdminDashboard() {
+  const { t: tUi } = useTranslation();
   const router = useRouter();
   const [counts, setCounts] = useState({ companies: null, supervisors: null, users: null });
   const [companies, setCompanies] = useState([]);
@@ -98,7 +101,7 @@ export default function SuperAdminDashboard() {
   return (
     <div className="dsh-dashboard dsh-dashboard--admin">
       <DashboardHero title="Superadmin Dashboard" subtitle="Platform overview and management for the Cosmosis client onboarding system." tagline="Secure Onboarding. Stronger Investments." />
-      {errors.length > 0 && <div className="dsh-error" role="alert">Unable to load: {errors.join(", ")}. Refresh to try again.</div>}
+      {errors.length > 0 && <div className="dsh-error" role="alert"><UiText text={"Unable to load: "} />{errors.join(", ")}<UiText text={". Refresh to try again."} /></div>}
       <div className="dsh-stats">
         <StatCard label="Total Companies" value={showCount(counts.companies)} icon="building" description="Registered on the platform" />
         <StatCard label="Compliance Officers" value={showCount(counts.supervisors)} icon="users" description="Across all companies" />
@@ -107,15 +110,15 @@ export default function SuperAdminDashboard() {
       </div>
 
       <div className="dsh-admin-top dsh-row-top">
-        <Panel title="Onboarding Pipeline by Company" icon="chart" action={<select className="dsh-select" data-log-title="Superadmin dashboard: filter company pipeline" aria-label="Filter onboarding pipeline by company" value={companyFilter} onChange={(event) => setCompanyFilter(event.target.value)}>
-          <option value="all">All Companies</option>{companies.map((company) => <option key={company._id} value={companyId(company._id)}>{company.name}</option>)}
+        <Panel title="Onboarding Pipeline by Company" icon="chart" action={<select className="dsh-select" data-log-title="Superadmin dashboard: filter company pipeline" aria-label={tUi("Filter onboarding pipeline by company")} value={companyFilter} onChange={(event) => setCompanyFilter(event.target.value)}>
+          <option value="all"><UiText text="All Companies" /></option>{companies.map((company) => <option key={company._id} value={companyId(company._id)}>{company.name}</option>)}
         </select>}><StackedBarChart bars={bars} /></Panel>
-        <Panel title="Recent Reports" icon="document" action={<button type="button" data-log-title="Superadmin dashboard: view all reports" className="dsh-text-button" onClick={() => goTo("reports")}>View all</button>}>
+        <Panel title="Recent Reports" icon="document" action={<button type="button" data-log-title="Superadmin dashboard: view all reports" className="dsh-text-button" onClick={() => goTo("reports")}><UiText text={"View all"} /></button>}>
           <div className="dsh-report-list">{REPORTS.map((report) => (
             <div className="dsh-report-item" key={report.title}>
               <span className={`dsh-report-icon dsh-tone--${report.tone}`}><Icon name={report.icon} size={23} /></span>
-              <div className="dsh-report-copy"><strong>{report.title}</strong><span>{report.description}</span></div>
-              <button className="dsh-report-button" data-log-title={`Superadmin dashboard: view ${report.title}`} type="button" onClick={() => goTo("reports")}>View report</button>
+              <div className="dsh-report-copy"><strong><UiText text={report.title} /></strong><span><UiText text={report.description} /></span></div>
+              <button className="dsh-report-button" data-log-title={`Superadmin dashboard: view ${report.title}`} type="button" onClick={() => goTo("reports")}><UiText text={"View report"} /></button>
             </div>
           ))}</div>
         </Panel>
@@ -128,7 +131,7 @@ export default function SuperAdminDashboard() {
       </div>
 
       <div className="dsh-admin-bottom dsh-row-bottom">
-        <Panel title="Recent Platform Activity" icon="clock" action={<button type="button" data-log-title="Superadmin dashboard: view all platform logs" className="dsh-text-button" onClick={() => goTo("logs")}>View all logs</button>}>
+        <Panel title="Recent Platform Activity" icon="clock" action={<button type="button" data-log-title="Superadmin dashboard: view all platform logs" className="dsh-text-button" onClick={() => goTo("logs")}><UiText text={"View all logs"} /></button>}>
           <ActivityTable columns={[
             { key: "createdAt", label: "Date & Time", render: formatDate },
             { key: "action", label: "Activity", render: (_value, row) => actionLabel(row) },
@@ -138,7 +141,7 @@ export default function SuperAdminDashboard() {
             { key: "status", label: "Status", render: (_value, row) => <Badge tone={row.action === "login_failed" ? "red" : "teal"}>{row.action === "login_failed" ? "Failed" : "Recorded"}</Badge> },
           ]} rows={logs} emptyMessage={loading ? "Loading platform activity…" : errors.includes("Platform activity") ? "Platform activity is unavailable." : "No platform activity has been recorded yet."} />
         </Panel>
-        <Panel title="System Health & Compliance" icon="shield" action={<Badge tone="slate">Monitoring unavailable</Badge>}>
+        <Panel title="System Health & Compliance" icon="shield" action={<Badge tone="slate"><UiText text="Monitoring unavailable" /></Badge>}>
           <div className="dsh-health-grid">{[
             { label: "System Uptime", icon: "server", tone: "teal", description: "Unavailable" },
             { label: "Compliance Status", icon: "shield", tone: "teal", description: "Unavailable" },
@@ -147,7 +150,7 @@ export default function SuperAdminDashboard() {
           ].map((metric) => (
             <div className="dsh-health-item" key={metric.label}>
               <span className={`dsh-health-icon dsh-tone--${metric.tone}`}><Icon name={metric.icon} size={26} /></span>
-              <div className="dsh-health-copy"><span>{metric.label}</span><strong className="dsh-health-value">—</strong><small>{metric.description}</small></div>
+              <div className="dsh-health-copy"><span><UiText text={metric.label} /></span><strong className="dsh-health-value">—</strong><small><UiText text={metric.description} /></small></div>
             </div>
           ))}</div>
         </Panel>

@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import {
   SectionTitle,
@@ -22,7 +24,7 @@ const CIVIL_STATUS = [
 function HolderPersonalDetails({ prefix, title, companyName }) {
   return (
     <div className="onb-holder-col">
-      <h4 className="onb-holder-title">{title}</h4>
+      <h4 className="onb-holder-title"><UiText text={title} /></h4>
       <Field
         label="Title"
         name={`${prefix}.title`}
@@ -191,9 +193,10 @@ function NonUsRow({ label, name }) {
 }
 
 function AdviserBlock({ prefix, title, companyName }) {
+  const { t: tUi } = useTranslation();
   return (
     <div className="onb-holder-col">
-      <h4 className="onb-holder-title">{title}</h4>
+      <h4 className="onb-holder-title"><UiText text={title} /></h4>
       <Field
         label="Full Name"
         name={`${prefix}.fullName`}
@@ -233,7 +236,7 @@ function AdviserBlock({ prefix, title, companyName }) {
         help="A valid email address for your adviser."
       />
       <YesNo
-        label={`Discuss your account with ${companyName}?`}
+        label={tUi("Discuss your account with {value0}?", { value0: companyName })}
         name={`${prefix}.canDiscuss`}
       />
       <YesNo
@@ -254,35 +257,25 @@ export default function Phase1PersonalDetails({ companyName }) {
   const firm = companyName || "the Firm";
   return (
     <div>
-      <SectionTitle icon="user">Account Holders</SectionTitle>
+      <SectionTitle icon="user"><UiText text={"Account Holders"} /></SectionTitle>
       <div className="onb-grid-2">
         <HolderPersonalDetails prefix="holder1" title="Account Holder 1" companyName={firm} />
         <HolderPersonalDetails prefix="holder2" title="Account Holder 2" companyName={firm} />
       </div>
-      <p className="onb-agreement">
-        Each named applicant will be authorised to access information relating to
-        all other applicants under this agreement, including portfolio
-        valuations, transaction history, and {firm} and Custodian reporting,
-        unless any applicant notifies {firm} in writing that they do not wish such
-        access to be granted.
-      </p>
+      <p className="onb-agreement"><UiText text={"Each named applicant will be authorised to access information relating to all other applicants under this agreement, including portfolio valuations, transaction history, and "} />{firm}<UiText text={" and Custodian reporting, unless any applicant notifies "} />{firm}<UiText text={" in writing that they do not wish such access to be granted."} /></p>
 
-      <SectionTitle icon="id">National Client Identifier (NCI)</SectionTitle>
-      <Note>
-        We need to record your national client identifier. If more than one
-        nationality, please record the relevant national identifier for each
-        nationality. If you are a UK national, please enter your passport number.
-      </Note>
+      <SectionTitle icon="id"><UiText text={"National Client Identifier (NCI)"} /></SectionTitle>
+      <Note><UiText text={"We need to record your national client identifier. If more than one nationality, please record the relevant national identifier for each nationality. If you are a UK national, please enter your passport number."} /></Note>
 
-      <span className="onb-label">Account Holder 1 – Nationalities</span>
+      <span className="onb-label"><UiText text={"Account Holder 1 – Nationalities"} /></span>
       <div className="onb-table-wrap">
         <table className="onb-table">
           <thead>
             <tr>
               <th style={{ width: "40px" }}>#</th>
-              <th>Nationality</th>
-              <th>National Client Identifier (per NCI table)</th>
-              <th className="center">Primary Nationality</th>
+              <th><UiText text={"Nationality"} /></th>
+              <th><UiText text={"National Client Identifier (per NCI table)"} /></th>
+              <th className="center"><UiText text={"Primary Nationality"} /></th>
             </tr>
           </thead>
           <tbody>
@@ -292,15 +285,15 @@ export default function Phase1PersonalDetails({ companyName }) {
         </table>
       </div>
 
-      <span className="onb-label">Account Holder 2 – Nationalities</span>
+      <span className="onb-label"><UiText text={"Account Holder 2 – Nationalities"} /></span>
       <div className="onb-table-wrap">
         <table className="onb-table">
           <thead>
             <tr>
               <th style={{ width: "40px" }}>#</th>
-              <th>Nationality</th>
-              <th>National Client Identifier (per NCI table)</th>
-              <th className="center">Primary Nationality</th>
+              <th><UiText text={"Nationality"} /></th>
+              <th><UiText text={"National Client Identifier (per NCI table)"} /></th>
+              <th className="center"><UiText text={"Primary Nationality"} /></th>
             </tr>
           </thead>
           <tbody>
@@ -310,14 +303,14 @@ export default function Phase1PersonalDetails({ companyName }) {
         </table>
       </div>
 
-      <SectionTitle icon="globe">Non-US Person Status Declaration</SectionTitle>
+      <SectionTitle icon="globe"><UiText text={"Non-US Person Status Declaration"} /></SectionTitle>
       <div className="onb-table-wrap">
         <table className="onb-table onb-matrix">
           <thead>
             <tr>
-              <th>Question</th>
-              <th className="center">Account Holder 1</th>
-              <th className="center">Account Holder 2</th>
+              <th><UiText text={"Question"} /></th>
+              <th className="center"><UiText text={"Account Holder 1"} /></th>
+              <th className="center"><UiText text={"Account Holder 2"} /></th>
             </tr>
           </thead>
           <tbody>
@@ -341,13 +334,10 @@ export default function Phase1PersonalDetails({ companyName }) {
         </table>
       </div>
       <p className="onb-agreement">
-        <strong>Change of Status as Non-US Person.</strong> You agree to promptly
-        inform {firm} if your status as a Non-US Person in accordance with the
-        above definitions were to change and you were to become a US Person.
-      </p>
+        <strong><UiText text={"Change of Status as Non-US Person."} /></strong><UiText text={" You agree to promptly inform "} />{firm}<UiText text={" if your status as a Non-US Person in accordance with the above definitions were to change and you were to become a US Person."} /></p>
 
-      <SectionTitle icon="briefcase">Investment Services</SectionTitle>
-      <Note>Please indicate the investment service you want for your account(s).</Note>
+      <SectionTitle icon="briefcase"><UiText text={"Investment Services"} /></SectionTitle>
+      <Note><UiText text={"Please indicate the investment service you want for your account(s)."} /></Note>
       <ChoiceGroup
         name="investmentService.type"
         stacked
@@ -388,17 +378,14 @@ export default function Phase1PersonalDetails({ companyName }) {
         placeholder="e.g. Monthly, Quarterly, Annually and the amount"
       />
 
-      <SectionTitle icon="users">External Advisers</SectionTitle>
-      <Note>
-        If you have any external advisers (financial advisers, accountants, or
-        solicitors) involved in your affairs, please provide their details below.
-      </Note>
+      <SectionTitle icon="users"><UiText text={"External Advisers"} /></SectionTitle>
+      <Note><UiText text={"If you have any external advisers (financial advisers, accountants, or solicitors) involved in your affairs, please provide their details below."} /></Note>
       <div className="onb-grid-2">
         <AdviserBlock prefix="adviser1" title="Adviser 1" companyName={firm} />
         <AdviserBlock prefix="adviser2" title="Adviser 2" companyName={firm} />
       </div>
 
-      <SectionTitle icon="newspaper">Daily News Wrap-Up</SectionTitle>
+      <SectionTitle icon="newspaper"><UiText text={"Daily News Wrap-Up"} /></SectionTitle>
       <CheckRow
         label="Please tick if you wish to be added to our email distribution list to receive our Daily News Wrap-Up. You can unsubscribe at any time via the link at the bottom of the email."
         name="dailyNewsWrapUp"

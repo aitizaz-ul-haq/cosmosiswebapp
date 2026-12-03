@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useEffect, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
@@ -12,6 +14,7 @@ import { logUIAction } from "@/lib/logUIAction";
 const VERIFY_URL = "https://www.nemesisam.com/";
 
 export default function ApprovalsPage() {
+  const { t: tUi } = useTranslation();
   const { user } = useUser();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -90,7 +93,7 @@ export default function ApprovalsPage() {
       });
       const result = await res.json().catch(() => ({}));
       if (!res.ok) {
-        window.alert(result?.error || "Failed to move client to review");
+        window.alert(tUi(result?.error || "Failed to move client to review"));
         return;
       }
       removeFromList(client);
@@ -118,7 +121,7 @@ export default function ApprovalsPage() {
       });
       const result = await res.json().catch(() => ({}));
       if (!res.ok) {
-        window.alert(result?.error || "Failed to approve client");
+        window.alert(tUi(result?.error || "Failed to approve client"));
         return;
       }
       removeFromList(client);
@@ -142,7 +145,7 @@ export default function ApprovalsPage() {
     });
     if (!res.ok) {
       const result = await res.json().catch(() => ({}));
-      window.alert(result?.error || "Failed to delete client");
+      window.alert(tUi(result?.error || "Failed to delete client"));
       return;
     }
     removeFromList(client);
@@ -180,23 +183,19 @@ export default function ApprovalsPage() {
             <button
               type="button"
               onClick={() => openInfo(client)}
-              title="Show client details"
+              title={tUi("Show client details")}
               data-log-title={`Details Approval button clicked: ${label}`}
               className="management-row-action is-edit"
             >
-              <Icon name="info" size={16} />
-              Details
-            </button>
+              <Icon name="info" size={16} /><UiText text={"Details"} /></button>
             <button
               type="button"
               onClick={() => setDeleteTarget(client)}
-              title="Delete client"
+              title={tUi("Delete client")}
               data-log-title={`Delete Approval button clicked: ${label}`}
               className="management-row-action is-danger"
             >
-              <Icon name="trash" size={16} />
-              Delete
-            </button>
+              <Icon name="trash" size={16} /><UiText text={"Delete"} /></button>
           </div>
         );
       },
@@ -216,7 +215,7 @@ export default function ApprovalsPage() {
             fontWeight: 600,
           }}
         >
-          {error}
+          <UiText text={error} />
         </div>
       ) : null}
 
@@ -243,20 +242,16 @@ export default function ApprovalsPage() {
                 icon="mail"
                 onClick={() => handleEmail(infoClient)}
                 disabled={!infoClient.email}
-                title={infoClient.email ? `Email ${infoClient.email}` : "No email on file"}
+                title={infoClient.email ? tUi("Email {value0}", { value0: infoClient.email }) : tUi("No email on file")}
                 data-log-title={`Email Client button clicked (approvals modal): ${infoClient.fullName || infoClient.email}`}
-              >
-                Email
-              </ModalButton>
+              ><UiText text={"Email"} /></ModalButton>
               <ModalButton
                 variant="info"
                 icon="shield"
                 onClick={() => handleVerify(infoClient)}
                 title="Verify on Nemesis"
                 data-log-title={`Verify Client button clicked (approvals modal): ${infoClient.fullName || infoClient.email}`}
-              >
-                Verify
-              </ModalButton>
+              ><UiText text={"Verify"} /></ModalButton>
               <ModalButton
                 variant="violet"
                 icon="file"
@@ -264,9 +259,7 @@ export default function ApprovalsPage() {
                 disabled={reviewingId === getId(infoClient)}
                 title="Move this client to Under review"
                 data-log-title={`Review Client button clicked: ${infoClient.fullName || infoClient.email}`}
-              >
-                Review
-              </ModalButton>
+              ><UiText text={"Review"} /></ModalButton>
               <ModalButton
                 variant="primary"
                 icon="checkCircle"
@@ -274,9 +267,7 @@ export default function ApprovalsPage() {
                 disabled={approvingId === getId(infoClient)}
                 title="Approve client for onboarding"
                 data-log-title={`Approve Client button clicked (approvals modal): ${infoClient.fullName || infoClient.email}`}
-              >
-                Approve
-              </ModalButton>
+              ><UiText text={"Approve"} /></ModalButton>
             </>
           ) : null
         }

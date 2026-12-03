@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { PHASE_SECTIONS } from "../clientStatusShared";
 import Icon from "../modalkit/Icon";
@@ -28,6 +30,7 @@ function SubmissionIcon({ submitted }) {
 
 // Keep the panels mounted so the grid transition can reverse during rapid clicks.
 export default function PhaseDetails({ phase, expanded, submitted, assignedRm, onStart }) {
+  const { t: tUi } = useTranslation();
   const sections = PHASE_SECTIONS[phase.id] || [];
   const rmEmail = assignedRm?.email?.trim();
   const emailHref = rmEmail
@@ -46,9 +49,9 @@ export default function PhaseDetails({ phase, expanded, submitted, assignedRm, o
         <div className="onb-phase-detail">
           <div className="onb-phase-detail-heading">
             <div>
-              <p className="onb-phase-detail-label">Phase {phase.id}</p>
-              <h3 className="onb-phase-detail-title">{phase.name}</h3>
-              <p className="onb-phase-detail-description">{PHASE_DESCRIPTIONS[phase.id]}</p>
+              <p className="onb-phase-detail-label"><UiText text={"Phase "} />{phase.id}</p>
+              <h3 className="onb-phase-detail-title"><UiText text={phase.name} /></h3>
+              <p className="onb-phase-detail-description"><UiText text={PHASE_DESCRIPTIONS[phase.id]} /></p>
             </div>
             <div className="onb-phase-detail-heading-end">
               <div className="onb-phase-detail-actions">
@@ -57,22 +60,18 @@ export default function PhaseDetails({ phase, expanded, submitted, assignedRm, o
                     className="dash-action-btn dash-btn-neutral"
                     href={emailHref}
                     tabIndex={expanded ? 0 : -1}
-                    title={`Email ${assignedRm.name || "your Investment Manager"}`}
+                    title={tUi("Email {value0}", { value0: assignedRm.name || "your Investment Manager" })}
                     data-log-title={`Contact Investment Manager from onboarding phase ${phase.id}: ${phase.name}`}
                   >
-                    <Icon name="mail" size={16} />
-                    Contact Investment Manager
-                  </a>
+                    <Icon name="mail" size={16} /><UiText text={"Contact Investment Manager"} /></a>
                 ) : (
                   <button
                     type="button"
                     className="dash-action-btn dash-btn-neutral"
                     disabled
-                    title="Your Investment Manager's email is not available"
+                    title={tUi("Your Investment Manager's email is not available")}
                   >
-                    <Icon name="mail" size={16} />
-                    Contact Investment Manager
-                  </button>
+                    <Icon name="mail" size={16} /><UiText text={"Contact Investment Manager"} /></button>
                 )}
                 <button
                   type="button"
@@ -85,8 +84,7 @@ export default function PhaseDetails({ phase, expanded, submitted, assignedRm, o
                   <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
                     <circle cx="10" cy="10" r="8" fill="currentColor" />
                     <path d="m8.5 6.5 4.5 3.5-4.5 3.5z" className="onb-start-play" />
-                  </svg>
-                  Start Phase {phase.id}
+                  </svg><UiText text={"Start Phase "} />{phase.id}
                 </button>
               </div>
               <span className="onb-phase-detail-number" aria-hidden="true">
@@ -107,7 +105,7 @@ export default function PhaseDetails({ phase, expanded, submitted, assignedRm, o
           </div>
 
           <div className="onb-phase-section-labels" style={{ "--section-count": sections.length }} aria-hidden="true">
-            {sections.map((section, index) => <span key={section}>Subsection {index + 1}</span>)}
+            {sections.map((section, index) => <span key={section}><UiText text={"Subsection "} />{index + 1}</span>)}
           </div>
 
           <ol className="onb-phase-sections" style={{ "--section-count": sections.length }}>
@@ -131,11 +129,11 @@ export default function PhaseDetails({ phase, expanded, submitted, assignedRm, o
                     className={`onb-phase-section ${submitted ? "submitted" : "pending"}`}
                     onClick={() => onStart(phase.id, index)}
                     tabIndex={expanded ? 0 : -1}
-                    aria-label={`${section} — ${submitted ? "Submitted" : "Not submitted"}. Open subsection ${index + 1} of phase ${phase.id}`}
+                    aria-label={tUi("{value0} — {value1}. Open subsection {value2} of phase {value3}", { value0: section, value1: submitted ? "Submitted" : "Not submitted", value2: index + 1, value3: phase.id })}
                     data-log-title={`Open onboarding phase ${phase.id} subsection ${index + 1}: ${section}`}
                   >
                     <SubmissionIcon submitted={submitted} />
-                    <span className="onb-phase-section-text"><span className="onb-phase-section-mobile-label">Subsection {index + 1}</span>{section}</span>
+                    <span className="onb-phase-section-text"><span className="onb-phase-section-mobile-label"><UiText text={"Subsection "} />{index + 1}</span><UiText text={section} /></span>
                     <svg className="onb-phase-section-chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>

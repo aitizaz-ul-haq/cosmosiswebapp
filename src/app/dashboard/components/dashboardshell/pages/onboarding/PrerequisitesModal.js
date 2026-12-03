@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -18,6 +20,7 @@ const BOTTOM_TOLERANCE = 4;
 // Phase 0 modal: each document must be scrolled to the end before the
 // primary button unlocks ("Next" on the first, "Close" on the last).
 export default function PrerequisitesModal({ companyName, onClose }) {
+  const { t: tUi } = useTranslation();
   const bodyRef = useRef(null);
   const [step, setStep] = useState(0);
   const [read, setRead] = useState({});
@@ -62,16 +65,15 @@ export default function PrerequisitesModal({ companyName, onClose }) {
         <div className="onb-modal-header">
           <span className="onb-modal-badge">0</span>
           <div className="onb-modal-titles">
-            <p className="onb-modal-title">Phase 0: Prerequisites</p>
-            <p className="onb-modal-sub">
-              Part {step + 1} of {STEPS.length} · {current.title}
+            <p className="onb-modal-title"><UiText text={"Phase 0: Prerequisites"} /></p>
+            <p className="onb-modal-sub"><UiText text={"Part "} />{step + 1}<UiText text={" of "} />{STEPS.length} · <UiText text={current.title} />
             </p>
           </div>
           <button
             type="button"
             className="onb-modal-close"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={tUi("Close")}
           >
             ×
           </button>
@@ -94,13 +96,9 @@ export default function PrerequisitesModal({ companyName, onClose }) {
               type="button"
               className="onb-modal-btn neutral"
               onClick={() => setStep(step - 1)}
-            >
-              Back
-            </button>
+            ><UiText text={"Back"} /></button>
           ) : (
-            <button type="button" className="onb-modal-btn neutral" onClick={onClose}>
-              Close
-            </button>
+            <button type="button" className="onb-modal-btn neutral" onClick={onClose}><UiText text={"Close"} /></button>
           )}
 
           <span className="onb-gate-wrap">
@@ -111,12 +109,10 @@ export default function PrerequisitesModal({ companyName, onClose }) {
               aria-describedby={unlocked ? undefined : "onb-gate-hint"}
               onClick={isLast ? onClose : () => setStep(step + 1)}
             >
-              {isLast ? "Close" : "Next"}
+              {isLast ? <UiText text={"Close"} /> : <UiText text={"Next"} />}
             </button>
             {!unlocked && (
-              <span id="onb-gate-hint" role="tooltip" className="onb-gate-tip">
-                Please scroll through the entire document carefully to continue.
-              </span>
+              <span id="onb-gate-hint" role="tooltip" className="onb-gate-tip"><UiText text={"Please scroll through the entire document carefully to continue."} /></span>
             )}
           </span>
         </div>

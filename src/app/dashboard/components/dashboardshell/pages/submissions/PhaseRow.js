@@ -1,4 +1,6 @@
 "use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+
 
 export const formatCompletedAt = (value) => {
   const d = new Date(value);
@@ -29,16 +31,17 @@ function TickIcon() {
 
 // One submitted phase: tick, number, name, completion time, sub-section count and View button.
 export default function PhaseRow({ submission: s, focusable = true, logLabel, onView, variant = "default" }) {
+  const { t: tUi } = useTranslation();
   const staffLayout = variant === "staff";
   return (
     <div className={`sub-phase${staffLayout ? " sub-phase-staff" : ""}`}>
       {!staffLayout && (
-        <span className="sub-phase-tick" aria-label={s.completed ? "Completed" : "In progress"}>
+        <span className="sub-phase-tick" aria-label={s.completed ? tUi("Completed") : tUi("In progress")}>
           {s.completed ? <TickIcon /> : null}
         </span>
       )}
       <span className="sub-phase-num">{s.phase}</span>
-      <span className="sub-phase-name">{s.name}</span>
+      <span className="sub-phase-name"><UiText text={s.name} /></span>
       {staffLayout && (
         <span className={`sub-phase-status ${s.completed ? "is-complete" : "is-pending"}`}>
           {s.completed ? "Completed" : "In progress"}
@@ -47,18 +50,18 @@ export default function PhaseRow({ submission: s, focusable = true, logLabel, on
       <span className="sub-phase-when">
         {s.completedAt ? (
           <>
-            <span className="sub-acc-label">Completed at</span> {formatCompletedAt(s.completedAt)}
+            <span className="sub-acc-label"><UiText text={"Completed at"} /></span> {formatCompletedAt(s.completedAt)}
           </>
         ) : (
-          <span className="sub-phase-pending">Still in progress</span>
+          <span className="sub-phase-pending"><UiText text={"Still in progress"} /></span>
         )}
       </span>
       <span className="sub-phase-done">
         {!s.completed
           ? null
           : s.sections.length === s.totalSections
-            ? `All sub-sections completed (${s.totalSections})`
-            : `${s.sections.length} of ${s.totalSections} sub-sections completed`}
+            ? tUi("All sub-sections completed ({value0})", { value0: s.totalSections })
+            : tUi("{value0} of {value1} sub-sections completed", { value0: s.sections.length, value1: s.totalSections })}
       </span>
       <button
         type="button"
@@ -66,9 +69,7 @@ export default function PhaseRow({ submission: s, focusable = true, logLabel, on
         tabIndex={focusable ? 0 : -1}
         onClick={() => onView(s)}
         data-log-title={`View submission clicked: ${logLabel} - Phase ${s.phase}`}
-      >
-        View
-      </button>
+      ><UiText text={"View"} /></button>
     </div>
   );
 }
