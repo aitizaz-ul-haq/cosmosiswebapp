@@ -12,6 +12,7 @@ const SECTION_FORMS = {
 const SECTIONS_BY_ROLE = { rm: ["information"], supervisor: ["information", "documents"] };
 const EMPTY_FORM = { currentPassword: "", newPassKey: "", confirmPassKey: "" };
 const digitsOnly = (value) => value.replace(/\D/g, "").slice(0, 4);
+export const hasPassKeys = (role) => (SECTIONS_BY_ROLE[role] || []).length > 0;
 
 function PassKeyForm({ section, isDefault, onChanged }) {
   const { t } = useTranslation();
@@ -107,7 +108,7 @@ function PassKeyForm({ section, isDefault, onChanged }) {
   );
 }
 
-// Pass key controls shown beneath the password form in Settings → Security.
+// Pass key controls shown in the Settings → Change Pass Key accordion.
 export default function PassKeySettings({ role }) {
   const { t } = useTranslation();
   const sections = SECTIONS_BY_ROLE[role] || [];
@@ -128,7 +129,6 @@ export default function PassKeySettings({ role }) {
 
   return (
     <div className="settings-passkeys">
-      <h4>{t("Change Pass Key")}</h4>
       <p className="settings-passkeys-hint">{t("Pass keys are 4-digit codes that protect sensitive sections. New accounts start with 0000, which must be changed before the section can be opened.")}</p>
       {sections.map((section) => (
         <PassKeyForm key={section} section={section} isDefault={status[section]?.isDefault ?? null} onChanged={markChanged} />

@@ -58,101 +58,29 @@ const toRow = (client) => {
   };
 };
 
-function SubmissionActions({ row, open, onToggle, onView }) {
-  const { t: tUi } = useTranslation();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const ref = useRef(null);
-  const triggerRef = useRef(null);
-  const menuId = useId();
-
-  const closeMenu = () => {
-    setMenuOpen(false);
-    triggerRef.current?.focus();
-  };
-
-  useEffect(() => {
-    if (!menuOpen) return undefined;
-    const dismiss = (event) => {
-      if (event.type === "keydown" && event.key === "Escape") {
-        setMenuOpen(false);
-        triggerRef.current?.focus();
-      } else if (event.type === "pointerdown" && !ref.current?.contains(event.target)) {
-        setMenuOpen(false);
-      }
-    };
-    ref.current?.querySelector('[role="menuitem"]')?.focus();
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("keydown", dismiss);
-    return () => {
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("keydown", dismiss);
-    };
-  }, [menuOpen]);
-
-  const moveMenuFocus = (event) => {
-    const items = Array.from(event.currentTarget.querySelectorAll('button:not([disabled])'));
-    const index = items.indexOf(document.activeElement);
-    let next;
-    if (event.key === "ArrowDown") next = (index + 1) % items.length;
-    else if (event.key === "ArrowUp") next = (index + items.length - 1) % items.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = items.length - 1;
-    else return;
-    event.preventDefault();
-    items[next]?.focus();
-  };
-
+function SubmissionActions({ row, open, panelId, onView }) {
   return (
-    <div className="sub-actions" ref={ref}>
+    <div className="sub-actions">
       <button
-        ref={triggerRef}
         type="button"
-        className="sub-actions-trigger"
-        aria-label={tUi("Submission actions for {value0}", { value0: row.username })}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        aria-controls={menuOpen ? menuId : undefined}
-        onClick={() => setMenuOpen((previous) => !previous)}
+        className="sub-actions-btn"
+        aria-expanded={open}
+        aria-controls={panelId}
       >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.6" />
-          <circle cx="12" cy="12" r="1.6" />
-          <circle cx="19" cy="12" r="1.6" />
-        </svg>
+        <UiText text={"Details"} />
       </button>
-      {menuOpen && (
-        <ul
-          id={menuId}
-          className="sub-actions-menu"
-          role="menu"
-          aria-label={tUi("Submission actions for {value0}", { value0: row.username })}
-          onKeyDown={moveMenuFocus}
-        >
-          <li role="none">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                closeMenu();
-                onToggle();
-              }}
-            >
-              {open ? <UiText text={"Hide submission phases"} /> : <UiText text={"Show submission phases"} />}
-            </button>
-          </li>
-          <li role="none">
-            <button
-              type="button"
-              role="menuitem"
-              disabled={row.submissions.length === 0}
-              onClick={() => {
-                closeMenu();
-                onView(row, row.submissions[row.submissions.length - 1]);
-              }}
-            ><UiText text={"View latest phase"} /></button>
-          </li>
-        </ul>
-      )}
+      <button
+        type="button"
+        className="sub-actions-btn primary"
+        data-log-title={`Submission viewed: ${row.username}`}
+        disabled={row.submissions.length === 0}
+        onClick={(event) => {
+          event.stopPropagation();
+          onView(row, row.submissions[row.submissions.length - 1]);
+        }}
+      >
+        <UiText text={"View latest submission"} />
+      </button>
     </div>
   );
 }
@@ -168,15 +96,17 @@ function SubmissionAccordion({ row, open, onToggle, onView }) {
 
   return (
     <article className={open ? "sub-acc open" : "sub-acc"}>
-      <div className="sub-acc-head">
+      <div
+        className="sub-acc-head"
+        onClick={onToggle}
+        data-log-title={`Submissions accordion ${open ? "closed" : "opened"}: ${row.username}`}
+      >
         <button
           type="button"
           className="sub-acc-toggle"
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={tUi("{value0} submission phases for {value1}", { value0: open ? "Hide" : "Show", value1: row.username })}
-          onClick={onToggle}
-          data-log-title={`Submissions accordion ${open ? "closed" : "opened"}: ${row.username}`}
         >
           <span className="sub-acc-chevron">
             <Icon name="chevronDown" size={17} />
@@ -186,12 +116,12 @@ function SubmissionAccordion({ row, open, onToggle, onView }) {
             <span className="sub-acc-meta"><UiText text={"Added · "} />{row.created}</span>
           </span>
         </button>
+        <div className="sub-acc-current">
+          {row.cfg ? (
+            <><strong><UiText text={"Current phase "} />{row.cfg.phase}</strong> · {row.cfg.name}</>
+          ) : <UiText text={"Phase tracking unavailable"} />}
+        </div>
         <div className="sub-acc-progress">
-          <span className="sub-acc-current">
-            {row.cfg ? (
-              <><strong><UiText text={"Current phase "} />{row.cfg.phase}</strong> · {row.cfg.name}</>
-            ) : <UiText text={"Phase tracking unavailable"} />}
-          </span>
           <span
             className="sub-acc-status"
             style={{
@@ -206,7 +136,7 @@ function SubmissionAccordion({ row, open, onToggle, onView }) {
         <time className="sub-acc-created" dateTime={row.client.createdAt || undefined}>
           {row.created}
         </time>
-        <SubmissionActions row={row} open={open} onToggle={onToggle} onView={onView} />
+        <SubmissionActions row={row} open={open} panelId={panelId} onView={onView} />
       </div>
 
       <div
@@ -416,7 +346,8 @@ export default function SubmissionsPage({ onCancel }) {
           <div className="sub-list">
             <div className="sub-list-heading" aria-hidden="true">
               <span><UiText text={"Client"} /></span>
-              <span><UiText text={"Phase & status"} /></span>
+              <span><UiText text={"Current phase"} /></span>
+              <span><UiText text={"Status"} /></span>
               <span><UiText text={"Date created"} /></span>
               <span><UiText text={"Actions"} /></span>
             </div>

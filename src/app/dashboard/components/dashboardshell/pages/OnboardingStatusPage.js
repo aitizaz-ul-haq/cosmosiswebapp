@@ -513,13 +513,11 @@ function ClientRow({
           <span className="onbs-identity">
             <span className="onbs-name-line">
               <span className="onbs-name">{row.fullName}</span>
-              <span className="onbs-type-capsule">
-                {onboardingTypeLabel(row.client.onboardingType || "individual")}
-              </span>
             </span>
             <span className="onbs-meta">
-              {expanded ? <UiText text={"Added "} /> : ""}{row.created}
-              <span aria-hidden="true"> · </span><UiText text={"Investment Manager: "} />{row.client.assignedToName || fallbackRM || "Unassigned"}
+              <span className="onbs-meta-date">{expanded ? <UiText text={"Added "} /> : ""}{row.created}</span>
+              <span className="onbs-meta-sep" aria-hidden="true"> · </span>
+              <span className="onbs-meta-manager"><UiText text={"Investment Manager: "} />{row.client.assignedToName || fallbackRM || "Unassigned"}</span>
             </span>
           </span>
         </button>
@@ -546,6 +544,9 @@ function ClientRow({
           </div>
         </div>
         <div className="onbs-capsules">
+          <span className="onbs-type-capsule">
+            {onboardingTypeLabel(row.client.onboardingType || "individual")}
+          </span>
           <span
             className="onbs-status-capsule"
             style={{

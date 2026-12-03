@@ -9,6 +9,7 @@ import PassKeyPad, { PASS_KEY_LENGTH } from "./PassKeyPad";
 import "../styles/submissions.css";
 
 const PASS_KEY_NAMES = { information: "Pass Key 1", documents: "Pass Key 2" };
+const SECTION_TITLES = { information: "Submitted Information", documents: "Submitted Documents" };
 
 // Each protected section mounts a fresh gate; verification is never cached.
 // Sections whose pass key is still the default "0000" ask the user to change it first.
@@ -60,7 +61,7 @@ export default function PassKeyGate({ section = "information", onVerified, onCan
     onCancel?.();
   };
 
-  const goToSettings = () => settings?.openSection?.("security");
+  const goToSettings = () => settings?.openSection?.("passkeys");
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
@@ -138,8 +139,8 @@ export default function PassKeyGate({ section = "information", onVerified, onCan
       <ModalShell
         size="sm"
         icon="lock"
-        title="Pass key required"
-        subtitle={<span id={descriptionId}><UiText text={"To access "} />{sectionLabel}<UiText text={", please enter your pass key."} /></span>}
+        title={t("Enter {passKey}", { passKey: t(passKeyName) })}
+        subtitle={<span id={descriptionId}><UiText text={"Please enter pass key"} /><br /><UiText text={SECTION_TITLES[section] || SECTION_TITLES.information} /></span>}
         onClose={onCancel ? handleCancel : undefined}
         closeLogTitle="Cancel section pass key and return to Dashboard"
         dismissOnOverlay={false}

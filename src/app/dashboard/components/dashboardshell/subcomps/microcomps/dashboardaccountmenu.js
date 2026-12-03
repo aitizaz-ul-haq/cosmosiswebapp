@@ -33,6 +33,17 @@ export default function DashboardAccountMenu({ user, onLogout, setActiveMenu, si
 
   const select = (action) => { setOpen(false); action?.(); };
 
+  if (sidebar) {
+    return (
+      <div className={`dashboard-account dashboard-sidebar-account${collapsed ? " is-collapsed" : ""}`}>
+        <div className="dashboard-account-trigger">
+          <DashboardAvatar user={user} />
+          <span className="dashboard-account-identity"><span className="dashboard-account-name">{getDisplayName(user)}</span><span className="dashboard-account-role">{getDisplayRole(user?.role)}</span></span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div ref={containerRef} className={`dashboard-account${sidebar ? " dashboard-sidebar-account" : ""}${collapsed ? " is-collapsed" : ""}`}>
       <button ref={triggerRef} type="button" className="dashboard-account-trigger" onClick={() => setOpen((value) => !value)} aria-label={tUi("Account options for {value0}", { value0: getDisplayName(user) })} aria-expanded={open} aria-haspopup="true" data-log-title="Account menu">

@@ -31,6 +31,15 @@
 .settings-accordion-panel.is-expanded { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
 .settings-accordion-panel-inner { min-height: 0; overflow: hidden; }
 .settings-accordion-panel-content { padding: 5px 23px 23px; }
+.settings-accordion-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .settings-accordion-columns { grid-template-columns: minmax(0, 1fr); } }
+.settings-section-list .profile-security-grid { grid-template-columns: minmax(0, 1fr); }
+.settings-section-list .settings-information-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 14px; }
+.settings-section-list .settings-passkey-grid { grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; }
+.settings-section-list .settings-passkey-grid .profile-form-group { display: flex; flex-direction: column; justify-content: flex-end; }
+.settings-section-list .settings-passkey-grid .profile-form-label { line-height: 1.3; }
+.settings-section-list .settings-passkey-grid .profile-form-input { padding-left: 10px; padding-right: 10px; font-size: 12px; text-overflow: ellipsis; }
+@media (max-width: 760px) { .settings-section-list .settings-information-grid, .settings-section-list .settings-passkey-grid { grid-template-columns: minmax(0, 1fr); } }
 .settings-information-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; margin: 0; padding-top: 10px; }
 .settings-information-field { min-width: 0; }
 .settings-information-field dt { margin: 0 0 4px; color: var(--settings-muted); font-size: 11px; font-weight: 500; line-height: 1.5; }
@@ -74,9 +83,8 @@
 .settings-accordion-panel .profile-form-input { font-size: 13px; }
 .settings-accordion-panel .profile-primary-btn { padding: 10px 16px; font-size: 12px; }
 .settings-accordion-panel .profile-security-info { font-size: 11px; }
-.settings-passkeys { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--settings-border); }
-.settings-passkeys h4 { margin: 0; color: var(--settings-text); font-size: 14px; font-weight: 600; line-height: 1.5; }
-.settings-passkeys-hint { margin: 4px 0 0; color: var(--settings-muted); font-size: 12px; line-height: 1.7; }
+.settings-passkeys { margin: 0; padding: 0; }
+.settings-passkeys-hint { margin: 0; color: var(--settings-muted); font-size: 12px; line-height: 1.7; }
 .settings-passkey-form { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; padding: 16px 18px 18px; border: 1px solid var(--settings-border); border-radius: 12px; background: var(--settings-soft); }
 .settings-passkey-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .settings-passkey-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--settings-green-bg); color: var(--settings-green); }

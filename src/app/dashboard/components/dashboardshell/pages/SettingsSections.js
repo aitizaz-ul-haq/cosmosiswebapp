@@ -10,7 +10,7 @@ import { useTranslation } from "@/app/context/LanguageContext";
 import { useSettingsNavigation } from "@/app/context/SettingsNavigationContext";
 import { LANGUAGES, getLanguage } from "@/lib/i18n/languages";
 import LanguageFlag from "../subcomps/microcomps/languageflag";
-import PassKeySettings from "./PassKeySettings";
+import PassKeySettings, { hasPassKeys } from "./PassKeySettings";
 import FontSizeSettings from "./FontSizeSettings";
 import { FONT_SIZE_SETTINGS_ENABLED } from "@/lib/userPreferences";
 import "./styles/settings.css";
@@ -170,11 +170,17 @@ export default function SettingsSections({ userDetails, companyDetails, formatDa
 
       <section className="settings-section-list" aria-labelledby={`${idPrefix}-title`}>
         <h2 id={`${idPrefix}-title`}>{t("Settings")}</h2>
+        <div className="settings-accordion-columns">
         <div className="settings-accordion-list">
-          <SettingsAccordion {...accordionProps("security")} title="Security" description="Password and account protection" icon="lock">
+          <SettingsAccordion {...accordionProps("password")} title="Change Profile Password" description="Update the password you use to sign in" icon="lock">
             {securityForm || <p className="settings-unavailable">{t("Security settings are unavailable.")}</p>}
-            <PassKeySettings role={user.role} />
           </SettingsAccordion>
+
+          {hasPassKeys(user.role) && (
+            <SettingsAccordion {...accordionProps("passkeys")} title="Change Pass Key" description="Set the 4-digit pass keys that protect sensitive sections" icon="key">
+              <PassKeySettings role={user.role} />
+            </SettingsAccordion>
+          )}
 
           <SettingsAccordion {...accordionProps("appearance")} title="Appearance" description={FONT_SIZE_SETTINGS_ENABLED ? "Theme and font size" : "Light and dark mode"} icon="eye">
             <div className="settings-appearance-row">
@@ -185,7 +191,9 @@ export default function SettingsSections({ userDetails, companyDetails, formatDa
             <p className="settings-appearance-hint">{t("Your preferences are saved to your account across devices.")}</p>
             {FONT_SIZE_SETTINGS_ENABLED && <FontSizeSettings />}
           </SettingsAccordion>
+        </div>
 
+        <div className="settings-accordion-list">
           <SettingsAccordion {...accordionProps("language")} title="Language" description="Choose your preferred interface language" icon="globe">
             <LanguageSelect />
           </SettingsAccordion>
@@ -203,6 +211,7 @@ export default function SettingsSections({ userDetails, companyDetails, formatDa
               ["Tax ID", companyDetails.taxId], ["Status", companyDetails.status], ["Contact Name", companyDetails.primaryContact?.fullName], ["Contact Email", companyDetails.primaryContact?.email],
             ]} /> : <p className="settings-unavailable">{t("Company information is unavailable. Contact your administrator if your account needs a company assignment.")}</p>}
           </SettingsAccordion>
+        </div>
         </div>
       </section>
     </div>

@@ -13,6 +13,84 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 5 Dec 2026
 
+- **Keypad section line**: under "Please enter pass key" the `PassKeyGate` subtitle now adds a second
+  line naming the section — "Submitted Information" (Pass Key 1) or "Submitted Documents" (Pass Key 2)
+  via `SECTION_TITLES` (existing translations).
+
+- **Keypad heading**: `PassKeyGate` title is now "Enter Pass Key 1" (Submitted Information) /
+  "Enter Pass Key 2" (Submitted Documents) via the `Enter {passKey}` key in `passkeys.json`
+  (replaced the old "Pass key required"). `submissions.css` sets `white-space: nowrap` on the
+  keypad card's `.mk-title` so it stays on one line.
+- **Pass key keypad modal polish** (shared by Submitted Information and Submitted Documents via
+  `PassKeyGate`/`PassKeyPad`): filled slots now draw an inline SVG asterisk (`.pk-star`) so it is
+  truly centered (the "*" glyph sat high); Cancel/Enter are centered in the footer and the card is
+  narrower (380px) via `.sub-gate-overlay .mk-card:has(.pk-pad)` in `submissions.css`; the subtitle is
+  just "Please enter pass key" (new key in `passkeys.json`, replaced ", please enter your pass key.").
+  The default-pass-key warning modal is unchanged.
+
+- **Submitted Information row actions are now two buttons, not the 3-dot menu.** `SubmissionActions` in
+  `SubmissionsPage.js` renders "Details" (toggles the accordion; `aria-expanded`/`aria-controls`) and
+  "View latest submission" (opens the latest phase modal). The whole `.sub-acc-head` is clickable and
+  toggles the accordion (`onClick` on the head; the "View" button stops propagation). The Actions column
+  is 250px (240/232px in the ≤1350/≤1100px rules); at ≤900px the buttons drop onto their own row.
+  New string "View latest submission" added to `part3b.json`; dark-mode rules updated
+  (`.sub-actions-btn`); Compliance help text updated.
+
+- **Submitted Information list now has separate "Current phase" and "Status" columns**
+  (`SubmissionsPage.js` + `submissions.css`). Grid is 5 columns: Client, Current phase
+  ("Current phase N · name"), Status (pill), Date created, Actions; media rules (≤1350/1100px) and the
+  ≤900px stacked layout were updated (`.sub-acc-current` and `.sub-acc-progress`, which now holds only
+  the status pill, are separate grid items). The "Added · date" meta under the client name is hidden in
+  the default row (`.sub-acc:not(.open) .sub-acc-meta`) and still shown when expanded.
+
+- **Submitted Information rows match the Onboarding Status default row** (CSS only, in
+  `pages/styles/submissions.css`). Default (not expanded) `.sub-acc-head`: 13px top/bottom padding
+  (also in the ≤900px rule), 36px chevron circle, 14px client name, 12px meta/phase/date text, and
+  the name + "Added · date" on one line (`.sub-acc-who` is a wrapping row). Expanded
+  (`.sub-acc.open`) keeps the original 9px padding and stacks name over date.
+
+- **Onboarding Status row: default (not expanded) vs expanded.** The user's "uncollapsed" requests
+  were all about the default list row, not the expanded one. Default row (`.onbs-item`, styles in
+  `onboardingstatus.css`): 13px top/bottom padding (`13px 16px 13px 12px`; also 13px 12px in the
+  ≤1180px rule), 42px avatar with 21px icon, 14px name, 12px "date · Investment Manager" meta on the
+  same line as the name, and the "Individual" type tag sits in `.onbs-capsules` right before the
+  status capsule (always, both states; it is no longer next to the name). Expanded row
+  (`.onbs-item.open`): original sizing (9px padding, 45px avatar, 14px name) but the meta is stacked —
+  name on top, then "Added <date>", then "Investment Manager: …" (`.onbs-meta-date` /
+  `.onbs-meta-manager` become block, `.onbs-meta-sep` hidden). Note: at viewport widths ≤1180px a
+  media rule overrides the base padding. Verified in the browser at 1600px wide, both states.
+
+- **Sidebar account block is now static.** `dashboardaccountmenu.js` (used with `sidebar` under the
+  logo) renders a plain avatar + name + role block with no button, chevron or Settings/Log Out
+  dropdown; Log Out and Settings live only in the top-right account menu (the non-`sidebar` branch,
+  unchanged). The role is on one line under the name (`white-space: nowrap`, ellipsis) via
+  `.dashboard-sidebar-account` rules in `dashboardshell.css`. The collapsed sidebar still shows just
+  the avatar. Verified in the browser expanded and collapsed.
+- **Settings layout: two columns.** The six accordions are split into two side-by-side columns of
+  three (`.settings-accordion-columns` in `settings.css`; JSX in `SettingsSections.js`): left =
+  Change Profile Password, Change Pass Key, Appearance; right = Language, Personal Information,
+  Company Information. Each column is its own bordered list, so opening one accordion only grows its
+  own column (`align-items: start`). Below 900px the columns stack. Inside this section the pass
+  key, password and information grids are single-column because each column is ~half width. Only one
+  accordion is open at a time, as before. Compact fields (rules after `.settings-accordion-columns` in
+  `settings.css`): Personal/Company Information show three data points per row (1 column ≤760px);
+  each pass key form puts Current Password, New Pass Key and Confirm New Pass Key in one row
+  (columns 1.5fr/1fr/1fr, inputs bottom-aligned, long placeholders ellipsised; 1 column ≤760px); the
+  password form stays single-column. Verified in the browser at ~830px content width.
+- **Settings: Security split into two accordions.** `SettingsSections.js` now renders
+  **Change Profile Password** (key `password`, description "Update the password you use to sign
+  in", contains the existing `securityForm` from `ProfilePage`) and **Change Pass Key** (key
+  `passkeys`, description "Set the 4-digit pass keys that protect sensitive sections", contains
+  `PassKeySettings`). The old single `security` section key no longer exists. The Change Pass Key
+  accordion is shown only for roles with pass keys (`hasPassKeys(role)` exported from
+  `PassKeySettings.js`: Compliance Officer and Investment Manager); `PassKeySettings` lost its inner
+  heading and divider. `PassKeyGate.js` "Go to Settings" now calls `openSection("passkeys")`.
+  Help entries were renamed ("Change Profile Password", "Change Pass Key") and the account-summary
+  help text lists the new section names. New translations: `translations/securitysections.json`
+  (spread in `catalog.js`). Verified in the browser as a Compliance Officer: six accordions, one
+  open at a time, both forms render, and the gate warning's Go to Settings opens Change Pass Key;
+  localization (1317 phrases × 9) and ESLint pass. Older notes below that say "Security accordion"
+  refer to these two sections.
 - **Settings: Edit buttons moved.** The Personal Information and Company Information Edit buttons
   no longer sit in the accordion header; `SettingsAccordion` (`SettingsSections.js`) renders
   `editAction` inside the panel after the children, in `.settings-accordion-actions` (flex-end, i.e.
@@ -985,6 +1063,10 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 5 Dec 2026 — Security split into Change Profile Password and Change Pass Key
+- `SettingsSections.js`, `PassKeySettings.js` (`hasPassKeys`), `PassKeyGate.js` (`passkeys` target),
+  `settings.css`, `complianceHelpContent.js`, `translations/securitysections.json`, `catalog.js`.
 
 ### 5 Dec 2026 — Settings Edit buttons and font size
 

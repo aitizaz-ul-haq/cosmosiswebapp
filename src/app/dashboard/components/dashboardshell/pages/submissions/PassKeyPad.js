@@ -61,7 +61,13 @@ export default function PassKeyPad({ value, onChange, onSubmit, disabled = false
     >
       <div className={`pk-slots${error ? " has-error" : ""}`} aria-hidden="true">
         {Array.from({ length: PASS_KEY_LENGTH }, (_, index) => (
-          <span key={index} className={`pk-slot${index < value.length ? " is-filled" : ""}`}>{index < value.length ? "*" : ""}</span>
+          <span key={index} className={`pk-slot${index < value.length ? " is-filled" : ""}`}>
+            {index < value.length && (
+              <svg className="pk-star" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+              </svg>
+            )}
+          </span>
         ))}
       </div>
       <span id={statusId} className="pk-sr" role="status" aria-live="polite">

@@ -129,8 +129,9 @@ html[data-dashboard-theme] body { font-size: 16px; }
 .dashboard-sidebar-account .dashboard-account-trigger { width: 100%; gap: 12px; padding: 0 7px; min-height: 53px; height: auto; }
 .dashboard-sidebar-account .dashboard-avatar { width: 51px; height: 51px; background: linear-gradient(135deg,#00d5bb,#00baa5); color: white; font-size: 18px; font-weight: 400; border: 1px solid #00dac1; }
 .dashboard-sidebar-account .dashboard-account-identity { flex: 1; }
-.dashboard-sidebar-account .dashboard-account-name { max-width: 147px; }
-.dashboard-sidebar-account .dashboard-account-chevron { margin-left: auto; }
+.dashboard-sidebar-account .dashboard-account-trigger { cursor: default; }
+.dashboard-sidebar-account .dashboard-account-name { max-width: none; }
+.dashboard-sidebar-account .dashboard-account-role { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dashboard-account-dropdown {
   position: absolute;
   z-index: 70;

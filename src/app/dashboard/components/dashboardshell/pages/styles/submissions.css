@@ -315,6 +315,18 @@
   max-height: calc(100% - 2.5rem);
 }
 
+.sub-gate-overlay .mk-card:has(.pk-pad) {
+  max-width: 380px;
+}
+
+.sub-gate-overlay .mk-card:has(.pk-pad) .mk-title {
+  white-space: nowrap;
+}
+
+.sub-gate-overlay .mk-card:has(.pk-pad) .mk-footer {
+  justify-content: center;
+}
+
 .sub-gate-fields {
   min-width: 0;
   margin: 0;
@@ -476,7 +488,7 @@
 .submissions-table-page .sub-list-heading,
 .submissions-table-page .sub-acc-head {
   display: grid;
-  grid-template-columns: minmax(200px, 1.1fr) minmax(260px, 1.18fr) minmax(115px, .62fr) 44px;
+  grid-template-columns: minmax(200px, 1.1fr) minmax(190px, .95fr) minmax(110px, .5fr) minmax(115px, .62fr) 250px;
   align-items: center;
   gap: 22px;
   min-width: 0;
@@ -496,7 +508,7 @@
 }
 
 .submissions-table-page .sub-list-heading > :last-child {
-  text-align: center;
+  text-align: right;
 }
 
 .submissions-table-page .sub-acc {
@@ -512,16 +524,12 @@
   background: transparent;
 }
 
-.submissions-table-page .sub-acc:has(.sub-actions-menu) {
-  z-index: 20;
-}
-
 .submissions-table-page .sub-acc-head {
   min-height: 50px;
-  padding-top: 9px;
-  padding-bottom: 9px;
+  padding-top: 13px;
+  padding-bottom: 13px;
   border-radius: 0;
-  cursor: default;
+  cursor: pointer;
 }
 
 .submissions-table-page .sub-acc-head:hover {
@@ -530,6 +538,8 @@
 
 .submissions-table-page .sub-acc.open .sub-acc-head {
   min-height: 59px;
+  padding-top: 9px;
+  padding-bottom: 9px;
 }
 
 .submissions-table-page .sub-acc-toggle {
@@ -549,11 +559,11 @@
 
 .submissions-table-page .sub-acc-chevron {
   display: inline-flex;
-  flex: 0 0 31px;
+  flex: 0 0 36px;
   align-items: center;
   justify-content: center;
-  width: 31px;
-  height: 31px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: #f1f4fa;
   color: #5269b3;
@@ -561,8 +571,8 @@
 }
 
 .submissions-table-page .sub-acc-chevron svg {
-  width: 17px;
-  height: 17px;
+  width: 19px;
+  height: 19px;
   transform: rotate(-90deg);
   transition: transform .3s ease;
 }
@@ -577,21 +587,35 @@
 }
 
 .submissions-table-page .sub-acc-who {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+}
+
+.submissions-table-page .sub-acc.open .sub-acc-who {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
   gap: 3px;
 }
 
 .submissions-table-page .sub-acc-user {
   color: #6575b1;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.3;
 }
 
 .submissions-table-page .sub-acc-meta {
   color: #7b88b9;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+.submissions-table-page .sub-acc:not(.open) .sub-acc-meta {
+  display: none;
 }
 
 .submissions-table-page .sub-acc-progress {
@@ -601,7 +625,7 @@
 
 .submissions-table-page .sub-acc-current {
   color: #7a86b7;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -621,75 +645,56 @@
 .submissions-table-page .sub-acc-created {
   min-width: 0;
   color: #7a88b9;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .submissions-table-page .sub-actions {
-  position: relative;
   display: flex;
-  justify-content: center;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
-.submissions-table-page .sub-actions-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 31px;
-  height: 31px;
-  padding: 5px;
+.submissions-table-page .sub-actions-btn {
+  padding: 7px 12px;
   border: 1px solid #e5eafa;
   border-radius: 8px;
   background: #f8faff;
   color: #6676bd;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease;
 }
 
-.submissions-table-page .sub-actions-trigger:hover,
-.submissions-table-page .sub-actions-trigger[aria-expanded="true"] {
+.submissions-table-page .sub-actions-btn:hover:not(:disabled) {
   border-color: #cfdaef;
   background: #edf2fc;
 }
 
-.submissions-table-page .sub-actions-menu {
-  position: absolute;
-  top: calc(100% + 5px);
-  right: 0;
-  z-index: 25;
-  min-width: 160px;
-  margin: 0;
-  padding: 5px;
-  border: 1px solid #e1e7f6;
-  border-radius: 9px;
-  background: #fff;
-  box-shadow: 0 8px 22px #2f3d671f;
-  list-style: none;
+.submissions-table-page .sub-actions-btn.primary {
+  border-color: #c9f0e8;
+  background: #e1faf4;
+  color: #00a78e;
 }
 
-.submissions-table-page .sub-actions-menu button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 9px 10px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: #6073ac;
-  font: inherit;
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
+.submissions-table-page .sub-actions-btn.primary:hover:not(:disabled) {
+  border-color: #a8e6da;
+  background: #cff6ed;
 }
 
-.submissions-table-page .sub-actions-menu button:hover:not(:disabled) {
-  background: #f1f5fd;
-}
-
-.submissions-table-page .sub-actions-menu button:disabled {
+.submissions-table-page .sub-actions-btn:disabled {
   opacity: .45;
   cursor: not-allowed;
+}
+
+.submissions-table-page .sub-actions-btn:focus-visible {
+  outline: 2px solid var(--sitegreen, #21cfb2);
+  outline-offset: 2px;
 }
 
 .submissions-table-page .sub-acc-body,
@@ -839,7 +844,7 @@
 @media (max-width: 1350px) {
   .submissions-table-page .sub-list-heading,
   .submissions-table-page .sub-acc-head {
-    grid-template-columns: minmax(180px, 1.1fr) minmax(210px, 1.18fr) minmax(95px, .62fr) 35px;
+    grid-template-columns: minmax(180px, 1.1fr) minmax(150px, .9fr) minmax(95px, .5fr) minmax(95px, .62fr) 240px;
     gap: 15px;
     padding-right: 12px;
     padding-left: 12px;
@@ -857,7 +862,7 @@
   .submissions-table-page .sub-pagination { margin-left: auto; }
   .submissions-table-page .sub-list-heading,
   .submissions-table-page .sub-acc-head {
-    grid-template-columns: minmax(150px, 1fr) minmax(175px, 1.15fr) minmax(85px, .55fr) 31px;
+    grid-template-columns: minmax(140px, 1fr) minmax(120px, .9fr) minmax(85px, .5fr) minmax(80px, .55fr) 232px;
     gap: 12px;
   }
   .submissions-table-page .sub-acc-toggle { gap: 10px; }
@@ -883,14 +888,15 @@
   .submissions-table-page .sub-pagination { width: 100%; justify-content: space-between; margin-left: 0; }
   .submissions-table-page .sub-list-heading { display: none; }
   .submissions-table-page .sub-acc-head {
-    grid-template-columns: minmax(0, 1fr) 31px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 9px 12px;
-    padding: 12px 5px;
+    padding: 13px 5px;
   }
   .submissions-table-page .sub-acc-toggle { grid-column: 1; grid-row: 1; }
-  .submissions-table-page .sub-actions { grid-column: 2; grid-row: 1; }
-  .submissions-table-page .sub-acc-progress { grid-column: 1; grid-row: 2; padding-left: 41px; }
-  .submissions-table-page .sub-acc-created { grid-column: 1; grid-row: 3; padding-left: 41px; }
+  .submissions-table-page .sub-actions { grid-column: 1; grid-row: 5; padding-left: 41px; justify-content: flex-start; }
+  .submissions-table-page .sub-acc-current { grid-column: 1; grid-row: 2; padding-left: 41px; }
+  .submissions-table-page .sub-acc-progress { grid-column: 1; grid-row: 3; padding-left: 41px; }
+  .submissions-table-page .sub-acc-created { grid-column: 1; grid-row: 4; padding-left: 41px; }
   .submissions-table-page .sub-acc-created::before { content: "Date created · "; }
   .submissions-table-page .sub-acc-card { margin: 0 0 14px; padding: 10px 8px 8px; }
   .submissions-table-page .sub-acc-card-header { align-items: flex-start; flex-wrap: wrap; gap: 7px; }

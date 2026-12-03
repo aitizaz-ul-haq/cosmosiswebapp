@@ -272,30 +272,21 @@ html[data-dashboard-theme="dark"] .submissions-table-page .sub-acc.open .sub-acc
   background-color: var(--dm-green-bg);
 }
 
-html[data-dashboard-theme="dark"] .submissions-table-page :is(.sub-actions-trigger, .sub-last-activity) {
+html[data-dashboard-theme="dark"] .submissions-table-page :is(.sub-actions-btn, .sub-last-activity) {
   color: var(--dm-muted);
   background-color: var(--dm-input);
   border-color: var(--dm-border);
 }
 
-html[data-dashboard-theme="dark"] .submissions-table-page :is(.sub-actions-trigger:hover, .sub-actions-trigger[aria-expanded="true"]) {
+html[data-dashboard-theme="dark"] .submissions-table-page .sub-actions-btn:hover:not(:disabled) {
   color: var(--dm-text);
   background-color: var(--dm-raised);
   border-color: #3d5572;
 }
 
-html[data-dashboard-theme="dark"] .submissions-table-page .sub-actions-menu {
-  background-color: var(--dm-raised);
-  border-color: var(--dm-border);
-  box-shadow: 0 8px 22px #00000040;
-}
-
-html[data-dashboard-theme="dark"] .submissions-table-page .sub-actions-menu button {
-  color: var(--dm-text);
-}
-
-html[data-dashboard-theme="dark"] .submissions-table-page .sub-actions-menu button:hover:not(:disabled) {
-  background-color: var(--dm-slate-bg);
+html[data-dashboard-theme="dark"] .submissions-table-page .sub-actions-btn.primary {
+  color: var(--dm-teal);
+  background-color: var(--dm-green-bg);
 }
 
 html[data-dashboard-theme="dark"] .submissions-table-page .sub-phase-status.is-complete {
