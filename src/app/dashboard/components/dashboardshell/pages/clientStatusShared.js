@@ -1,5 +1,7 @@
 "use client";
 
+import { scaledText } from "../fontScale";
+
 export const STATUS_LABELS = {
   approval_pending: "Approval pending",
   under_review: "Under review",
@@ -90,7 +92,7 @@ export const actionBtnStyle = {
 
 export const modalFieldStyle = {
   padding: "0.5rem 0.75rem",
-  fontSize: "1rem",
+  fontSize: scaledText("1rem"),
   width: "100%",
   border: "1px solid #ddd",
   borderRadius: "6px",
@@ -104,7 +106,7 @@ export const modalActionBtnStyle = {
   alignItems: "center",
   justifyContent: "center",
   fontWeight: 600,
-  fontSize: "1rem",
+  fontSize: scaledText("1rem"),
   color: "#fff",
 };
 
@@ -140,7 +142,7 @@ export function ClientStatusBadge({ status }) {
         padding: "0.2rem 0.7rem",
         borderRadius: "999px",
         fontWeight: 600,
-        fontSize: "0.8rem",
+        fontSize: scaledText("0.8rem"),
         lineHeight: 1.3,
         backgroundColor: c.bg,
         color: c.text,

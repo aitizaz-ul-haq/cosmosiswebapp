@@ -7,6 +7,8 @@ const PreferencesContext = createContext({
   ...DEFAULT_PREFERENCES,
   setLanguage: async () => false,
   setTheme: async () => false,
+  setHeadingSize: async () => false,
+  setTextSize: async () => false,
   saving: false,
   error: "",
   clearError: () => {},
@@ -20,7 +22,7 @@ export function PreferencesProvider({ user, onPreferencesSaved, children }) {
   const [pending, setPending] = useState(0);
   const [error, setError] = useState("");
   const confirmed = useRef(preferences);
-  const revisions = useRef({ language: 0, theme: 0 });
+  const revisions = useRef({ language: 0, theme: 0, headingSize: 0, textSize: 0 });
   const queue = useRef(Promise.resolve());
   const mounted = useRef(true);
   const userId = user?._id || user?.id;
@@ -75,10 +77,12 @@ export function PreferencesProvider({ user, onPreferencesSaved, children }) {
 
   const setLanguage = useCallback((value) => savePreference("language", value), [savePreference]);
   const setTheme = useCallback((value) => savePreference("theme", value), [savePreference]);
+  const setHeadingSize = useCallback((value) => savePreference("headingSize", value), [savePreference]);
+  const setTextSize = useCallback((value) => savePreference("textSize", value), [savePreference]);
   const clearError = useCallback(() => setError(""), []);
 
   return (
-    <PreferencesContext.Provider value={{ ...preferences, setLanguage, setTheme, saving: pending > 0, error, clearError }}>
+    <PreferencesContext.Provider value={{ ...preferences, setLanguage, setTheme, setHeadingSize, setTextSize, saving: pending > 0, error, clearError }}>
       {children}
     </PreferencesContext.Provider>
   );

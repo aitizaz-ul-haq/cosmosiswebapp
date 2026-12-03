@@ -263,16 +263,16 @@
     "Ange ditt nuvarande kontolösenord och välj Öppna för att låsa upp Inskickad information. Använd ögat för att visa eller dölja lösenordet. Avbryt, Stäng eller Escape återgår till översikten. Frågan visas varje gång du öppnar avsnittet igen.",
     "Gönderilen bilgiler'in kilidini açmak için kendi hesabınızın mevcut parolasını girip Gir'i seçin. Gösterip gizlemek için göz simgesini kullanın. İptal, Kapat veya Escape kontrol paneline döndürür. Bölümü her yeniden açışınızda parola istenir."
   ],
-  "Expand Personal Information to view your details. Choose the small Edit button beside its heading, update your details and choose Save Changes. Cancel or Close dismisses the window.": [
-    "Klappen Sie „Persönliche Informationen“ auf, um Ihre Daten zu sehen. Wählen Sie die kleine Schaltfläche „Bearbeiten“ neben der Überschrift, aktualisieren Sie Ihre Daten und wählen Sie „Änderungen speichern“. „Abbrechen“ oder „Schließen“ schließt das Fenster.",
-    "Développez Informations personnelles pour voir vos coordonnées. Choisissez le petit bouton Modifier près du titre, mettez vos coordonnées à jour puis Enregistrer les modifications. Annuler ou Fermer ferme la fenêtre.",
-    "Expanda Información personal para ver sus datos. Pulse el pequeño botón Editar junto al título, actualice sus datos y seleccione Guardar cambios. Cancelar o Cerrar cierra la ventana.",
-    "Espandi Informazioni personali per vedere i tuoi dati. Scegli il piccolo pulsante Modifica accanto al titolo, aggiorna i dati e scegli Salva modifiche. Annulla o Chiudi chiude la finestra.",
-    "Rozwiń Dane osobowe, aby zobaczyć swoje dane. Wybierz mały przycisk Edytuj obok nagłówka, zaktualizuj dane i wybierz Zapisz zmiany. Anuluj lub Zamknij zamyka okno.",
-    "Klap Persoonlijke gegevens uit om uw gegevens te zien. Kies de kleine knop Bewerken naast de kop, werk uw gegevens bij en kies Wijzigingen opslaan. Annuleren of Sluiten sluit het venster.",
-    "Expanda Informações pessoais para ver os seus dados. Escolha o pequeno botão Editar junto ao título, atualize os dados e selecione Guardar alterações. Cancelar ou Fechar fecha a janela.",
-    "Expandera Personuppgifter för att se dina uppgifter. Välj den lilla knappen Redigera vid rubriken, uppdatera uppgifterna och välj Spara ändringar. Avbryt eller Stäng stänger fönstret.",
-    "Bilgilerinizi görmek için Kişisel bilgiler'i genişletin. Başlığın yanındaki küçük Düzenle düğmesini seçin, bilgilerinizi güncelleyin ve Değişiklikleri kaydet'e basın. İptal veya Kapat pencereyi kapatır."
+  "Expand Personal Information to view your details. Choose the Edit button in the bottom-right corner of the section, update your details and choose Save Changes. Cancel or Close dismisses the window.": [
+    "Klappen Sie „Persönliche Informationen“ auf, um Ihre Daten zu sehen. Wählen Sie die Schaltfläche „Bearbeiten“ unten rechts im Bereich, aktualisieren Sie Ihre Daten und wählen Sie „Änderungen speichern“. „Abbrechen“ oder „Schließen“ schließt das Fenster.",
+    "Développez Informations personnelles pour voir vos coordonnées. Choisissez le bouton Modifier en bas à droite de la section, mettez vos coordonnées à jour puis Enregistrer les modifications. Annuler ou Fermer ferme la fenêtre.",
+    "Expanda Información personal para ver sus datos. Pulse el botón Editar de la esquina inferior derecha de la sección, actualice sus datos y seleccione Guardar cambios. Cancelar o Cerrar cierra la ventana.",
+    "Espandi Informazioni personali per vedere i tuoi dati. Scegli il pulsante Modifica nell'angolo in basso a destra della sezione, aggiorna i dati e scegli Salva modifiche. Annulla o Chiudi chiude la finestra.",
+    "Rozwiń Dane osobowe, aby zobaczyć swoje dane. Wybierz przycisk Edytuj w prawym dolnym rogu sekcji, zaktualizuj dane i wybierz Zapisz zmiany. Anuluj lub Zamknij zamyka okno.",
+    "Klap Persoonlijke gegevens uit om uw gegevens te zien. Kies de knop Bewerken in de rechteronderhoek van de sectie, werk uw gegevens bij en kies Wijzigingen opslaan. Annuleren of Sluiten sluit het venster.",
+    "Expanda Informações pessoais para ver os seus dados. Escolha o botão Editar no canto inferior direito da secção, atualize os dados e selecione Guardar alterações. Cancelar ou Fechar fecha a janela.",
+    "Expandera Personuppgifter för att se dina uppgifter. Välj knappen Redigera i det nedre högra hörnet av avsnittet, uppdatera uppgifterna och välj Spara ändringar. Avbryt eller Stäng stänger fönstret.",
+    "Bilgilerinizi görmek için Kişisel bilgiler'i genişletin. Bölümün sağ alt köşesindeki Düzenle düğmesini seçin, bilgilerinizi güncelleyin ve Değişiklikleri kaydet'e basın. İptal veya Kapat pencereyi kapatır."
   ],
   "For a Scheduled client, Info opens Client Schedule Details. Read the schedule and choose Close to return.": [
     "Bei einem geplanten Kunden öffnet „Info“ die Kundentermindetails. Lesen Sie den Zeitplan und wählen Sie „Schließen“, um zurückzukehren.",

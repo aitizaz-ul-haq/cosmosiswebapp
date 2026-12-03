@@ -4,14 +4,70 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-04. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-05. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 4 Dec 2026
+## Latest handoff for GitHub Copilot — 5 Dec 2026
+
+- **Settings: Edit buttons moved.** The Personal Information and Company Information Edit buttons
+  no longer sit in the accordion header; `SettingsAccordion` (`SettingsSections.js`) renders
+  `editAction` inside the panel after the children, in `.settings-accordion-actions` (flex-end, i.e.
+  bottom-right; rule in `settings.css`). Button class, aria-label, title and `data-log-title` are
+  unchanged. Help strings (`complianceHelpContent.js`) and their 9 translations
+  (`supplement1.json`/`supplement2.json`) now say "bottom-right corner".
+- **Settings → Appearance → Font size.** Two independent sliders (`pages/FontSizeSettings.js`,
+  rendered inside the Appearance accordion): **Headings** and **Text**, each with four stops
+  Small (−1.5px), **Default** (0), Medium (+1.5px), Big (+3px) — Default sits between Small and
+  Medium, 1.5px per step. Stored per account as `preferences.headingSize` / `preferences.textSize`
+  (`small|default|medium|big`, default `default`; `User.js`, constants `FONT_SIZE_STEPS`,
+  `FONT_SIZE_STEP_PX`, `FONT_SIZE_OFFSETS` in `src/lib/userPreferences.js`, validated by
+  `validatePreferencePatch`, saved through `PATCH /api/me/preferences` via `PreferencesContext`
+  `setHeadingSize`/`setTextSize`, same optimistic save/rollback as language/theme).
+  `useDashboardTheme.js` sets `--fs-heading-offset` / `--fs-text-offset` (px) on `<html>` while the
+  dashboard is mounted and removes them on cleanup.
+- **How sizes scale (build-time):** `postcss-font-scale.cjs` (repo root) rewrites every `font-size`
+  declaration in CSS under `src/app/dashboard/` to `calc(<original> + var(--fs-text-offset, 0px))`
+  (or `--fs-heading-offset` for headings). Source CSS is untouched. Skipped: `em`, `%`, keywords,
+  `inherit`, values already containing `--fs-` (em/% inherit scaling naturally). **Heading
+  heuristic:** a rule is a heading if any selector's last compound is `h1`–`h6` or a class with the
+  word-segment `title`/`titles`/`heading` (`subtitle` is not matched); everything else is text. A
+  new heading class should follow that naming or it will scale as text. `dashboardshell.css` also
+  sets `html[data-dashboard-theme] body { font-size: 16px }` so undeclared text scales.
+  **`postcss.config.js` (new) replaces Next's default PostCSS config**, so it re-declares Next's
+  flexbugs-fixes and preset-env (same options as Next's default) before the font-scale plugin.
+  Plugins must be string/creator form (`plugin.postcss = true`) for Next 14.2.
+- Localization: new `translations/appearance.json` (spread in `catalog.js`); Appearance description
+  is now "Theme and font size". Help: new "Appearance: Font size" entry. `scripts/check-user-
+  preferences.cjs` covers the new keys, steps and invalid values.
+- Verification: `check-localization` passes (1310 phrases × 9), `check-user-preferences` passes,
+  ESLint 0 errors (existing Profile warning), isolated production build passes; built CSS has 212
+  text-offset and 23 heading-offset `calc()` declarations (plus rem/var variants) and only 3 plain
+  px sizes remain (non-dashboard CSS). Browser-verified later (see the follow-up below).
+- Limitations: the font scale only applies inside the dashboard (public pages/login unaffected);
+  heading detection is name-based.
+- **Font size is currently HIDDEN/DISABLED (3 Dec 2026, user request):** sizes will be tuned page by
+  page instead. `FONT_SIZE_SETTINGS_ENABLED = false` in `src/lib/userPreferences.js` hides the
+  Appearance → Font size sliders and its Help entry, and `useDashboardTheme.js` forces both offsets to
+  0px so every size is Default (saved headingSize/textSize values are kept but ignored). All code,
+  preference storage, translations and the PostCSS plugin remain; set the flag to `true` to re-activate.
+- **Follow-up (Compliance Officer "sizes don't work"):** a `next dev` server started before
+  `postcss.config.js` existed does not pick it up — **restart `npm run dev`** after pulling this.
+  Verified in a real browser with a throwaway supervisor: every text element on Dashboard, Clients,
+  Onboarding Status, Teams, Notifications and Help changes between Default and Big (0 unchanged).
+  The remaining gaps were JS inline sizes, now fixed through `dashboardshell/fontScale.js`
+  (`scaledText("0.8rem")` → `calc(0.8rem + var(--fs-text-offset, 0px))`): client status/progress
+  capsules and modal field/button styles (`ClientsPage.js`, `clientStatusShared.js`), the chart SVG
+  text (`DashboardUI.js`, via `style` — `calc()`/`var()` do not work in the `fontSize` attribute) and
+  `Phase4RiskProfile.js`. **Any new inline/JS font size must use `scaledText()`.** Sparkline stat
+  captions (`.dsh-stat--sparkline .dsh-stat-description` at the end of `dashboard-ui.css`) now sit
+  in normal flow at the card bottom so Big sizes grow the card instead of overlapping. Known: the
+  progress-chart x-axis labels already crowd at Default and crowd more at Big.
+
+## Previous handoff — 4 Dec 2026
 
 - Follow-up (500 on Change Pass Key): `PATCH /api/me/passkeys` selected `role +passKey… +passwordHash`;
   `passwordHash` is **not** `select:false`, so the inclusive projection omitted it and
@@ -718,7 +774,7 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
 - **User** — `username` (unique, lowercase), `passwordHash`, `role`, `companyId`/`companyName`
   (required unless superadmin; a `pre("validate")` hook enforces it), `fullName`, `email`, `phone`,
   `isActive` (default true), `createdBy`, `passKeyHashes.{information,documents}` and `passKeyGuard`
-  (4-digit pass key bcrypt hashes + lockout counters, all `select:false`; absent hash = default `0000`), and per-account `preferences.language`/`preferences.theme` (en/light defaults). Timestamps.
+  (4-digit pass key bcrypt hashes + lockout counters, all `select:false`; absent hash = default `0000`), and per-account `preferences.language`/`preferences.theme` (en/light defaults) and `preferences.headingSize`/`preferences.textSize` (`small|default|medium|big`, default `default`). Timestamps.
 - **Company** — `name`, `legalName`, `tenantKey` (unique slug), `status` (active/suspended), contact,
   address, registration/tax/website, branding (`logoUrl`…).
 - **ClientProfile** — one per client user (`userId` unique). Key fields:
@@ -929,6 +985,13 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 5 Dec 2026 — Settings Edit buttons and font size
+
+- Moved the Personal/Company Information Edit buttons into the bottom-right of their accordions.
+- Added Appearance → Font size (Headings and Text sliders: Small / Default / Medium / Big, 1.5px
+  per step, per account) implemented by a build-time PostCSS plugin (`postcss-font-scale.cjs`,
+  `postcss.config.js`) plus `--fs-*-offset` variables. Details and limitations: see the latest handoff.
 
 ### 4 Dec 2026 — Pass keys for Submitted Information and Submitted Documents
 

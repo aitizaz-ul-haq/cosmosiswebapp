@@ -417,16 +417,16 @@
     "Ange ditt nuvarande lösenord och bekräfta för att låsa upp dokument. Ögat visar eller döljer lösenordet. Avbryt, Stäng eller Escape återgår till översikten. Återöppning kräver lösenord igen.",
     "Gönderilen belgelerin kilidini açmak için kendi mevcut parolanızı girip onaylayın. Göz parolayı gösterir/gizler. İptal, Kapat veya Escape panele döner. Yeniden açıldığında parola tekrar sorulur."
   ],
-  "Expand Company Information to view your company. Choose its small Edit button to open Edit Company Information, then Save Changes to save or Cancel to dismiss. If company details are unavailable, the section explains this and editing is disabled.": [
-    "Unternehmensinformationen erweitern. Die kleine Bearbeiten-Schaltfläche öffnet die Bearbeitung; Änderungen speichern speichert, Abbrechen schließt. Sind Daten nicht verfügbar, erklärt dies der Bereich und deaktiviert Bearbeiten.",
-    "Développez Informations sur l'entreprise. Le petit bouton Modifier ouvre l'édition ; enregistrez ou annulez. Si les données manquent, la section l'explique et désactive la modification.",
-    "Expande Información de empresa. Editar abre el formulario; Guarda cambios o Cancela. Si faltan datos, la sección lo explica y desactiva la edición.",
-    "Espandi Informazioni aziendali. Il pulsante Modifica apre il modulo; Salva modifiche salva, Annulla chiude. Dati non disponibili sono segnalati e la modifica disabilitata.",
-    "Rozwiń Dane firmy. Mały przycisk Edytuj otwiera formularz; Zapisz zmiany zapisuje, Anuluj zamyka. Niedostępność danych jest wyjaśniona i edycja wyłączona.",
-    "Vouw Bedrijfsinformatie uit. De kleine knop Bewerken opent het formulier; sla wijzigingen op of annuleer. Bij ontbrekende gegevens staat uitleg en is bewerken uitgeschakeld.",
-    "Expanda Informações da empresa. O pequeno botão Editar abre o formulário; guarde alterações ou cancele. Se os dados faltarem, a secção explica e desativa a edição.",
-    "Expandera Företagsinformation. Den lilla knappen Redigera öppnar formuläret; spara ändringar eller avbryt. Om uppgifter saknas visas förklaring och redigering inaktiveras.",
-    "Şirket bilgilerini genişletin. Küçük Düzenle düğmesi formu açar; Değişiklikleri kaydet kaydeder, İptal kapatır. Bilgiler yoksa açıklama gösterilir ve düzenleme devre dışı kalır."
+  "Expand Company Information to view your company. Choose the Edit button in its bottom-right corner to open Edit Company Information, then Save Changes to save or Cancel to dismiss. If company details are unavailable, the section explains this and editing is disabled.": [
+    "Unternehmensinformationen erweitern. Die Bearbeiten-Schaltfläche unten rechts öffnet die Bearbeitung; Änderungen speichern speichert, Abbrechen schließt. Sind Daten nicht verfügbar, erklärt dies der Bereich und deaktiviert Bearbeiten.",
+    "Développez Informations sur l'entreprise. Le bouton Modifier en bas à droite ouvre l'édition ; enregistrez ou annulez. Si les données manquent, la section l'explique et désactive la modification.",
+    "Expande Información de empresa. Editar, en la esquina inferior derecha, abre el formulario; Guarda cambios o Cancela. Si faltan datos, la sección lo explica y desactiva la edición.",
+    "Espandi Informazioni aziendali. Il pulsante Modifica in basso a destra apre il modulo; Salva modifiche salva, Annulla chiude. Dati non disponibili sono segnalati e la modifica disabilitata.",
+    "Rozwiń Dane firmy. Przycisk Edytuj w prawym dolnym rogu otwiera formularz; Zapisz zmiany zapisuje, Anuluj zamyka. Niedostępność danych jest wyjaśniona i edycja wyłączona.",
+    "Vouw Bedrijfsinformatie uit. De knop Bewerken rechtsonder opent het formulier; sla wijzigingen op of annuleer. Bij ontbrekende gegevens staat uitleg en is bewerken uitgeschakeld.",
+    "Expanda Informações da empresa. O botão Editar no canto inferior direito abre o formulário; guarde alterações ou cancele. Se os dados faltarem, a secção explica e desativa a edição.",
+    "Expandera Företagsinformation. Knappen Redigera nere till höger öppnar formuläret; spara ändringar eller avbryt. Om uppgifter saknas visas förklaring och redigering inaktiveras.",
+    "Şirket bilgilerini genişletin. Sağ alttaki Düzenle düğmesi formu açar; Değişiklikleri kaydet kaydeder, İptal kapatır. Bilgiler yoksa açıklama gösterilir ve düzenleme devre dışı kalır."
   ],
   "Expand a client and choose Client Details. Use the tab buttons or left/right arrow keys to switch tabs.": [
     "Kunden erweitern und Kundendetails wählen. Mit Registerkarten oder Links-/Rechtstasten wechseln.",

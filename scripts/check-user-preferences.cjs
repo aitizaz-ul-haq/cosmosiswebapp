@@ -12,8 +12,12 @@ function load(file, modules = {}, extra = {}) {
 }
 const prefs = load('src/lib/userPreferences.js');
 const plain = (x) => JSON.parse(JSON.stringify(x));
-assert.deepEqual(plain(prefs.normalizePreferences()), {language:'en',theme:'light'});
-assert.deepEqual(plain(prefs.normalizePreferences({language:'invalid', theme:'invalid'})), {language:'en',theme:'light'});
+assert.deepEqual(plain(prefs.normalizePreferences()), {language:'en',theme:'light',headingSize:'default',textSize:'default'});
+assert.deepEqual(plain(prefs.normalizePreferences({language:'invalid', theme:'invalid', headingSize:'huge', textSize:1})), {language:'en',theme:'light',headingSize:'default',textSize:'default'});
+for(const headingSize of prefs.FONT_SIZE_STEPS) assert.deepEqual(plain(prefs.validatePreferencePatch({headingSize})),{headingSize});
+for(const textSize of prefs.FONT_SIZE_STEPS) assert.deepEqual(plain(prefs.validatePreferencePatch({textSize})),{textSize});
+assert.deepEqual(plain(prefs.FONT_SIZE_STEPS.map(s=>prefs.FONT_SIZE_OFFSETS[s])),[-1.5,0,1.5,3]);
+for(const invalid of [{headingSize:'huge'},{textSize:'Small'},{textSize:2}]) assert.equal(prefs.validatePreferencePatch(invalid),null);
 for(const language of prefs.LANGUAGE_CODES) assert.deepEqual(plain(prefs.validatePreferencePatch({language})),{language});
 for(const theme of prefs.THEME_MODES) assert.deepEqual(plain(prefs.validatePreferencePatch({theme})),{theme});
 for(const invalid of [null,[],{},'en',{language:'EN'},{language:1},{language:'ar'},{theme:'auto'},{userId:'other',language:'de'},{preferences:{language:'de'}}]) assert.equal(prefs.validatePreferencePatch(invalid),null);

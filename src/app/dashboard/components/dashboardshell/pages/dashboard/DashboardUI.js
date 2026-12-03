@@ -6,6 +6,7 @@ import { useId } from "react";
 import ModalIcon from "../modalkit/Icon";
 import { StatusPill } from "../modalkit/ModalKit";
 import "./dashboard-ui.css";
+import { scaledText } from "../../fontScale";
 
 const extraIcons = {
   bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>,
@@ -71,10 +72,10 @@ export function StackedBarChart({ bars = [], max, filter }) {
   const barWidth = Math.min(58,column * .52);
   return <div className="dsh-chart">{filter && <div className="dsh-chart-filter">{filter}</div>}<svg className="dsh-chart-svg" viewBox="0 0 510 250" role="img" aria-label={normalized.length ? tUi("Onboarding progress. {value0}", { value0: normalized.map(bar => `${bar.label}: ${bar.values.map((v,i)=>`${v} ${SERIES[i].label}`).join(", ")}`).join(". ") }) : tUi("No onboarding progress to display")}>
     <defs>{SERIES.map((series,i)=><linearGradient key={series.label} id={`bar-${id}-${i}`} x1="0" y1="0" x2="0" y2="1"><stop stopColor={series.color}/><stop offset="1" stopColor={series.color} stopOpacity=".88"/></linearGradient>)}</defs>
-    {ticks.map(tick => {const y=plot.top+plot.height-(tick/ceiling)*plot.height;return <g key={tick}><line x1={plot.left} y1={y} x2={plot.left+plot.width} y2={y} stroke="#E9EDF7"/><text x={plot.left-10} y={y+4} textAnchor="end" fill="#7985B2" fontSize="12">{Number.isInteger(tick)?tick:tick.toFixed(1)}</text></g>;})}
+    {ticks.map(tick => {const y=plot.top+plot.height-(tick/ceiling)*plot.height;return <g key={tick}><line x1={plot.left} y1={y} x2={plot.left+plot.width} y2={y} stroke="#E9EDF7"/><text x={plot.left-10} y={y+4} textAnchor="end" fill="#7985B2" style={{fontSize:scaledText("12px")}}>{Number.isInteger(tick)?tick:tick.toFixed(1)}</text></g>;})}
     <line x1={plot.left} y1={plot.top} x2={plot.left} y2={plot.top+plot.height} stroke="#DFE5F2"/>
-    {normalized.map((bar,index)=>{let used=0;const x=plot.left+column*index+(column-barWidth)/2;const labelLines=bar.uiLabel?tUi(bar.uiLabel).split(/\s+/):Array.isArray(bar.label)?bar.label:String(bar.label).split(/\n/);return <g key={`${bar.label}-${index}`}>{bar.values.map((v,i)=>{const height=v/ceiling*plot.height;used+=height;return <rect key={i} x={x} y={plot.top+plot.height-used} width={barWidth} height={height} fill={`url(#bar-${id}-${i})`} rx={i===3?2:0}><title>{`${SERIES[i].label}: ${v}`}</title></rect>;})}{labelLines.map((line,lineIndex)=><text key={lineIndex} x={x+barWidth/2} y={plot.top+plot.height+22+lineIndex*16} textAnchor="middle" fill="#23346A" fontSize={normalized.length>4?11:12}>{line}</text>)}{bar.sublabel && <text x={x+barWidth/2} y={plot.top+plot.height+40} textAnchor="middle" fill="#23346A" fontSize="12">{bar.sublabel}</text>}</g>;})}
-    {!normalized.length && <text x="263" y="110" textAnchor="middle" fill="#7985B2" fontSize="13"><UiText text={"No onboarding data yet"} /></text>}
+    {normalized.map((bar,index)=>{let used=0;const x=plot.left+column*index+(column-barWidth)/2;const labelLines=bar.uiLabel?tUi(bar.uiLabel).split(/\s+/):Array.isArray(bar.label)?bar.label:String(bar.label).split(/\n/);return <g key={`${bar.label}-${index}`}>{bar.values.map((v,i)=>{const height=v/ceiling*plot.height;used+=height;return <rect key={i} x={x} y={plot.top+plot.height-used} width={barWidth} height={height} fill={`url(#bar-${id}-${i})`} rx={i===3?2:0}><title>{`${SERIES[i].label}: ${v}`}</title></rect>;})}{labelLines.map((line,lineIndex)=><text key={lineIndex} x={x+barWidth/2} y={plot.top+plot.height+22+lineIndex*16} textAnchor="middle" fill="#23346A" style={{fontSize:scaledText(normalized.length>4?"11px":"12px")}}>{line}</text>)}{bar.sublabel && <text x={x+barWidth/2} y={plot.top+plot.height+40} textAnchor="middle" fill="#23346A" style={{fontSize:scaledText("12px")}}>{bar.sublabel}</text>}</g>;})}
+    {!normalized.length && <text x="263" y="110" textAnchor="middle" fill="#7985B2" style={{fontSize:scaledText("13px")}}><UiText text={"No onboarding data yet"} /></text>}
   </svg><div className="dsh-chart-legend">{SERIES.map(series=><span key={series.label}><i style={{backgroundColor:series.color}}/><UiText text={series.label} /></span>)}</div></div>;
 }
 

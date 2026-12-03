@@ -1,3 +1,6 @@
+/* Base size for text without its own font-size; scaled by Settings → Appearance → Font size. */
+html[data-dashboard-theme] body { font-size: 16px; }
+
 .dashboard-container {
   --dashboard-header-height: 60px;
   --dashboard-heading-color: #59638f;

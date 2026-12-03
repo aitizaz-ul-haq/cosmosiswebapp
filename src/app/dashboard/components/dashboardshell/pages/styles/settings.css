@@ -23,6 +23,7 @@
 .settings-accordion-chevron { flex-shrink: 0; margin-left: 5px; color: var(--settings-muted); transition: transform .15s ease; }
 .settings-accordion-toggle[aria-expanded="true"] .settings-accordion-chevron { transform: rotate(180deg); }
 .settings-accordion-toggle[aria-expanded="true"] .settings-accordion-icon { background: var(--settings-green-bg); color: var(--settings-green); }
+.settings-accordion-actions { display: flex; justify-content: flex-end; margin-top: 18px; }
 .settings-inline-edit { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; min-height: 32px; padding: 7px 10px; border: 0; border-radius: 8px; background: var(--settings-green-bg); color: var(--settings-green); font: inherit; font-size: 11px; font-weight: 600; line-height: 1.5; cursor: pointer; }
 .settings-inline-edit:hover:not(:disabled) { filter: brightness(.97); }
 .settings-inline-edit:disabled { opacity: .5; cursor: default; }
@@ -44,6 +45,15 @@
 .settings-appearance-switch[aria-checked="true"] .settings-appearance-thumb { transform: translateX(20px); }
 .settings-appearance-switch:disabled { opacity: .5; cursor: default; }
 .settings-appearance-hint { margin: 13px 0 0; color: var(--settings-muted); font-size: 11px; line-height: 1.7; }
+.settings-fontsize { display: grid; gap: 20px; max-width: 460px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--settings-border); }
+.settings-fontsize-title { margin: 0; color: var(--settings-text); font-size: 14px; font-weight: 600; line-height: 1.5; }
+.settings-fontsize-group { display: grid; gap: 2px; }
+.settings-fontsize-label { color: var(--settings-text); font-size: 13px; font-weight: 600; line-height: 1.5; }
+.settings-fontsize-description { margin: 0 0 8px; color: var(--settings-muted); font-size: 11px; line-height: 1.6; }
+.settings-fontsize-slider { width: 100%; margin: 0; accent-color: var(--settings-green); cursor: pointer; }
+.settings-fontsize-slider:disabled { opacity: .5; cursor: default; }
+.settings-fontsize-ticks { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--settings-muted); font-size: 11px; line-height: 1.5; }
+.settings-fontsize-ticks .is-selected { color: var(--settings-green); font-weight: 600; }
 .settings-language { max-width: 520px; padding-top: 9px; }
 .settings-language-label { display: block; margin-bottom: 8px; color: var(--settings-text); font-size: 14px; font-weight: 500; }
 .settings-language-select { position: relative; }

@@ -22,6 +22,7 @@ import {
   initialsOf,
 } from "./modalkit/ModalKit";
 import { STATUS_COLORS } from "./clientStatusShared";
+import { scaledText } from "../fontScale";
 import { logUIAction } from "@/lib/logUIAction";
 
 // Form controls that keep the native `required` attribute on the input itself.
@@ -292,7 +293,7 @@ export default function ClientsPage() {
           padding: "0.2rem 0.7rem",
           borderRadius: "999px",
           fontWeight: 600,
-          fontSize: "0.8rem",
+          fontSize: scaledText("0.8rem"),
           lineHeight: 1.3,
           backgroundColor: c.bg,
           color: c.text,
@@ -322,7 +323,7 @@ export default function ClientsPage() {
           padding: "0.25rem 0.75rem",
           borderRadius: "999px",
           fontWeight: 600,
-          fontSize: "0.82rem",
+          fontSize: scaledText("0.82rem"),
           lineHeight: 1.3,
           backgroundColor: "#ECEFF7",
           color: "#6D7692",
@@ -1116,7 +1117,7 @@ export default function ClientsPage() {
                   >
                     <div className="mk-progress-row">
                       <Icon name="chart" size={17} className="mk-detail-icon" />
-                      <span style={{ fontSize: "0.85rem", color: "#6d7692" }}><UiText text={"Progress"} /></span>
+                      <span style={{ fontSize: scaledText("0.85rem"), color: "#6d7692" }}><UiText text={"Progress"} /></span>
                       <StatusPill tone="slate">{infoPhase.pct}%</StatusPill>
                       <div
                         className="mk-progress"

@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { LANGUAGE_CODES, THEME_MODES } from "@/lib/userPreferences";
+import { FONT_SIZE_STEPS, LANGUAGE_CODES, THEME_MODES } from "@/lib/userPreferences";
 
 const UserSchema = new mongoose.Schema(
   {
@@ -30,6 +30,8 @@ const UserSchema = new mongoose.Schema(
     preferences: {
       language: { type: String, enum: LANGUAGE_CODES, default: "en" },
       theme: { type: String, enum: THEME_MODES, default: "light" },
+      headingSize: { type: String, enum: FONT_SIZE_STEPS, default: "default" },
+      textSize: { type: String, enum: FONT_SIZE_STEPS, default: "default" },
     },
     // Hashed 4-digit section pass keys; absent = default "0000". Never returned by default.
     passKeyHashes: {

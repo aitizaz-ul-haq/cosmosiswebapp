@@ -11,6 +11,8 @@ import { useSettingsNavigation } from "@/app/context/SettingsNavigationContext";
 import { LANGUAGES, getLanguage } from "@/lib/i18n/languages";
 import LanguageFlag from "../subcomps/microcomps/languageflag";
 import PassKeySettings from "./PassKeySettings";
+import FontSizeSettings from "./FontSizeSettings";
+import { FONT_SIZE_SETTINGS_ENABLED } from "@/lib/userPreferences";
 import "./styles/settings.css";
 
 const displayValue = (value) => value === null || value === undefined || value === "" ? "—" : value;
@@ -38,7 +40,6 @@ function SettingsAccordion({ sectionKey, title, description, icon, expanded, onT
             <Icon name="chevronDown" size={18} className="settings-accordion-chevron" />
           </button>
         </h3>
-        {editAction && <button type="button" className="settings-inline-edit" onClick={editAction.onClick} disabled={editAction.disabled} aria-label={t("Edit {section}", { section: t(title) })} title={editAction.disabled ? t("{section} is unavailable", { section: t(title) }) : t("Edit {section}", { section: t(title) })} data-log-title={`Settings: Edit ${title}`}><Icon name="pencil" size={14} /><span>{t("Edit")}</span></button>}
       </div>
       <div
         id={panelId}
@@ -49,7 +50,14 @@ function SettingsAccordion({ sectionKey, title, description, icon, expanded, onT
         className={`settings-accordion-panel${expanded ? " is-expanded" : ""}`}
       >
         <div className="settings-accordion-panel-inner">
-          <div className="settings-accordion-panel-content">{children}</div>
+          <div className="settings-accordion-panel-content">
+            {children}
+            {editAction && (
+              <div className="settings-accordion-actions">
+                <button type="button" className="settings-inline-edit" onClick={editAction.onClick} disabled={editAction.disabled} aria-label={t("Edit {section}", { section: t(title) })} title={editAction.disabled ? t("{section} is unavailable", { section: t(title) }) : t("Edit {section}", { section: t(title) })} data-log-title={`Settings: Edit ${title}`}><Icon name="pencil" size={14} /><span>{t("Edit")}</span></button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>
@@ -168,13 +176,14 @@ export default function SettingsSections({ userDetails, companyDetails, formatDa
             <PassKeySettings role={user.role} />
           </SettingsAccordion>
 
-          <SettingsAccordion {...accordionProps("appearance")} title="Appearance" description="Light and dark mode" icon="eye">
+          <SettingsAccordion {...accordionProps("appearance")} title="Appearance" description={FONT_SIZE_SETTINGS_ENABLED ? "Theme and font size" : "Light and dark mode"} icon="eye">
             <div className="settings-appearance-row">
               <span className={`settings-appearance-label${!darkMode ? " is-selected" : ""}`}><DashboardShellIcon name="sun" size={21} /><span>{t("Light mode")}</span></span>
               <button type="button" className="settings-appearance-switch" role="switch" aria-label={t("Dark mode")} aria-checked={darkMode} disabled={!themeControls} onClick={() => themeControls?.setTheme(darkMode ? "light" : "dark")} data-log-title={`Settings: Switch to ${darkMode ? "light" : "dark"} mode`}><span className="settings-appearance-thumb" /></button>
               <span className={`settings-appearance-label${darkMode ? " is-selected" : ""}`}><DashboardShellIcon name="moon" size={21} /><span>{t("Dark mode")}</span></span>
             </div>
             <p className="settings-appearance-hint">{t("Your preferences are saved to your account across devices.")}</p>
+            {FONT_SIZE_SETTINGS_ENABLED && <FontSizeSettings />}
           </SettingsAccordion>
 
           <SettingsAccordion {...accordionProps("language")} title="Language" description="Choose your preferred interface language" icon="globe">

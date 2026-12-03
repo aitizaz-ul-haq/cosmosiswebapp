@@ -3,6 +3,7 @@ import { UiText, useTranslation } from "@/app/context/LanguageContext";
 
 
 import { SectionTitle, Note, ChoiceGroup, YesNo } from "../fields";
+import { scaledText } from "../../../fontScale";
 
 const NON_STANDARD_PRODUCTS = [
   {
@@ -150,7 +151,7 @@ export default function Phase4RiskProfile({ companyName }) {
               <tr key={p.key}>
                 <td className="onb-row-label" style={{ whiteSpace: "normal" }}>
                   <span style={{ fontWeight: 600 }}>{p.name}</span>
-                  <div style={{ fontWeight: 400, fontSize: "1.1rem", color: "#7a8090", marginTop: "0.25rem" }}>
+                  <div style={{ fontWeight: 400, fontSize: scaledText("1.1rem"), color: "#7a8090", marginTop: "0.25rem" }}>
                     {p.desc}
                   </div>
                 </td>
