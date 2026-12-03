@@ -124,7 +124,6 @@ html[data-dashboard-theme="dark"] .dashboard-header-search-input:focus { border-
 html[data-dashboard-theme="dark"] .dashboard-notification-dot { border-color: var(--dm-surface); }
 html[data-dashboard-theme="dark"] .dashboard-header-divider { background: var(--dm-border); }
 html[data-dashboard-theme="dark"] .dashboard-notifications-link { color: var(--dm-purple); }
-html[data-dashboard-theme="dark"] .dashboard-header-theme [aria-pressed="true"] { background: var(--dm-green-bg); color: var(--dm-teal); }
 html[data-dashboard-theme="dark"] .dashboard-avatar { background: var(--dm-green-bg); color: #e4fff9; }
 html[data-dashboard-theme="dark"] .dashboard-sidebar-backdrop { background: #020811aa; }
 

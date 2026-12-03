@@ -9,7 +9,7 @@ import { useUser } from "@/app/context/UserContext";
 import { logUIAction } from "@/lib/logUIAction";
 import { formatBytes, safeDocumentUrl } from "@/lib/clientDocuments";
 import GenericTable from "./GenericTable";
-import PasswordGate from "./submissions/PasswordGate";
+import PassKeyGate from "./submissions/PassKeyGate";
 import { Icon, ModalButton, ModalShell } from "./modalkit/ModalKit";
 import "./styles/submitted-documents.css";
 
@@ -317,7 +317,7 @@ export default function SubmittedDocumentsPage({ onCancel }) {
       {unlocked && error && <div className="submitted-documents-load-error"><p role="alert"><UiText text={error} /></p><ModalButton icon="clock" onClick={() => setLoadVersion((value) => value + 1)} data-log-title="Retry submitted documents"><UiText text={"Retry"} /></ModalButton></div>}
       <GenericTable title="Submitted Documents" description="Review your clients’ uploaded documents and the storage they use." className="submitted-documents-page" data={unlocked ? clients : []} columns={columns} filterableFields={["clientName", "documentCount", "storage"]} loading={unlocked && loading} disableRowModal />
     </div>
-    {!unlocked && <PasswordGate onVerified={() => setVerifiedFor(identity)} onCancel={onCancel} sectionLabel="Submitted Documents" />}
+    {!unlocked && <PassKeyGate section="documents" onVerified={() => setVerifiedFor(identity)} onCancel={onCancel} sectionLabel="Submitted Documents" />}
     {reviewClient && !viewedDocument && <DocumentReviewModal client={reviewClient} selectedId={selectedId} onSelect={setSelectedId} onView={openDocument} onClose={closeReview} />}
     {reviewClient && viewedDocument && <DocumentViewerModal key={viewedDocument.id} client={reviewClient} document={viewedDocument} onClose={() => setViewingId(null)} />}
   </>;

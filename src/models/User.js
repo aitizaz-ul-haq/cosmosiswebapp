@@ -31,6 +31,15 @@ const UserSchema = new mongoose.Schema(
       language: { type: String, enum: LANGUAGE_CODES, default: "en" },
       theme: { type: String, enum: THEME_MODES, default: "light" },
     },
+    // Hashed 4-digit section pass keys; absent = default "0000". Never returned by default.
+    passKeyHashes: {
+      information: { type: String, select: false, default: null },
+      documents: { type: String, select: false, default: null },
+    },
+    passKeyGuard: {
+      failures: { type: Number, select: false, default: 0 },
+      lockedUntil: { type: Date, select: false, default: null },
+    },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true }

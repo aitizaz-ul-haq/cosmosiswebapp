@@ -1,0 +1,163 @@
+"use client";
+import { UiText, useTranslation } from "@/app/context/LanguageContext";
+import { useSettingsNavigation } from "@/app/context/SettingsNavigationContext";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ModalButton, ModalShell } from "../modalkit/ModalKit";
+import PassKeyPad, { PASS_KEY_LENGTH } from "./PassKeyPad";
+import "../styles/submissions.css";
+
+const PASS_KEY_NAMES = { information: "Pass Key 1", documents: "Pass Key 2" };
+
+// Each protected section mounts a fresh gate; verification is never cached.
+// Sections whose pass key is still the default "0000" ask the user to change it first.
+export default function PassKeyGate({ section = "information", onVerified, onCancel, sectionLabel = "this section" }) {
+  const { t } = useTranslation();
+  const settings = useSettingsNavigation();
+  const descriptionId = useId();
+  const [passKey, setPassKey] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [status, setStatus] = useState("loading");
+  const pending = useRef(false);
+  const mounted = useRef(false);
+  const dialogRef = useRef(null);
+  const anchorRef = useRef(null);
+  const [portalTarget, setPortalTarget] = useState(null);
+  const returnFocus = useRef(typeof document !== "undefined" ? document.activeElement : null);
+
+  useEffect(() => {
+    setPortalTarget(anchorRef.current?.closest(".dashboard-page-view") || anchorRef.current?.parentElement);
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    // Requests are not aborted on cleanup (avoids dev-overlay AbortError); the mounted guard ignores late results.
+    fetch("/api/me/passkeys", { credentials: "include", cache: "no-store" })
+      .then((res) => res.json().catch(() => ({})))
+      .then((data) => { if (mounted.current) setStatus(data?.sections?.[section]?.isDefault ? "default" : "ready"); })
+      // The verification endpoint enforces the default-key rule if this lookup fails.
+      .catch(() => { if (mounted.current) setStatus("ready"); });
+    return () => {
+      mounted.current = false;
+    };
+  }, [section]);
+
+  useEffect(() => {
+    if (!portalTarget || status === "loading") return undefined;
+    const dialog = dialogRef.current;
+    const previousFocus = returnFocus.current;
+    // This dialog belongs to the content page; sidebar/header navigation stays available.
+    if (dialog && !dialog.closest("[inert]")) dialog.querySelector("[data-passkey-pad]")?.focus({ preventScroll: true });
+    return () => {
+      if (previousFocus?.isConnected && !previousFocus.closest("[inert]")) previousFocus.focus({ preventScroll: true });
+    };
+  }, [portalTarget, status]);
+
+  const handleCancel = () => {
+    setPassKey("");
+    onCancel?.();
+  };
+
+  const goToSettings = () => settings?.openSection?.("security");
+
+  const handleSubmit = async (e) => {
+    e?.preventDefault();
+    if (pending.current) return;
+    if (passKey.length !== PASS_KEY_LENGTH) {
+      setError("Enter your 4-digit pass key");
+      return;
+    }
+    pending.current = true;
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/me/passkeys/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        cache: "no-store",
+        body: JSON.stringify({ section, passKey }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!mounted.current) return;
+      if (data?.code === "PASS_KEY_DEFAULT") {
+        setPassKey("");
+        setStatus("default");
+        return;
+      }
+      if (!res.ok || !data?.success) {
+        setPassKey("");
+        setError(data?.error || "Incorrect pass key");
+        return;
+      }
+      setPassKey("");
+      onVerified?.();
+    } catch {
+      if (mounted.current) setError("Something went wrong. Please try again.");
+    } finally {
+      pending.current = false;
+      if (mounted.current) {
+        setSubmitting(false);
+        requestAnimationFrame(() => dialogRef.current?.querySelector("[data-passkey-pad]")?.focus({ preventScroll: true }));
+      }
+    }
+  };
+
+  const passKeyName = PASS_KEY_NAMES[section] || PASS_KEY_NAMES.information;
+
+  return <>
+    <span ref={anchorRef} hidden />
+    {portalTarget && status === "default" && createPortal(
+      <ModalShell
+        size="sm"
+        icon="alertTriangle"
+        iconTone="amber"
+        title="Change your pass key"
+        subtitle={t("{passKey} protects {section}.", { passKey: t(passKeyName), section: t(sectionLabel) })}
+        onClose={handleCancel}
+        closeLogTitle="Cancel default pass key warning and return to Dashboard"
+        dismissOnOverlay={false}
+        overlayClassName="sub-gate-overlay"
+        wrapperProps={{ ref: dialogRef, tabIndex: -1, "aria-describedby": descriptionId, "aria-modal": false }}
+        footer={
+          <>
+            <ModalButton type="button" variant="neutral" onClick={handleCancel} data-log-title="Cancel default pass key warning and return to Dashboard"><UiText text={"Cancel"} /></ModalButton>
+            <ModalButton type="button" variant="primary" icon="key" onClick={goToSettings} data-log-title="Go to Settings to change default pass key"><UiText text={"Go to Settings"} /></ModalButton>
+          </>
+        }
+      >
+        <p id={descriptionId} className="pk-default-message">
+          {t("Your {passKey} is still the default (0000). Change it in Settings before you can open this section.", { passKey: t(passKeyName) })}
+        </p>
+      </ModalShell>,
+      portalTarget
+    )}
+    {portalTarget && status === "ready" && createPortal(
+      <ModalShell
+        size="sm"
+        icon="lock"
+        title="Pass key required"
+        subtitle={<span id={descriptionId}><UiText text={"To access "} />{sectionLabel}<UiText text={", please enter your pass key."} /></span>}
+        onClose={onCancel ? handleCancel : undefined}
+        closeLogTitle="Cancel section pass key and return to Dashboard"
+        dismissOnOverlay={false}
+        overlayClassName="sub-gate-overlay"
+        as="form"
+        wrapperProps={{ onSubmit: handleSubmit, ref: dialogRef, tabIndex: -1, "aria-busy": submitting, "aria-describedby": descriptionId, "aria-modal": false }}
+        footer={
+          <>
+            <ModalButton type="button" variant="neutral" onClick={handleCancel} data-log-title="Cancel section pass key and return to Dashboard"><UiText text={"Cancel"} /></ModalButton>
+            <ModalButton type="submit" variant="primary" disabled={submitting} data-log-title="Section pass key Enter button clicked">
+              {submitting ? <UiText text={"Verifying…"} /> : <UiText text={"Enter"} />}
+            </ModalButton>
+          </>
+        }
+      >
+        <PassKeyPad value={passKey} onChange={(next) => { setPassKey(next); if (error) setError(""); }} onSubmit={handleSubmit} disabled={submitting} error={error} label={t(passKeyName)} />
+      </ModalShell>,
+      portalTarget
+    )}
+  </>;
+}

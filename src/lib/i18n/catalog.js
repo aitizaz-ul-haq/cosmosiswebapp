@@ -7,9 +7,10 @@ import supplement1 from "./translations/supplement1.json";
 import supplement2 from "./translations/supplement2.json";
 import supplement3 from "./translations/supplement3.json";
 import rootextras from "./translations/rootextras.json";
+import passkeys from "./translations/passkeys.json";
 
 export const TRANSLATION_LANGUAGES = ["de", "fr", "es", "it", "pl", "nl", "pt", "sv", "tr"];
-export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras };
+export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras, ...passkeys };
 
 const normalize = (text) => text.replace(/\s+/g, " ").trim();
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);

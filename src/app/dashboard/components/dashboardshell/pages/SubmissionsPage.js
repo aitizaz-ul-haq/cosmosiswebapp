@@ -13,7 +13,7 @@ import Icon from "./modalkit/Icon";
 import { STATUS_COLORS, STATUS_LABELS, getPhaseConfig } from "./clientStatusShared";
 import { buildDummySubmissions } from "./submissions/dummySubmissions";
 import SubmissionViewModal from "./submissions/SubmissionViewModal";
-import PasswordGate from "./submissions/PasswordGate";
+import PassKeyGate from "./submissions/PassKeyGate";
 import PhaseRow, { formatCompletedAt } from "./submissions/PhaseRow";
 import "./styles/generictable.css";
 import "./styles/submissions.css";
@@ -449,7 +449,7 @@ export default function SubmissionsPage({ onCancel }) {
         />
       ) : null}
 
-      {!unlocked ? <PasswordGate onVerified={() => setUnlocked(true)} onCancel={onCancel} sectionLabel={sectionTitle} /> : null}
+      {!unlocked ? <PassKeyGate section="information" onVerified={() => setUnlocked(true)} onCancel={onCancel} sectionLabel={sectionTitle} /> : null}
     </TablePageLayout>
   );
 }

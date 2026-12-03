@@ -4,14 +4,74 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-03. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-04. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 3 Dec 2026
+## Latest handoff for GitHub Copilot — 4 Dec 2026
+
+- Follow-up (500 on Change Pass Key): `PATCH /api/me/passkeys` selected `role +passKey… +passwordHash`;
+  `passwordHash` is **not** `select:false`, so the inclusive projection omitted it and
+  `bcrypt.compare` threw "data and hash arguments required". It now lists `passwordHash`
+  explicitly. Verified against the real DB through a temp dev copy with a throwaway user (deleted
+  afterwards): GET status, default-key 409, `0000` rejected, change 200, same-key rejected, verify
+  200/401, other section still default, lockout 429 after 5 failures. Lesson: `+field` only
+  re-adds `select:false` fields; non-hidden fields must be named in an inclusive select.
+- Follow-up (AbortError): `PassKeyGate.js` no longer calls `abort()` on unmount/cancel (it triggered
+  the dev-overlay "signal is aborted without reason"); it uses the `mounted` guard to ignore late
+  responses, matching the repo convention. Targeted ESLint passes.
+- **Pass keys replace the account-password gate** on Submitted Information (Pass Key 1; Investment
+  Manager + Compliance Officer) and Submitted Documents (Pass Key 2; Compliance Officer). New
+  accounts, and every existing account with no stored hash, are on the default `0000`
+  ("default by absence" — no migration needed). Backend: `src/lib/passKeys.js` (constants, format,
+  bcrypt hash/compare, default detection, lockout constants), `api/me/passkeys` (GET status
+  `{sections:{information|documents:{isDefault}}}` for the user's role; PATCH `{section,
+  currentPassword,newPassKey}` — requires the **account password**, a 4-digit key, not `0000`, and
+  different from the current key; stores a bcrypt hash and resets the guard) and
+  `api/me/passkeys/verify` (POST `{section,passKey}`: default key → 409 `PASS_KEY_DEFAULT`,
+  locked → 429, wrong → 401, success → `{success:true}`; 5 failures lock for 5 minutes). `User`
+  gained `passKeyHashes.{information,documents}` and `passKeyGuard.{failures,lockedUntil}`, all
+  `select:false`. Routes sit under `/api/me`, so middleware needed no change.
+- UI: `submissions/PassKeyGate.js` (replaces deleted `PasswordGate.js`; props `section`,
+  `onVerified`, `onCancel`, `sectionLabel`) loads status on mount. Default key → amber warning
+  modal with **Cancel** (to Dashboard) and **Go to Settings** (`openSection("security")` via
+  `useSettingsNavigation`, which opens the Security accordion). Otherwise a keypad modal
+  (`submissions/PassKeyPad.js`: masked 4-slot display, 3×4 keypad with Clear/Backspace, physical
+  keyboard + numpad digits, Backspace, Delete clears, Enter submits; `data-log-ignore` keeps key
+  presses out of ActionLogger; Escape still closes via `ModalShell`). `pages/PassKeySettings.js`
+  renders the "Change Pass Key" block under Change Password in the Security accordion (rendered
+  from `SettingsSections.js`): Compliance Officer sees Pass Key 1 and Pass Key 2, Investment
+  Manager sees Pass Key 1. Styles: `pages/styles/passkey.css` (uses `--mk-*` tokens, dark mode
+  automatic) and `.settings-passkey*` rules in `settings.css`. New `backspace` and `alertTriangle`
+  icons in `modalkit/Icon.js`.
+- Localization: new `src/lib/i18n/translations/passkeys.json` (imported/spread in `catalog.js`),
+  terms de Zugangscode / fr code d'accès / es clave de acceso / it codice di accesso / pl kod dostępu /
+  nl toegangscode / pt código de acesso / sv åtkomstkod / tr erişim kodu. Help
+  (`complianceHelpContent.js`) updated: gate entries reworded, new "Security: Change Pass Key".
+  Older password-gate help phrases remain in the catalog as harmless orphans.
+- Verification: `node scripts/check-localization.cjs` passes (1297 phrases × 9), `npx eslint src`
+  0 errors (only the existing Profile `fetchUserDetails` warning), isolated production build
+  passes with both new routes listed, and a Node check of the helpers (default detection, hash,
+  format). **Not browser-tested** and the API routes were not exercised against a live database.
+- Limitations: the pass key is still a **UI gate** — `/api/clients` and `/api/client-documents`
+  return data regardless; only verification/changing is server-checked and rate-limited. The key is
+  required on every open of the section (no remembered unlock). Superadmin has neither section.
+  No admin reset of a forgotten pass key exists yet (a user can only change it with their account
+  password, so a forgotten non-default key needs a password-confirmed change or DB reset).
+
+## Previous handoff — 3 Dec 2026
+
+- Settings navigation follow-up: ordinary Settings entry through the sidebar, gear, account
+  menu or search now starts with every accordion closed, including after using the language
+  flag. `dashboardshell.js` issues a fresh navigation request with no section for ordinary
+  navigation; only the flag explicitly requests Language. `SettingsSections.js` clears the
+  open section for those ordinary requests, so a previous flag request cannot replay later.
+  Repeated flag clicks still open Language; unrelated theme/user rerenders preserve manual
+  accordion choices. Targeted ESLint and fixture-based Chrome navigation checks pass; report:
+  `/tmp/cosmosis-settings-navigation-results.json`. No live database changes or deployment.
 
 - Settings is available to **all four roles** through the existing `profile` menu key.
   Sidebar/account menu labels now say Settings. `SettingsPage` still reuses `ProfilePage settings`;
@@ -657,7 +717,8 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
 
 - **User** — `username` (unique, lowercase), `passwordHash`, `role`, `companyId`/`companyName`
   (required unless superadmin; a `pre("validate")` hook enforces it), `fullName`, `email`, `phone`,
-  `isActive` (default true), `createdBy`, and per-account `preferences.language`/`preferences.theme` (en/light defaults). Timestamps.
+  `isActive` (default true), `createdBy`, `passKeyHashes.{information,documents}` and `passKeyGuard`
+  (4-digit pass key bcrypt hashes + lockout counters, all `select:false`; absent hash = default `0000`), and per-account `preferences.language`/`preferences.theme` (en/light defaults). Timestamps.
 - **Company** — `name`, `legalName`, `tenantKey` (unique slug), `status` (active/suspended), contact,
   address, registration/tax/website, branding (`logoUrl`…).
 - **ClientProfile** — one per client user (`userId` unique). Key fields:
@@ -706,7 +767,9 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 
 | Route | Methods | Notes |
 |---|---|---|
-| `login`, `logout`, `me` (GET/PATCH profile), `me/change-password`, `verify-password` | | `verify-password` checks the logged-in user's password (used by delete confirmations and the Submissions gate) |
+| `login`, `logout`, `me` (GET/PATCH profile), `me/change-password`, `verify-password` | | `verify-password` checks the logged-in user's password (used by delete confirmations; the Submitted Information/Documents gates now use pass keys instead) |
+| `me/passkeys` | GET, PATCH | Pass key status per section for the user's role / change a pass key (needs account password; new key must be 4 digits, not `0000`, different). See §8 |
+| `me/passkeys/verify` | POST | Verifies a 4-digit pass key for `information` or `documents`; 409 if still default, 429 when locked (5 failures → 5 min), 401 if wrong |
 | `register` | POST | **Public + takes `role` from the body — see §11 (critical)** |
 | `me/preferences` | PATCH | Authenticated account only; strict language/theme allowlists, atomic dot-path writes, no-store response. |
 | `users` | POST GET PATCH DELETE | Manage Compliance Officers/Investment Managers/users within tenant rules (superadmin→Compliance Officers, Compliance Officer→Investment Managers…) |
@@ -733,7 +796,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   - supervisor: dashboard, rms, teams, clients, onboardingstatus, approvals, underreview, reports, notifications, submissions, documents, profile (Settings), help
   - rm: dashboard, clients, registry, scheduled, onboardingstatus, notifications, submissions, profile
   - client: **dashboard, onboarding, submissions, profile**
-- **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, password gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable officer guide), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
+- **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable officer guide), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
 - **Shared logic**: `clientStatusShared.js` — `STATUS_LABELS`, `STATUS_COLORS`, `PHASE_CONFIG` (6 phases → 20/35/50/65/80/100 %), `PHASE_SECTIONS`, `getPhaseConfig`, `actionBtnStyle`, `ClientStatusBadge`, legacy modal style objects. `modalkit/` — see §9a.
 - **Home dashboard UI**: `pages/dashboard/DashboardUI.js`, `dashboard-ui.css` and `data.js` — shared `dsh-` primitives and real client activity/phase aggregations; each role page still owns its API fetches. `NotificationsPage` reuses the activity derivation for Investment Manager and Compliance Officer menus.
 - **Notifications**: officers use the searchable standard table and persisted per-account read
@@ -789,12 +852,12 @@ Client sidebar → **Onboarding** (`OnboardingPage`): a timeline of Phase 0–6.
 - `OnboardingPage` loads `/api/clients/me` (type, onboarding, profile, assigned Investment Manager contact) and uses `onboarding.currentStep` for the highlighted node. Non-individual types show a "coming soon" message.
 
 ### Submissions (UI-only for now)
-`SubmissionsPage` (Investment Manager + Compliance Officer): password gate (`PasswordGate` → `/api/verify-password`, asked on every open; **client-side gate only**) → paginated accordion of engaged clients (ongoing/on_hold/cancelled) → per-phase rows (`PhaseRow`) → `SubmissionViewModal`.
+`SubmissionsPage` (Investment Manager + Compliance Officer): pass key gate (`PassKeyGate` with `section="information"` → `/api/me/passkeys/verify`, 4-digit keypad, Pass Key 1, default `0000` must be changed first, asked on every open; **client-side gate only**) → paginated accordion of engaged clients (ongoing/on_hold/cancelled) → per-phase rows (`PhaseRow`) → `SubmissionViewModal`.
 `ClientSubmissionsPage` (client): only the client's own phase rows (no accordion/filters/gate) with **Notify Investment Manager** and **Edit** placeholder buttons in the modal (no behaviour yet).
 **All submission data is generated by `submissions/dummySubmissions.js`** (phases below the client's `currentStep` = completed; the current phase = partial). Replace with real data once the form persists.
 
 ### Submitted Documents (persisted uploads)
-`SubmittedDocumentsPage` is Compliance Officer only: fresh page-scoped password gate →
+`SubmittedDocumentsPage` is Compliance Officer only: fresh page-scoped pass key gate (`PassKeyGate`, `section="documents"`, Pass Key 2) →
 company client table (Client Name, Documents Uploaded, Total Storage Used) → Review Documents
 selection → Document Viewer. Counts and byte totals come from persisted upload records;
 unknown legacy sizes are labelled rather than assumed zero. File metadata includes original
@@ -840,7 +903,7 @@ badge color overrides.
 ### 9a. Modal kit (`dashboardshell/pages/modalkit/`)
 `ModalKit.js` (read its header comment for the design rules), `modalkit.css`, `Icon.js` (stroke icon set — add icons here). Components: `ModalShell` (props `icon|avatar, title, badges, subtitle, onClose, footer, size sm|md|lg, as/wrapperProps` for forms, `iconTone`, `headerActions`, `overlayClassName`), `ModalSection`, `ModalGrid`, `DetailList/DetailRow`, `Stat`, `StatusPill` + `STATUS_TONES`, `ModalButton`, `ModalField/ModalInput/ModalSelect/ModalTextarea/ModalPasswordInput` (these now forward `required` to the native element), `CopyButton`, `initialsOf`. Escape closes, body scroll is locked, backdrop is blurred.
 Design references: `public/images/example_modal_1..5.png` (1 scheduled details, 2/3 client info, 4 edit Investment Manager form, 5 add client form).
-Converted to the kit: `ClientInfoModal`, `ScheduledDetailsModal`, `DeleteConfirmModal`, Add/Edit/Info modals in `ClientsPage`, `RegistryPage` modals, `ScheduleOnboardingModal` (+`SearchableSelect`), `RMsPage` Add/Edit, `ApprovalsPage`/`UnderReviewPage` footers, `ProfilePage` edit modals, `PasswordGate`, `SubmissionViewModal`, and superadmin Add/Edit Company, Add/Edit User and Edit Compliance Officer (`superadmin/SuperadminForms.js`, `CompaniesPage`, `UserPage`, `SupervisorPage`).
+Converted to the kit: `ClientInfoModal`, `ScheduledDetailsModal`, `DeleteConfirmModal`, Add/Edit/Info modals in `ClientsPage`, `RegistryPage` modals, `ScheduleOnboardingModal` (+`SearchableSelect`), `RMsPage` Add/Edit, `ApprovalsPage`/`UnderReviewPage` footers, `ProfilePage` edit modals, `PassKeyGate` (replaced `PasswordGate`), `SubmissionViewModal`, and superadmin Add/Edit Company, Add/Edit User and Edit Compliance Officer (`superadmin/SuperadminForms.js`, `CompaniesPage`, `UserPage`, `SupervisorPage`).
 Pending Approvals and Under Review opt into `ClientInfoModal wideDetails`: 1280px maximum,
 body-portaled overlay, intrinsic minimum label columns in the two information cards, and
 stacking at 1100px. Remarks styling and other ClientInfoModal callers retain their defaults.
@@ -867,8 +930,19 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 
 ## 10. Change log — what was done in the last four days
 
+### 4 Dec 2026 — Pass keys for Submitted Information and Submitted Documents
+
+- Replaced the account-password gates with 4-digit pass keys (Pass Key 1 / Pass Key 2), default
+  `0000`, entered on a masked on-screen keypad that also accepts keyboard/numpad input. A default
+  key triggers a warning modal (Cancel → Dashboard, Go to Settings → Security accordion). Added the
+  Change Pass Key block under Change Password, server-side hashing, lockout, localization (9
+  languages) and Help updates. Details, files, verification and limitations: see the latest handoff.
+
 ### 3 Dec 2026 — Per-account language and appearance
 
+- Follow-up: fixed the retained language-flag navigation request reopening Language on later
+  ordinary Settings visits. Normal Settings navigation resets all accordions; flag entry
+  retains its direct Language destination. Targeted lint and browser navigation checks pass.
 - Added the ten-language Settings selector, England/default flag, header shortcut and all-role
   Settings navigation. Kept the existing accordion, profile/security forms and responsive styles.
 - Added validated User preferences/API/provider and replaced shared localStorage theme persistence.
@@ -1615,7 +1689,7 @@ treating historical work as uncommitted.
 1. **`/api/register` is public (listed in `PUBLIC_PATHS`) and accepts `role` from the request body.** `User`'s hook only requires `companyId` for non-superadmins, so an anonymous caller can create a **superadmin**. Remove it from `PUBLIC_PATHS`, require superadmin auth, or delete the route.
 2. **`db_credentials.txt` and `cookies.txt` are tracked in git.** Treat any secret in them (and in git history) as compromised: rotate, `git rm --cached`, add to `.gitignore`.
 3. `/api/demo-users` returns `passwordHash` for demo users (superadmin-only through middleware). Strip the hash.
-4. Submissions "password gate" is a **UI gate only**; `/api/clients` returns the data regardless. `api/login` returns different errors for unknown user vs bad password (user enumeration).
+4. The Submitted Information/Documents pass key gates are **UI gates only**; `/api/clients` returns the data regardless. `api/login` returns different errors for unknown user vs bad password (user enumeration).
 5. `middleware.js` uses prefix matching (`/api/log` also matches `/api/logs`; handlers re-check roles).
 
 **Functional gaps**

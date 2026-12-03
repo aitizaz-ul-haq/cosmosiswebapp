@@ -10,6 +10,7 @@ import { useTranslation } from "@/app/context/LanguageContext";
 import { useSettingsNavigation } from "@/app/context/SettingsNavigationContext";
 import { LANGUAGES, getLanguage } from "@/lib/i18n/languages";
 import LanguageFlag from "../subcomps/microcomps/languageflag";
+import PassKeySettings from "./PassKeySettings";
 import "./styles/settings.css";
 
 const displayValue = (value) => value === null || value === undefined || value === "" ? "—" : value;
@@ -118,8 +119,8 @@ export default function SettingsSections({ userDetails, companyDetails, formatDa
 
   useEffect(() => {
     const section = settingsNavigation?.request?.section;
+    setOpenSection(section || null);
     if (!section) return;
-    setOpenSection(section);
     let observer;
     const frame = requestAnimationFrame(() => {
       const heading = sectionsRef.current?.querySelector(`[data-section="${section}"] .settings-accordion-toggle`);
@@ -164,6 +165,7 @@ export default function SettingsSections({ userDetails, companyDetails, formatDa
         <div className="settings-accordion-list">
           <SettingsAccordion {...accordionProps("security")} title="Security" description="Password and account protection" icon="lock">
             {securityForm || <p className="settings-unavailable">{t("Security settings are unavailable.")}</p>}
+            <PassKeySettings role={user.role} />
           </SettingsAccordion>
 
           <SettingsAccordion {...accordionProps("appearance")} title="Appearance" description="Light and dark mode" icon="eye">

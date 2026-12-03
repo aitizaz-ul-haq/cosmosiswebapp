@@ -64,6 +64,21 @@
 .settings-accordion-panel .profile-form-input { font-size: 13px; }
 .settings-accordion-panel .profile-primary-btn { padding: 10px 16px; font-size: 12px; }
 .settings-accordion-panel .profile-security-info { font-size: 11px; }
+.settings-passkeys { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--settings-border); }
+.settings-passkeys h4 { margin: 0; color: var(--settings-text); font-size: 14px; font-weight: 600; line-height: 1.5; }
+.settings-passkeys-hint { margin: 4px 0 0; color: var(--settings-muted); font-size: 12px; line-height: 1.7; }
+.settings-passkey-form { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; padding: 16px 18px 18px; border: 1px solid var(--settings-border); border-radius: 12px; background: var(--settings-soft); }
+.settings-passkey-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.settings-passkey-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--settings-green-bg); color: var(--settings-green); }
+.settings-passkey-heading h5 { flex: 1; min-width: 0; margin: 0; color: var(--settings-text); font-size: 13px; font-weight: 600; line-height: 1.4; }
+.settings-passkey-heading h5 small { display: block; color: var(--settings-muted); font-size: 11px; font-weight: 400; }
+.settings-passkey-status { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.settings-passkey-status.is-default { background: #fef0dc; color: #c26a0a; }
+.settings-passkey-status.is-custom { background: var(--settings-green-bg); color: var(--settings-green); }
+.settings-passkey-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.settings-passkey-form .profile-message { margin-top: 0; }
+html[data-dashboard-theme="dark"] .settings-passkey-status.is-default { background: var(--dm-amber-bg); color: #f5b45a; }
+@media (max-width: 900px) { .settings-passkey-grid { grid-template-columns: minmax(0, 1fr); } }
 .settings-sections :is(button, .settings-summary-scroll):focus-visible { outline: 2px solid var(--settings-green); outline-offset: -3px; }
 html[data-dashboard-theme="dark"] .settings-sections { --settings-surface: var(--dm-surface); --settings-border: var(--dm-border); --settings-text: var(--dm-text); --settings-muted: var(--dm-muted); --settings-soft: var(--dm-raised); --settings-green: var(--dm-teal); --settings-green-bg: var(--dm-green-bg); --settings-violet: var(--dm-purple); --settings-violet-bg: var(--dm-violet-bg); --settings-blue: #8dbbff; --settings-blue-bg: var(--dm-blue-bg); }
 html[data-dashboard-theme="dark"] .settings-appearance-switch:not([aria-checked="true"]) { background: var(--dm-slate-bg); }

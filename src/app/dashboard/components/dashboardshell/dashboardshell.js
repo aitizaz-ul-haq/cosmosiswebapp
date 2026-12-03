@@ -18,12 +18,13 @@ export default function DashboardShell({ config, onLogout, user, activeMenu, set
   const [settingsRequest, setSettingsRequest] = useState(null);
   const { t } = useTranslation();
   const themeControls = useDashboardTheme();
-  const { theme, toggleTheme } = themeControls;
-  const navigate = (menu) => { setActiveMenu?.(menu); setMobileOpen(false); };
-  const openSettingsSection = (section) => {
-    setSettingsRequest((current) => ({ section, sequence: (current?.sequence || 0) + 1 }));
-    navigate("profile");
+  const { theme } = themeControls;
+  const navigate = (menu, section = null) => {
+    setSettingsRequest((current) => ({ section: menu === "profile" ? section : null, sequence: (current?.sequence || 0) + 1 }));
+    setActiveMenu?.(menu);
+    setMobileOpen(false);
   };
+  const openSettingsSection = (section) => navigate("profile", section);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -38,7 +39,7 @@ export default function DashboardShell({ config, onLogout, user, activeMenu, set
     <div className={`dashboard-container${collapsed ? " sidebar-is-collapsed" : ""}`} data-role={user?.role}>
       {mobileOpen && <button type="button" className="dashboard-sidebar-backdrop" data-log-title="Close navigation" onClick={() => setMobileOpen(false)} aria-label={t("Close navigation")} />}
       <DashboardSideBarSection config={config} user={user} activeMenu={activeMenu} setActiveMenu={navigate} onLogout={onLogout} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
-      <DashboardDetailsSection onLogout={onLogout} user={user} config={config} activeMenu={activeMenu} setActiveMenu={navigate} mobileOpen={mobileOpen} onOpenMobile={() => setMobileOpen(true)} theme={theme} onToggleTheme={toggleTheme}>{children}</DashboardDetailsSection>
+      <DashboardDetailsSection onLogout={onLogout} user={user} config={config} activeMenu={activeMenu} setActiveMenu={navigate} mobileOpen={mobileOpen} onOpenMobile={() => setMobileOpen(true)} theme={theme}>{children}</DashboardDetailsSection>
     </div>
     </SettingsNavigationContext.Provider>
     </DashboardThemeContext.Provider>

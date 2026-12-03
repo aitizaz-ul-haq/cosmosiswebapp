@@ -210,6 +210,18 @@ const PATHS = {
       <path d="m21 2-9.600 9.600M15.500 7.500l3 3L22 7l-3-3" />
     </>
   ),
+  backspace: (
+    <>
+      <path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" />
+      <path d="m18 9-6 6M12 9l6 6" />
+    </>
+  ),
+  alertTriangle: (
+    <>
+      <path d="M10.300 3.900 1.800 18a2 2 0 0 0 1.700 3h17a2 2 0 0 0 1.700-3L13.700 3.900a2 2 0 0 0-3.400 0z" />
+      <path d="M12 9v4M12 17h.01" />
+    </>
+  ),
 };
 
 export default function Icon({ name, size = 18, className = "" }) {
