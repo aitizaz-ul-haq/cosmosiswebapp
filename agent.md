@@ -4,14 +4,65 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-11-26. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-03. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 26 Nov 2026
+## Latest handoff for GitHub Copilot — 3 Dec 2026
+
+- Settings is available to **all four roles** through the existing `profile` menu key.
+  Sidebar/account menu labels now say Settings. `SettingsPage` still reuses `ProfilePage settings`;
+  Security, Appearance, **Language**, Personal Information and Company Information use the
+  existing single-open accordion pattern. Account data, profile/company editing and password
+  changes retain their existing APIs and English values.
+- Language offers **English (default), German, French, Spanish, Italian, Polish, Dutch,
+  Portuguese, Swedish and Turkish** in that order, with local SVG flags, native names and one
+  selected check mark. English uses **England’s St George’s Cross**, not the UK flag.
+  The selected flag appears beside the light/dark header buttons for every role, including
+  mobile. It opens Settings directly at Language; focus waits until the page loader removes
+  inert. The list supports arrows, Home/End, Escape, Tab and ordinary button activation.
+  Its trigger retains focus while a preference save is pending.
+- `User.preferences` stores `{language,theme}` per account. Missing/invalid historic preferences
+  normalize to `en`/`light`; no migration is needed. `GET /api/me` returns these defaults.
+  `PATCH /api/me/preferences` accepts only supported language/theme codes and atomically
+  updates dot paths for the authenticated actor. It cannot target a different account or
+  change business/profile data. Existing `/api/me` middleware prefixes already permit it.
+- `PreferencesProvider`, inside `UserProvider`, is keyed by account ID; account changes reset
+  preferences and cancel queued work. Saves are optimistic and serialized. Latest failures
+  roll back to the confirmed value, expose a translated error and allow retry. Confirmed
+  values also update UserContext. **Theme no longer uses browser-wide localStorage**;
+  language and appearance restore from the account on login/reload on any device.
+- `LanguageProvider` supplies `useTranslation()` and `UiText`. `src/lib/i18n/catalog.js` and
+  `translations/*.json` contain 1,252 English source phrases with nine translated variants.
+  Use explicit UI display boundaries for headings, buttons, field captions, placeholders,
+  help, accessibility names, dialogs, loading/errors, table headers and chart phase labels.
+  Interpolation preserves supplied English values. **Never translate record values, option
+  values/captions, client/company/person names, roles/status data, entered text, countries/cities,
+  file/document contents, exports, API payloads or database records.** Legal reader documents
+  remain English. Formatting sites that previously used browser-default dates now use en-GB.
+  Do not translate entire DOM trees. New UI phrases need all nine catalog variants.
+- The document language follows the interface preference; browser auto-translation is disabled
+  to protect English data. Explicit English `data-log-title` values are retained; ActionLogger
+  reverses known localized fallback labels before writing click records. Settings flag/option
+  interactions have explicit English audit titles.
+- Verification: `node scripts/check-localization.cjs` checks 1,252 phrases × nine locales,
+  498 explicit UI source phrases, duplicate/nonempty entries, interpolation placeholders,
+  fallback, English interpolated data and audit names. `node scripts/check-user-preferences.cjs`
+  checks allowlists/defaults, actor-only atomic writes, invalid JSON, missing users, rapid
+  changes, rollback, independent setting failures and unmount/account isolation without a DB.
+  Full-source ESLint passes with the existing Profile effect-dependency warning. Isolated
+  production build passes. Headless Chrome fixture tests cover all ten languages, selected
+  flag/check mark, all four roles, English data in tables/dialogs/forms/PATCH requests, saved
+  reload, rollback, mobile width and keyboard focus. Report:
+  `/tmp/cosmosis-language-browser-results.json`; screenshot `/tmp/cosmosis-language-mobile.png`.
+  No live DB writes, emails or deployment were performed. Public/login copy remains the
+  default English before account preferences can be loaded; existing unpersisted ordinary
+  onboarding form fields remain an earlier product limitation.
+
+## Previous handoff — 26 Nov 2026
 
 - Compliance Officer table field selectors now derive every displayed data column, including
   computed columns. Clients offers Name, Status, Progress, Onboarding Type, Assigned To,
@@ -574,7 +625,7 @@ also remain in the technical examples below.
 src/
   middleware.js                 Auth + role gate for /dashboard/* and /api/*
   app/
-    layout.js                   Root layout: Poppins font, <UserProvider>
+    layout.js                   Root layout: Poppins font, UserProvider + LanguageProvider
     globals.css                 Design tokens (:root), global .dash-action-btn / .dash-btn-* classes
     page.js                     Public marketing home page
     login/                      Login page (see §9)
@@ -588,7 +639,8 @@ src/
         styles/                 Shell/dashboards CSS
         pages/                  ONE FILE PER SIDEBAR PAGE + shared UI (see §6)
     api/                        Route handlers (see §5)
-    context/UserContext.js      { user, login, logout, loading }; auto-login via GET /api/me
+    context/UserContext.js      { user, login, logout, loading }; auto-login via GET /api/me; account-keyed PreferencesProvider
+    context/LanguageContext.js  Explicit UI-only translations; data remains English
     components/                 Public site: layoutcomponens (header/footer), pagecomponents (home sections)
     data/                       JSON copy: homepagedata/homaepagedata.json (sic), loginpagedata/loginpagedata.json
   lib/                          Server + client helpers (see §7)
@@ -605,7 +657,7 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
 
 - **User** — `username` (unique, lowercase), `passwordHash`, `role`, `companyId`/`companyName`
   (required unless superadmin; a `pre("validate")` hook enforces it), `fullName`, `email`, `phone`,
-  `isActive` (default true), `createdBy`. Timestamps.
+  `isActive` (default true), `createdBy`, and per-account `preferences.language`/`preferences.theme` (en/light defaults). Timestamps.
 - **Company** — `name`, `legalName`, `tenantKey` (unique slug), `status` (active/suspended), contact,
   address, registration/tax/website, branding (`logoUrl`…).
 - **ClientProfile** — one per client user (`userId` unique). Key fields:
@@ -656,6 +708,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 |---|---|---|
 | `login`, `logout`, `me` (GET/PATCH profile), `me/change-password`, `verify-password` | | `verify-password` checks the logged-in user's password (used by delete confirmations and the Submissions gate) |
 | `register` | POST | **Public + takes `role` from the body — see §11 (critical)** |
+| `me/preferences` | PATCH | Authenticated account only; strict language/theme allowlists, atomic dot-path writes, no-store response. |
 | `users` | POST GET PATCH DELETE | Manage Compliance Officers/Investment Managers/users within tenant rules (superadmin→Compliance Officers, Compliance Officer→Investment Managers…) |
 | `teams` | GET POST PATCH DELETE | Compliance Officer only, scoped to JWT tenant; create/edit name, leader and members; `?id=` for PATCH/DELETE; safe manager contact projections; duplicate company name409 |
 | `notification-reads` | GET PATCH | Compliance Officer/Investment Manager account+company-scoped receipts. PATCH validates `{profileId,eventType,eventDate}` against the accessible current source event and idempotently records first read time; stale timestamps409. |
@@ -680,14 +733,14 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   - supervisor: dashboard, rms, teams, clients, onboardingstatus, approvals, underreview, reports, notifications, submissions, documents, profile (Settings), help
   - rm: dashboard, clients, registry, scheduled, onboardingstatus, notifications, submissions, profile
   - client: **dashboard, onboarding, submissions, profile**
-- **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, password gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (officer settings via `ProfilePage`), `HelpPage` (searchable officer guide), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
+- **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, password gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable officer guide), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
 - **Shared logic**: `clientStatusShared.js` — `STATUS_LABELS`, `STATUS_COLORS`, `PHASE_CONFIG` (6 phases → 20/35/50/65/80/100 %), `PHASE_SECTIONS`, `getPhaseConfig`, `actionBtnStyle`, `ClientStatusBadge`, legacy modal style objects. `modalkit/` — see §9a.
 - **Home dashboard UI**: `pages/dashboard/DashboardUI.js`, `dashboard-ui.css` and `data.js` — shared `dsh-` primitives and real client activity/phase aggregations; each role page still owns its API fetches. `NotificationsPage` reuses the activity derivation for Investment Manager and Compliance Officer menus.
 - **Notifications**: officers use the searchable standard table and persisted per-account read
   receipts; Investment Managers retain the activity list. Events still come from client
   creation, application submission and onboarding approval timestamps, not a separate inbox
   delivery system. Opening officer details marks that event read after server confirmation.
-- **Data fetching pattern**: each page `fetch("/api/...", { credentials: "include" })` in `useEffect`; no global store besides `UserContext`. Pagination/filtering is client-side. `getDashboardPageSize` (`lib/dashboardPagination.js`) sets Compliance Officer (`supervisor`) pages to 10 records and other paginated roles to 8. Compliance Officer Notifications paginates activity; Investment Manager Notifications retains its full list.
+- **Data fetching pattern**: each page `fetch("/api/...", { credentials: "include" })` in `useEffect`; global account state is in `UserContext`/`PreferencesContext`; `LanguageContext` supplies explicit UI translation. Pagination/filtering is client-side. `getDashboardPageSize` (`lib/dashboardPagination.js`) sets Compliance Officer (`supervisor`) pages to 10 records and other paginated roles to 8. Compliance Officer Notifications paginates activity; Investment Manager Notifications retains its full list.
 - **Page loading**: `loading/DashboardPageLoading.js` wraps the keyed destination in the content
   stage; `useDashboardPageLoading` registers pending page data. The logo stays visible for at
   least 1200ms and as long as registered data is pending. The content is inert while covered.
@@ -813,6 +866,18 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 3 Dec 2026 — Per-account language and appearance
+
+- Added the ten-language Settings selector, England/default flag, header shortcut and all-role
+  Settings navigation. Kept the existing accordion, profile/security forms and responsive styles.
+- Added validated User preferences/API/provider and replaced shared localStorage theme persistence.
+  Localization covers signed-in UI explicitly; English business values, forms, choices, documents,
+  audit titles and payloads keep their contracts. All catalog text is bundled locally.
+- Added repeatable catalog and preference checks under `scripts/check-*.cjs`, updated Help and
+  verified an isolated production build plus fixture-driven desktop/mobile browser behavior.
+  See the latest handoff for exact checks, artifacts and remaining pre-existing form limits.
+
 
 ### 26 Nov — Complete Compliance Officer column filters
 
