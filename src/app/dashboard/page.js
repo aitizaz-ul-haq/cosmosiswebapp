@@ -17,6 +17,8 @@ import ReportsPage from "./components/dashboardshell/pages/ReportsPage";
 import ProfilePage from "./components/dashboardshell/pages/ProfilePage";
 import SettingsPage from "./components/dashboardshell/pages/SettingsPage";
 import HelpPage from "./components/dashboardshell/pages/HelpPage";
+import UserGuidePage from "./components/dashboardshell/pages/UserGuidePage";
+import IMAttachmentsPage from "./components/dashboardshell/pages/IMAttachmentsPage";
 import DashboardShell from "./components/dashboardshell/dashboardshell";
 import ClientsPage from "./components/dashboardshell/pages/ClientsPage";
 import RegistryPage from "./components/dashboardshell/pages/RegistryPage";
@@ -81,6 +83,8 @@ const getPageMap = (userRole, setActiveMenu) => {
       documents: <SubmittedDocumentsPage onCancel={() => setActiveMenu("dashboard")} />,
       profile: <SettingsPage />,
       help: <HelpPage onNavigate={setActiveMenu} />,
+      userguide: <UserGuidePage />,
+      imattachments: <IMAttachmentsPage />,
       dashboard: <SupervisorDashboard />,
     };
   }

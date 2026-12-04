@@ -18,6 +18,8 @@
 .compliance-help-search-panel .compliance-help-result-count { margin-top: 11px; color: var(--help-text); font-weight: 500; overflow-wrap: anywhere; }
 .compliance-help-clear, .compliance-help-open { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 7px; min-height: 39px; padding: 8px 13px; border: 0; border-radius: 10px; background: var(--help-accent-bg); color: var(--help-accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .compliance-help-clear:hover, .compliance-help-open:hover { filter: brightness(.96); }
+.compliance-help-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.compliance-help-guide { background: var(--help-surface, #fff); box-shadow: inset 0 0 0 1px var(--help-accent); }
 .compliance-help-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; gap: 22px; }
 .compliance-help-index { padding: 19px 12px 12px; border: 1px solid var(--help-border); border-radius: 16px; background: var(--help-surface); }
 .compliance-help-index > h2 { margin: 0 10px 13px; color: var(--help-text); font-size: 15px; font-weight: 600; }
@@ -50,6 +52,6 @@
 .compliance-help-page :is(button, a, h2[tabindex]):focus-visible { outline: 2px solid var(--help-accent); outline-offset: 3px; }
 html[data-dashboard-theme="dark"] .compliance-help-page { --help-surface: var(--dm-surface); --help-border: var(--dm-border); --help-text: var(--dm-text); --help-muted: var(--dm-muted); --help-soft: var(--dm-input); --help-accent: var(--dm-teal); --help-accent-bg: var(--dm-green-bg); --help-note-bg: var(--dm-amber-bg); --help-note-text: #f4c47e; }
 @media (max-width: 1100px) { .compliance-help-layout { grid-template-columns: minmax(0, 1fr); } .compliance-help-index ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; } .compliance-help-index li + li { margin-top: 0; } }
-@media (max-width: 760px) { .compliance-help-index ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } .compliance-help-search-panel { padding: 17px; } .compliance-help-search-row { flex-wrap: wrap; } .compliance-help-search-field { flex-basis: 100%; } .compliance-help-section-header { flex-wrap: wrap; padding: 18px; } .compliance-help-section-title { flex-basis: calc(100% - 56px); } .compliance-help-open { margin-left: 55px; } .compliance-help-functions { padding: 0 18px; } }
+@media (max-width: 760px) { .compliance-help-index ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } .compliance-help-search-panel { padding: 17px; } .compliance-help-search-row { flex-wrap: wrap; } .compliance-help-search-field { flex-basis: 100%; } .compliance-help-section-header { flex-wrap: wrap; padding: 18px; } .compliance-help-section-title { flex-basis: calc(100% - 56px); } .compliance-help-actions { margin-left: 55px; justify-content: flex-start; } .compliance-help-functions { padding: 0 18px; } }
 @media (max-width: 420px) { .compliance-help-index ol { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .compliance-help-floating-actions { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } .compliance-help-floating-actions > button { width: 76px; height: 76px; padding: 8px; } }

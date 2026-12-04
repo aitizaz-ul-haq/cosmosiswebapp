@@ -4,14 +4,103 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-05. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-06. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 5 Dec 2026
+## Latest handoff for GitHub Copilot — 6 Dec 2026
+
+- **Compliance Officer sidebar is now grouped (dropdowns).** Order: Dashboard; Management ▾ (Investment Managers,
+  Teams, Reports); Client Onboarding ▾ (Clients, Onboarding Status, Pending Approvals, Under Review);
+  Submissions ▾ (Client Information, Client Documents, IM Attachments); Notifications, Settings, User Guide, Help.
+  - `config.js` supervisor `sidebar.groups` = `{management, onboarding, submissions}` (`{label, icon}`); `menu` stays
+    **flat** with a `group` key on grouped items, so `page.js` `menuKeys`, the header search and `pageLabel` are unchanged.
+    Only the supervisor config uses groups.
+  - `dashboardsidebarmenucontainer.js` groups consecutive items with the same `group` into `.menu-group` (header button
+    with `aria-expanded`/`aria-controls` + chevron, panel `.menu-group-items`, nested `.menu-options.is-nested`).
+    Accordion: only one group is open at a time (`openGroup` state); opening one closes the others, the active item's group is open
+    initially, and a newly active menu (sidebar, search, Help) opens its group and closes the rest.
+  - **Open/close animation**: `.menu-group-items` is a CSS grid whose row animates `0fr` ↔ `1fr` (+ opacity; `visibility`
+    flips after the close so closed items are not focusable), wrapping `.menu-group-items-list` (`overflow:hidden`, border,
+    indent; the 5px top gap is a margin on its first child so a closed group takes no space). The chevron rotates; reduced
+    motion disables the transitions. Desktop-collapsed forces the panels open with no transition; mobile restores it.
+  - Desktop-collapsed (icon-only) hides the headers and shows every item flat; the mobile drawer restores labels/dropdowns.
+    CSS in `dashboardshell.css` (`.menu-group*`) and `dashboard-dark.css`.
+  - Labels renamed in the sidebar only: `submissions` → "Client Information", `documents` → "Client Documents". Page
+    headings, pass key prompts, Help and the User Guide still say "Submitted Information/Documents" (naming mismatch).
+  - New icons in `dashboardshellicon.js`: `groupmanagement`, `grouponboarding`,
+    `groupsubmissions`, `imattachments`; `DashboardUI.js` `extraIcons` has `imattachments` (+ `userguide`).
+  - New placeholder page `pages/IMAttachmentsPage.js` + `pages/styles/imattachments.css` (key `imattachments`, registered in
+    `dashboard/page.js`, `tableMenus` in `dashboardmenusection.js`). Content comes later: extra client information that
+    Investment Managers attach, visible only to the Compliance Officer.
+  - Translations: `translations/sidebargroups.json` (6 phrases × 9 languages), imported in `catalog.js`.
+  - `scripts/user-guide/lib.cjs` `menu()` now ignores group headers and expands collapsed groups before clicking.
+  - **Stale User Guide**: sidebar steps/screenshots in the 77 topics still show the old flat sidebar and old names;
+    refresh text + regenerate screenshots (`generate-screenshots.cjs`) when requested.
+
+- **New "User Guide" sidebar section (Compliance Officer / `supervisor` only)**, between Settings and Help
+  (`config.js` key `userguide`, `userguide` icon in `dashboardshellicon.js`, `getPageMap` entry in
+  `dashboard/page.js`, shared page background in `dashboardmenusection.js`). Other roles do not have it yet.
+- **Page** `pages/UserGuidePage.js` + `pages/styles/userguide.css`: title/description, a "How to" panel with a
+  topic search (combobox) and shortcut tags (`mk-pill tone-*`) for the 12 topics flagged `featured`. **Search is
+  instant and ranked**: the dropdown opens on focus/click (empty query = all topics grouped by section, headers
+  `.user-guide-group`) and re-ranks on every keystroke (`scoreTopic`: title word-start 12, title substring 8,
+  keywords 6/4, section 3, step text 1; every typed word must match; diacritic-insensitive, optional trailing
+  "s", stop words ignored; matches in the English and the current-language text; matches highlighted with
+  `<mark>`). So "remove" finds the delete topics, "mail" the email topics, "pin" the pass-key topics,
+  "logout", "zoom", "timeline" etc. work without a tag. ArrowUp/Down/Enter/Esc supported. Below it the viewer
+  shows "Please search for a topic to find guidelines on" until a topic is chosen; then the left side is a
+  16:10 cropped screenshot and the right side the one-line instruction ("Step N of M"), Back/Next at the bottom
+  of the instruction card (Next becomes "Start over" on the last step), and clickable progress dots underneath.
+  The instruction card is a vertical **step reel** (`StepReel` in `UserGuidePage.js`, `.user-guide-reel*` CSS): all
+  steps are listed top to bottom, the current one is centred and sharp, the others are blurred/faded by distance
+  (`data-distance`) with a top/bottom mask, and the track slides (`translateY`, measured in `useLayoutEffect`)
+  when the step changes. Steps are clickable; reduced-motion disables the animation.
+- **Help → User Guide link**: every Help section card (except Help itself) has a "Go to guide" button next to
+  "Open section" (`.compliance-help-actions`/`.compliance-help-guide` in `help.css`) that calls
+  `onNavigate("userguide")`. It opens the guide page only (not pre-filtered by section). Added a `userguide` icon to
+  `extraIcons` in `pages/dashboard/DashboardUI.js`; new phrase "Go to guide" is in `userguide.json`.
+  Stacks to one column at ≤980px; dark mode via `--ug-*` variables.
+- **Content is data-driven**: `pages/userGuideContent.js` (`userGuideTopics`: id, `featured?`, `tag?`, title,
+  section, tone, keywords, steps `{image, text}`; `userGuideSections` = dropdown group order). Screenshots are
+  flat WebP files in `public/images/user-guide/` (184, reused between topics). **77 topics across 14 sections**
+  covering every Compliance Officer page: Dashboard, Top Bar and Sidebar, Investment Managers, Teams, Clients,
+  Onboarding Status, Pending Approvals, Under Review, Reports, Notifications, Submitted Information, Submitted
+  Documents, Settings, Help. Only `featured` topics get a tag (add-/edit-/email-/delete-manager, add-team,
+  add-client, approve-client, review-client, unlock-information, change-password, change-pass-key, dark-mode).
+  **To add a topic**: add screenshots to
+  `scripts/user-guide/generate-screenshots.cjs`, add the topic to `userGuideContent.js` (with `keywords` for
+  synonyms), add the new English
+  strings (title, tag, section, step texts) to `src/lib/i18n/translations/userguide.json` (9 languages, same
+  `{placeholders}`), then run `node scripts/check-localization.cjs`. Step texts/titles are passed through
+  `<UiText text={...}/>` dynamically, so the checker does **not** flag missing ones — check them yourself
+  (import `userGuideContent.js` and compare every title/tag/section/step text/keyword-free string, plus the
+  page's UI strings such as "Matching topics", with the keys of `userguide.json`).
+- **Screenshots are real and generated, not hand-made**: `scripts/user-guide/` (`generate-screenshots.cjs`,
+  `lib.cjs`, `fixtures.cjs`, `sample-document.png`). It drives headless Chrome (playwright-core) against a
+  preview copy of the app with `/api/**` intercepted and **fake data only** ("Northbridge Capital", invented
+  people), a fixed clock (`NOCLOCK=1` disables), `/api/companies`, `/api/client-documents` and
+  `PATCH /api/notification-reads` mocks. It draws an orange highlight on the target, crops to the relevant part
+  of the page (16:10; `shot(..., {exact:true})` frames only the `include` boxes, ignoring the highlight) from a
+  1800×1100 viewport and writes WebP via sharp. 19 sections (`ONLY=managers,teams,...` to run a subset). Re-run
+  after any UI change that makes a screenshot stale (see §12).
+- `catalog.js` imports `userguide.json` (251 phrases × 9 languages).
+- **Bug fixed on the way**: `GenericTable.js` used `filterableFields = []` as a default prop (a new array every
+  render), which made tanstack's `autoResetPageIndex` loop and froze the page when typing in the Notifications
+  search. Now a module-level `NO_FIELDS` constant.
+- Verification: `node scripts/check-localization.cjs` passes, `npx eslint src` has 0 errors (1 existing warning
+  in `ProfilePage.js`), isolated production build passes, fixture-based browser check: grouped dropdown on
+  focus, ranked results + keyword synonyms, Enter/arrows, Next/Back/dots, 12 tags only, narrow layout, all
+  images load, no console errors.
+- Limitations: screenshots are English/light mode only (image alt text is the translated step text); the Email
+  and Verify steps stop at the button (`mailto:` / external site); the Document Viewer screenshot shows
+  "inline preview not available" for the placeholder image; no font-size topic (feature disabled); the Notify
+  Investment Manager button is disabled so it has no topic.
+
+## Previous handoff — 5 Dec 2026
 
 - **Keypad section line**: under "Please enter pass key" the `PassKeyGate` subtitle now adds a second
   line naming the section — "Submitted Information" (Pass Key 1) or "Submitted Documents" (Pass Key 2)
@@ -927,10 +1016,10 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   component, add it to `getPageMap`, add a menu entry in `config.js`.
 - **`config.js`** sidebar per role:
   - superadmin: dashboard, companies, supervisors, users, logs, reports, profile
-  - supervisor: dashboard, rms, teams, clients, onboardingstatus, approvals, underreview, reports, notifications, submissions, documents, profile (Settings), help
+  - supervisor: dashboard, rms, teams, clients, onboardingstatus, approvals, underreview, reports, notifications, submissions, documents, imattachments, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
   - rm: dashboard, clients, registry, scheduled, onboardingstatus, notifications, submissions, profile
   - client: **dashboard, onboarding, submissions, profile**
-- **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable officer guide), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
+- **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable officer guide), `UserGuidePage` (step-by-step screenshot tutorials, content in `userGuideContent.js`), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
 - **Shared logic**: `clientStatusShared.js` — `STATUS_LABELS`, `STATUS_COLORS`, `PHASE_CONFIG` (6 phases → 20/35/50/65/80/100 %), `PHASE_SECTIONS`, `getPhaseConfig`, `actionBtnStyle`, `ClientStatusBadge`, legacy modal style objects. `modalkit/` — see §9a.
 - **Home dashboard UI**: `pages/dashboard/DashboardUI.js`, `dashboard-ui.css` and `data.js` — shared `dsh-` primitives and real client activity/phase aggregations; each role page still owns its API fetches. `NotificationsPage` reuses the activity derivation for Investment Manager and Compliance Officer menus.
 - **Notifications**: officers use the searchable standard table and persisted per-account read
@@ -1063,6 +1152,18 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 6 Dec 2026 — Grouped Compliance Officer sidebar + IM Attachments page
+- New: `pages/IMAttachmentsPage.js`, `pages/styles/imattachments.css`, `translations/sidebargroups.json`.
+- Changed: `config.js`, `dashboardsidebarmenucontainer.js`, `dashboardshellicon.js`, `DashboardUI.js`, `dashboardshell.css`,
+  `dashboard-dark.css`, `dashboard/page.js`, `dashboardmenusection.js`, `lib/i18n/catalog.js`, `scripts/user-guide/lib.cjs`.
+
+### 6 Dec 2026 — User Guide section (Compliance Officer)
+- New: `pages/UserGuidePage.js`, `pages/userGuideContent.js`, `pages/styles/userguide.css`,
+  `public/images/user-guide/*.webp`, `translations/userguide.json`, `scripts/user-guide/*`.
+- Changed: `config.js`, `dashboard/page.js`, `dashboardshell/subcomps/dashboardmenusection.js`,
+  `subcomps/microcomps/dashboardshellicon.js`, `lib/i18n/catalog.js`, `pages/GenericTable.js` (`NO_FIELDS` fix).
+  77 topics / 184 screenshots / instant ranked search. Details in the 6 Dec handoff.
 
 ### 5 Dec 2026 — Security split into Change Profile Password and Change Pass Key
 - `SettingsSections.js`, `PassKeySettings.js` (`hasPassKeys`), `PassKeyGate.js` (`passkeys` target),
@@ -1859,6 +1960,11 @@ treating historical work as uncommitted.
 - `npx eslint src` (0 errors expected) and a production build **in a temp copy** — never run `next build` inside the repo while `next dev` is running (they share `.next` and the dev server breaks with `_document`/webpack-cache errors; fix = stop dev, `rm -rf .next`, restart).
   `rm -rf /tmp/cosmos-build && mkdir /tmp/cosmos-build && tar --exclude=.next --exclude=node_modules --exclude=.git -cf - . | tar -xf - -C /tmp/cosmos-build && ln -s "$PWD/node_modules" /tmp/cosmos-build/node_modules && (cd /tmp/cosmos-build && npx next build)`
 - Visual checks: copy the repo to `/tmp/cosmos-preview`, delete `src/middleware.js` there, stub `api/me`, `api/clients`, `api/clients/me`, `api/login`, `api/log` with fixed JSON, run `npx next dev -p 3101`, then use the browser tools or headless Chrome (`/opt/google/chrome/chrome --headless=new --window-size=W,H --screenshot=out.png <url>`). Stop only the preview PIDs when done and delete the temp dirs.
+- User Guide screenshots (`scripts/user-guide/`): start a preview copy as above (no `src/middleware.js`; the
+  scripts intercept all `/api/**` themselves, so the dummy `.env.local` is enough), install `playwright-core`
+  and `sharp` outside the repo (e.g. `/tmp/shots`), then
+  `NODE_PATH=/tmp/shots/node_modules BASE=http://localhost:3101 CHROME_PATH=/usr/bin/google-chrome [ONLY=a,b] node scripts/user-guide/generate-screenshots.cjs`
+  (rewrites `public/images/user-guide/*.webp`; set `OUT` to write elsewhere, `ONLY` to run some sections). Copy changed source to the preview copy first. Fixtures live in `fixtures.cjs` — fake data only.
 - The Google Fonts request can fail in sandboxes (build retries and still passes).
 - Before restyling any phase modal, measure `.onb-modal` width/height, header and footer at 1920×1080, 1440×900 and 1104×792 and compare after.
 - Keep `data-log-title` attributes when moving buttons; keep inputs' `required`/handlers when restyling forms.

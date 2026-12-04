@@ -17,13 +17,15 @@ import { getRoleLabel } from "@/lib/roles";
 import { useUser } from "@/app/context/UserContext";
 import { getDashboardPageSize } from "@/lib/dashboardPagination";
 
+const NO_FIELDS = [];
+
 export default function GenericTable({
   title = "Table",
   description = "",
   className = "",
   data = [],
   columns = [],
-  filterableFields = [],
+  filterableFields = NO_FIELDS,
   actions = [],
   loading = false,
   onUserCreated,

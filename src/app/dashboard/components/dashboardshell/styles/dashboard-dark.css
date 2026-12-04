@@ -85,6 +85,8 @@ html[data-dashboard-theme="dark"] .dashboard-sidebar-logo-container {
 html[data-dashboard-theme="dark"] .menu-options { color: var(--dm-muted); }
 html[data-dashboard-theme="dark"] .menu-options:hover { background: var(--dm-violet-bg); color: var(--dm-text); }
 html[data-dashboard-theme="dark"] .menu-options.active { color: #fff; }
+html[data-dashboard-theme="dark"] .menu-group-header.has-active { color: var(--dm-teal); }
+html[data-dashboard-theme="dark"] .menu-group-items-list { border-left-color: var(--dm-border); }
 
 html[data-dashboard-theme="dark"] :is(
   .dashboard-sidebar-toggle:hover, .dashboard-header-icon-button:hover,

@@ -57,68 +57,26 @@ export const dashboardConfigs = {
   supervisor: {
     header: { logoText: "Compliance Officer", searchPlaceholder: "Search clients, teams, submitted information, documents, reports..." },
     sidebar: {
+      groups: {
+        management: { label: "Management", icon: "groupmanagement" },
+        onboarding: { label: "Client Onboarding", icon: "grouponboarding" },
+        submissions: { label: "Submissions", icon: "groupsubmissions" },
+      },
       menu: [
-        {
-          key: "dashboard",
-          label: "Dashboard",
-          iconlink: "/images/dashboard.png",
-        },
-        {
-          key: "rms",
-          label: "Investment Managers",
-          iconlink: "/images/Relationshipmanager.png",
-        },
-        {
-          key: "teams",
-          label: "Teams",
-          iconlink: "/images/multiple-users-silhouette.png",
-        },
-        {
-          key: "clients",
-          label: "Clients",
-          iconlink: "/images/clients.png",
-        },
-        {
-          key: "onboardingstatus",
-          label: "Onboarding Status",
-          iconlink: "/images/OnboardingStatus.png",
-        },
-        {
-          key: "approvals",
-          label: "Pending Approvals",
-          iconlink: "/images/tick-filled-white.svg",
-        },
-        {
-          key: "underreview",
-          label: "Under Review",
-          iconlink: "/images/under-review-white.svg",
-        },
-        {
-          key: "reports",
-          label: "Reports",
-          iconlink: "/images/report.png",
-        },
-        {
-          key: "notifications",
-          label: "Notifications",
-          iconlink: "/images/bell-filled-white.svg",
-        },
-        {
-          key: "submissions",
-          label: "Submitted Information",
-          iconlink: "/images/file.png",
-        },
-        {
-          key: "documents",
-          label: "Submitted Documents",
-          iconlink: "/images/file.png",
-        },
-        {
-          key: "profile",
-          label: "Settings",
-          icon: "settings",
-          iconlink: "/images/settings.png",
-        },
+        { key: "dashboard", label: "Dashboard", iconlink: "/images/dashboard.png" },
+        { key: "rms", label: "Investment Managers", group: "management", iconlink: "/images/Relationshipmanager.png" },
+        { key: "teams", label: "Teams", group: "management", iconlink: "/images/multiple-users-silhouette.png" },
+        { key: "reports", label: "Reports", group: "management", iconlink: "/images/report.png" },
+        { key: "clients", label: "Clients", group: "onboarding", iconlink: "/images/clients.png" },
+        { key: "onboardingstatus", label: "Onboarding Status", group: "onboarding", iconlink: "/images/OnboardingStatus.png" },
+        { key: "approvals", label: "Pending Approvals", group: "onboarding", iconlink: "/images/tick-filled-white.svg" },
+        { key: "underreview", label: "Under Review", group: "onboarding", iconlink: "/images/under-review-white.svg" },
+        { key: "submissions", label: "Client Information", group: "submissions", iconlink: "/images/file.png" },
+        { key: "documents", label: "Client Documents", group: "submissions", iconlink: "/images/file.png" },
+        { key: "imattachments", label: "IM Attachments", group: "submissions", icon: "imattachments" },
+        { key: "notifications", label: "Notifications", iconlink: "/images/bell-filled-white.svg" },
+        { key: "profile", label: "Settings", icon: "settings", iconlink: "/images/settings.png" },
+        { key: "userguide", label: "User Guide", icon: "userguide" },
         { key: "help", label: "Help", icon: "help" },
       ],
     },

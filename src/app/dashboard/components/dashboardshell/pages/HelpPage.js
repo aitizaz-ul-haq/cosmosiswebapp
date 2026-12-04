@@ -100,7 +100,10 @@ export default function HelpPage({ onNavigate }) {
             <header className="compliance-help-section-header">
               <span className="compliance-help-section-icon"><Icon name={section.icon} size={22} /></span>
               <div className="compliance-help-section-title"><h2 id={`help-section-${section.key}`} tabIndex={-1}><UiText text={section.title} /></h2><p><UiText text={section.description} /></p></div>
-              {onNavigate && section.key !== "help" && <button type="button" className="compliance-help-open" onClick={() => onNavigate(section.key)} aria-label={tUi("Open {value0}", { value0: section.title })} data-log-title={`Help: open ${section.title}`}><UiText text={"Open section"} /><Icon name="chevronRight" size={17} /></button>}
+              {onNavigate && section.key !== "help" && <div className="compliance-help-actions">
+                <button type="button" className="compliance-help-open compliance-help-guide" onClick={() => onNavigate("userguide")} aria-label={tUi("Open {value0}", { value0: tUi("User Guide") })} data-log-title={`Help: go to guide from ${section.title}`}><Icon name="userguide" size={17} /><UiText text={"Go to guide"} /></button>
+                <button type="button" className="compliance-help-open" onClick={() => onNavigate(section.key)} aria-label={tUi("Open {value0}", { value0: section.title })} data-log-title={`Help: open ${section.title}`}><UiText text={"Open section"} /><Icon name="chevronRight" size={17} /></button>
+              </div>}
             </header>
             <div className="compliance-help-functions">
               {section.functions.map((item) => <article className="compliance-help-function" key={item.title}><h3><UiText text={item.title} /></h3><p><UiText text={item.action} /></p><p className="compliance-help-data"><strong><UiText text={"Data and fields: "} /></strong><UiText text={item.data} /></p>{item.note && <p className="compliance-help-note"><Icon name="info" size={17} /><span><UiText text={item.note} /></span></p>}</article>)}

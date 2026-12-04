@@ -10,9 +10,11 @@ import rootextras from "./translations/rootextras.json";
 import passkeys from "./translations/passkeys.json";
 import securitysections from "./translations/securitysections.json";
 import appearance from "./translations/appearance.json";
+import userguide from "./translations/userguide.json";
+import sidebargroups from "./translations/sidebargroups.json";
 
 export const TRANSLATION_LANGUAGES = ["de", "fr", "es", "it", "pl", "nl", "pt", "sv", "tr"];
-export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras, ...passkeys, ...appearance, ...securitysections };
+export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras, ...passkeys, ...appearance, ...userguide, ...sidebargroups, ...securitysections };
 
 const normalize = (text) => text.replace(/\s+/g, " ").trim();
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);

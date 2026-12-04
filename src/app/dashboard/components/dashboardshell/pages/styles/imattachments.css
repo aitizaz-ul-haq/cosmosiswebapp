@@ -1,0 +1,6 @@
+.im-attachments-page { --ia-surface: #fff; --ia-border: #e6e9f1; --ia-text: #58658d; --ia-muted: #7281af; --ia-accent: #17b89b; --ia-accent-bg: #e3f8f2; }
+.im-attachments-empty { display: grid; min-height: 340px; place-content: center; justify-items: center; gap: 10px; padding: 24px; border: 1px solid var(--ia-border); border-radius: 16px; background: var(--ia-surface); color: var(--ia-muted); text-align: center; }
+.im-attachments-empty > svg { box-sizing: content-box; padding: 14px; border-radius: 14px; background: var(--ia-accent-bg); color: var(--ia-accent); }
+.im-attachments-empty h2 { margin: 0; color: var(--ia-text); font-size: 18px; font-weight: 600; }
+.im-attachments-empty p { margin: 0; font-size: 14px; }
+html[data-dashboard-theme="dark"] .im-attachments-page { --ia-surface: var(--dm-surface); --ia-border: var(--dm-border); --ia-text: var(--dm-text); --ia-muted: var(--dm-muted); --ia-accent: var(--dm-teal); --ia-accent-bg: var(--dm-green-bg, #12332f); }
