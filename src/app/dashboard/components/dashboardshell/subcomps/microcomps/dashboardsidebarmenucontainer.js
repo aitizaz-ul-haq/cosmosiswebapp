@@ -24,16 +24,17 @@ export default function DashboardSidebarMenuContainer({ config, activeMenu, setA
   const activeGroup = menu.find((item) => item.key === activeMenu)?.group;
   const [openGroup, setOpenGroup] = useState(activeGroup || null);
 
-  // Opening a page (from the sidebar, search or Help) reveals its dropdown and closes the others.
+  // Opening a page (from the sidebar, search or Help) reveals its dropdown and closes the others;
+  // a page outside every dropdown closes them all.
   useEffect(() => {
-    if (activeGroup) setOpenGroup(activeGroup);
+    setOpenGroup(activeGroup || null);
   }, [activeGroup]);
 
   // Accordion: only one dropdown is open at a time.
   const toggleGroup = (key) => setOpenGroup((current) => (current === key ? null : key));
 
   const renderItem = (item, nested = false) => (
-    <button type="button" className={`menu-options${nested ? " is-nested" : ""} ${activeMenu === item.key ? "active" : ""}`} key={item.key} onClick={() => setActiveMenu?.(item.key)} data-log-title={`Menu: ${item.label}`} aria-current={activeMenu === item.key ? "page" : undefined} title={collapsed ? tUi(item.label) : undefined}>
+    <button type="button" className={`menu-options${nested ? " is-nested" : ""} ${activeMenu === item.key ? "active" : ""}`} key={item.key} onClick={() => { if (!nested) setOpenGroup(null); setActiveMenu?.(item.key); }} data-log-title={`Menu: ${item.label}`} aria-current={activeMenu === item.key ? "page" : undefined} title={collapsed ? tUi(item.label) : undefined}>
       <DashboardShellIcon name={item.icon || (item.key === "onboarding" ? "companies" : item.key)} size={nested ? 22 : 24} />
       <span className="menu-options-label"><UiText text={item.label} /></span>
     </button>

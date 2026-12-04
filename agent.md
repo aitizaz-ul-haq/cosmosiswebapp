@@ -13,6 +13,21 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 6 Dec 2026
 
+- **Quick Actions moved to a full-width row under the four stat cards** (`.dsh-quick-panel` / `.dsh-quick-row`, 8 tiles:
+  Pending Approvals, Under Review, Onboarding Status, Reports, Investment Managers, Teams, Client Documents, IM
+  Attachments; defined in the `quickActions` array at the top of `SupervisorDashboard.js`; 8 columns → 4 ≤1280px → 2 ≤600px).
+  Its old third column in the progress row is now an **Under Review** panel (up to 5 clients via `clientUnderReview`,
+  "View all" → `underreview`). Extra phrases are in `translations/supervisordashboard.json`.
+- **Compliance Officer dashboard refreshed** (`pages/SupervisorDashboard.js`): the four stat cards, Onboarding Progress,
+  Pending Approvals and Investment Manager Performance are unchanged. The submissions table is now titled
+  "Recent Client Information" ("View client information"). New third row (`.dsh-grid--supervisor-sections`, 3 equal
+  columns → 2 columns ≤1150px → 1 column ≤850px) mirrors the sidebar sections: **Teams** (up to 4 teams from `/api/teams`:
+  name, "Led by …", member count), **Client Documents** (aggregate counts only from `/api/client-documents`: documents
+  uploaded + clients with documents, no names; "Open Client Documents" button) and **IM Attachments** (empty-state
+  placeholder until that page gets content). Two extra requests were added to the existing `Promise.allSettled`.
+  CSS in `dashboard/dashboard-ui.css` (end of file) and `styles/dashboard-dark-cards.css` (`.dsh-figure`); 10 new phrases
+  × 9 languages in `translations/supervisordashboard.json` (imported in `catalog.js`). The User Guide's Dashboard
+  screenshots/steps (and "Recently Submitted Information" wording) are now stale.
 - **Compliance Officer sidebar is now grouped (dropdowns).** Order: Dashboard; Management ▾ (Investment Managers,
   Teams, Reports); Client Onboarding ▾ (Clients, Onboarding Status, Pending Approvals, Under Review);
   Submissions ▾ (Client Information, Client Documents, IM Attachments); Notifications, Settings, User Guide, Help.
@@ -22,7 +37,8 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   - `dashboardsidebarmenucontainer.js` groups consecutive items with the same `group` into `.menu-group` (header button
     with `aria-expanded`/`aria-controls` + chevron, panel `.menu-group-items`, nested `.menu-options.is-nested`).
     Accordion: only one group is open at a time (`openGroup` state); opening one closes the others, the active item's group is open
-    initially, and a newly active menu (sidebar, search, Help) opens its group and closes the rest.
+    initially, and a newly active menu (sidebar, search, Help) opens its group and closes the rest. Clicking (or navigating to) a
+    non-dropdown item (Dashboard, Notifications, Settings, User Guide, Help) closes every open dropdown.
   - **Open/close animation**: `.menu-group-items` is a CSS grid whose row animates `0fr` ↔ `1fr` (+ opacity; `visibility`
     flips after the close so closed items are not focusable), wrapping `.menu-group-items-list` (`overflow:hidden`, border,
     indent; the 5px top gap is a margin on its first child so a closed group takes no space). The chevron rotates; reduced
@@ -1152,6 +1168,10 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 6 Dec 2026 — Compliance Officer dashboard: Teams / Client Documents / IM Attachments row
+- Changed: `pages/SupervisorDashboard.js`, `pages/dashboard/dashboard-ui.css`, `styles/dashboard-dark-cards.css`, `lib/i18n/catalog.js`.
+  New: `translations/supervisordashboard.json`.
 
 ### 6 Dec 2026 — Grouped Compliance Officer sidebar + IM Attachments page
 - New: `pages/IMAttachmentsPage.js`, `pages/styles/imattachments.css`, `translations/sidebargroups.json`.

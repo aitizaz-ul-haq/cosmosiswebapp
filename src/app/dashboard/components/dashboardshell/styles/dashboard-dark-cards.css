@@ -257,3 +257,12 @@ html[data-dashboard-theme="dark"] .profile-message.error {
   background-color: var(--dm-red-bg);
   border-color: #ac546a;
 }
+
+html[data-dashboard-theme="dark"] .dsh-figure {
+  background-color: var(--dm-bg);
+  border-color: var(--dm-border);
+}
+
+html[data-dashboard-theme="dark"] .dsh-figure strong {
+  color: var(--dm-text);
+}

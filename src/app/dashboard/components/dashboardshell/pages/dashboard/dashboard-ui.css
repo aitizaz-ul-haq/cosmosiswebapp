@@ -183,3 +183,26 @@
 /* Sparkline stat captions sit at the card bottom in normal flow so larger font sizes grow the card instead of overlapping the value. */
 .dsh-stat--sparkline .dsh-stat-copy { align-self: stretch; display: flex; flex-direction: column; flex: 1 1 0; }
 .dsh-stat--sparkline .dsh-stat-description { position: static; left: auto; bottom: auto; margin-top: auto; padding-top: 4px; max-width: calc(100% - 72px); }
+
+/* Compliance Officer dashboard: Teams, Client Documents and IM Attachments overview row. */
+.dsh-grid--supervisor-sections { grid-template-columns: repeat(3, 1fr); }
+.dsh-grid--supervisor-sections .dsh-panel { min-height: 230px; }
+.dsh-team-list .dsh-list-row { min-height: 51px; }
+.dsh-team-list .dsh-list-icon { width: 36px; height: 36px; flex-basis: 36px; border-radius: 12px; }
+.dsh-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+.dsh-figure { display: flex; flex-direction: column; gap: 6px; padding: 16px 14px; border: 1px solid var(--dsh-line); border-radius: 10px; background: #f8f9fe; }
+.dsh-figure strong { color: var(--dsh-ink); font-size: 30px; line-height: 1; font-weight: 600; }
+.dsh-figure span { color: var(--dsh-muted); font-size: 12px; line-height: 1.3; }
+.dsh-section-button { align-self: flex-start; margin-top: auto; padding: 9px 14px; font-size: 12px; }
+@media(max-width:1150px) { .dsh-grid--supervisor-sections { grid-template-columns: 1fr 1fr; } .dsh-grid--supervisor-sections > :last-child { grid-column: 1/-1; } }
+@media(max-width:850px) { .dsh-grid--supervisor-sections { grid-template-columns: 1fr; } }
+
+/* Compliance Officer dashboard: quick action tiles in one row under the stat cards. */
+.dsh-quick-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; padding-top: 2px; }
+.dsh-quick { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0; padding: 12px 8px; border: 0; border-radius: 12px; text-align: center; cursor: pointer; transition: filter .2s ease, transform .2s ease; }
+.dsh-quick:hover { filter: brightness(1.04); transform: translateY(-2px); }
+.dsh-quick-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, currentColor 9%, transparent); }
+.dsh-quick strong { color: var(--dsh-ink); font-size: 12px; line-height: 1.25; font-weight: 600; }
+@media(max-width:1280px) { .dsh-quick-row { grid-template-columns: repeat(4, 1fr); } }
+@media(max-width:600px) { .dsh-quick-row { grid-template-columns: repeat(2, 1fr); } }
+@media(prefers-reduced-motion:reduce) { .dsh-quick { transition: none; } .dsh-quick:hover { transform: none; } }

@@ -1,0 +1,167 @@
+{
+  "Recent Client Information": [
+    "Aktuelle Kundeninformationen",
+    "Informations clients récentes",
+    "Información reciente de clientes",
+    "Informazioni recenti sui clienti",
+    "Ostatnie informacje o klientach",
+    "Recente cliëntinformatie",
+    "Informações recentes de clientes",
+    "Senaste klientinformation",
+    "Son Müşteri Bilgileri"
+  ],
+  "View client information": [
+    "Kundeninformationen anzeigen",
+    "Voir les informations clients",
+    "Ver información de clientes",
+    "Visualizza informazioni sui clienti",
+    "Zobacz informacje o klientach",
+    "Cliëntinformatie bekijken",
+    "Ver informações de clientes",
+    "Visa klientinformation",
+    "Müşteri bilgilerini görüntüle"
+  ],
+  "Documents uploaded": [
+    "Hochgeladene Dokumente",
+    "Documents téléversés",
+    "Documentos subidos",
+    "Documenti caricati",
+    "Przesłane dokumenty",
+    "Geüploade documenten",
+    "Documentos carregados",
+    "Uppladdade dokument",
+    "Yüklenen belgeler"
+  ],
+  "Clients with documents": [
+    "Kunden mit Dokumenten",
+    "Clients avec documents",
+    "Clientes con documentos",
+    "Clienti con documenti",
+    "Klienci z dokumentami",
+    "Cliënten met documenten",
+    "Clientes com documentos",
+    "Klienter med dokument",
+    "Belgesi olan müşteriler"
+  ],
+  "Open Client Documents": [
+    "Kundendokumente öffnen",
+    "Ouvrir les documents des clients",
+    "Abrir documentos de clientes",
+    "Apri documenti dei clienti",
+    "Otwórz dokumenty klientów",
+    "Cliëntdocumenten openen",
+    "Abrir documentos de clientes",
+    "Öppna klientdokument",
+    "Müşteri belgelerini aç"
+  ],
+  "No teams have been created yet.": [
+    "Es wurden noch keine Teams erstellt.",
+    "Aucune équipe n'a encore été créée.",
+    "Aún no se ha creado ningún equipo.",
+    "Non è stato ancora creato alcun team.",
+    "Nie utworzono jeszcze żadnych zespołów.",
+    "Er zijn nog geen teams aangemaakt.",
+    "Ainda não foi criada nenhuma equipa.",
+    "Inga team har skapats ännu.",
+    "Henüz hiçbir ekip oluşturulmadı."
+  ],
+  "Loading teams…": [
+    "Teams werden geladen…",
+    "Chargement des équipes…",
+    "Cargando equipos…",
+    "Caricamento dei team…",
+    "Ładowanie zespołów…",
+    "Teams laden…",
+    "A carregar equipas…",
+    "Läser in team…",
+    "Ekipler yükleniyor…"
+  ],
+  "{value0} members": [
+    "{value0} Mitglieder",
+    "{value0} membres",
+    "{value0} miembros",
+    "{value0} membri",
+    "{value0} członków",
+    "{value0} leden",
+    "{value0} membros",
+    "{value0} medlemmar",
+    "{value0} üye"
+  ],
+  "{value0} member": [
+    "{value0} Mitglied",
+    "{value0} membre",
+    "{value0} miembro",
+    "{value0} membro",
+    "{value0} członek",
+    "{value0} lid",
+    "{value0} membro",
+    "{value0} medlem",
+    "{value0} üye"
+  ],
+  "Led by {value0}": [
+    "Geleitet von {value0}",
+    "Dirigée par {value0}",
+    "Dirigido por {value0}",
+    "Guidato da {value0}",
+    "Lider: {value0}",
+    "Geleid door {value0}",
+    "Liderada por {value0}",
+    "Ledd av {value0}",
+    "Lider: {value0}"
+  ],
+  "Manage Investment Managers": [
+    "Anlageverwalter verwalten",
+    "Gérer les gestionnaires d'investissement",
+    "Gestionar gestores de inversiones",
+    "Gestisci i gestori degli investimenti",
+    "Zarządzaj zarządzającymi inwestycjami",
+    "Beleggingsbeheerders beheren",
+    "Gerir gestores de investimentos",
+    "Hantera investeringsförvaltare",
+    "Yatırım yöneticilerini yönet"
+  ],
+  "Manage Teams": [
+    "Teams verwalten",
+    "Gérer les équipes",
+    "Gestionar equipos",
+    "Gestisci i team",
+    "Zarządzaj zespołami",
+    "Teams beheren",
+    "Gerir equipas",
+    "Hantera team",
+    "Ekipleri yönet"
+  ],
+  "Open IM Attachments": [
+    "Anhänge der Anlageverwalter öffnen",
+    "Ouvrir les pièces jointes des gestionnaires",
+    "Abrir adjuntos de los gestores",
+    "Apri gli allegati dei gestori",
+    "Otwórz załączniki zarządzających",
+    "Bijlagen van beheerders openen",
+    "Abrir anexos dos gestores",
+    "Öppna förvaltarnas bilagor",
+    "Yöneticilerin eklerini aç"
+  ],
+  "Loading under review cases…": [
+    "Fälle in Prüfung werden geladen…",
+    "Chargement des dossiers en cours d'examen…",
+    "Cargando casos en revisión…",
+    "Caricamento dei casi in revisione…",
+    "Ładowanie spraw w trakcie weryfikacji…",
+    "Zaken in beoordeling laden…",
+    "A carregar casos em análise…",
+    "Läser in ärenden under granskning…",
+    "İnceleme altındaki dosyalar yükleniyor…"
+  ],
+  "No cases are currently under review.": [
+    "Derzeit befinden sich keine Fälle in Prüfung.",
+    "Aucun dossier n'est actuellement en cours d'examen.",
+    "Actualmente no hay casos en revisión.",
+    "Al momento nessun caso è in revisione.",
+    "Obecnie żadne sprawy nie są weryfikowane.",
+    "Er zijn momenteel geen zaken in beoordeling.",
+    "Atualmente não há casos em análise.",
+    "Inga ärenden är under granskning just nu.",
+    "Şu anda incelemede olan dosya yok."
+  ]
+}
