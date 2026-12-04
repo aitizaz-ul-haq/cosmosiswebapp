@@ -84,47 +84,26 @@ export const dashboardConfigs = {
   rm: {
     header: { logoText: "Investment Manager", searchPlaceholder: "Search clients, onboarding, submissions, reports..." },
     sidebar: {
+      groups: {
+        management: { label: "Management", icon: "groupmanagement" },
+        onboarding: { label: "Onboarding", icon: "grouponboarding" },
+        submissions: { label: "Submissions", icon: "groupsubmissions" },
+      },
       menu: [
-        {
-          key: "dashboard",
-          label: "Dashboard",
-          iconlink: "/images/dashboard.png",
-        },
-        {
-          key: "clients",
-          label: "Clients",
-          iconlink: "/images/clients.png",
-        },
-        {
-          key: "registry",
-          label: "Awaiting Registry",
-          iconlink: "/images/file.png",
-        },
-        {
-          key: "scheduled",
-          label: "Scheduled",
-          iconlink: "/images/file.png",
-        },
-        {
-          key: "onboardingstatus",
-          label: "Onboarding Status",
-          iconlink: "/images/OnboardingStatus.png",
-        },
-        {
-          key: "notifications",
-          label: "Notifications",
-          iconlink: "/images/bell-filled-white.svg",
-        },
-        {
-          key: "submissions",
-          label: "Submissions",
-          iconlink: "/images/file.png",
-        },
-        {
-          key: "profile",
-          label: "Settings",
-          iconlink: "/images/profile-user.png",
-        },
+        { key: "dashboard", label: "Dashboard", iconlink: "/images/dashboard.png" },
+        { key: "reports", label: "Reports", group: "management", iconlink: "/images/report.png" },
+        { key: "teams", label: "Teams", group: "management", iconlink: "/images/multiple-users-silhouette.png" },
+        { key: "clients", label: "Clients", group: "onboarding", iconlink: "/images/clients.png" },
+        { key: "registry", label: "Awaiting Registry", group: "onboarding", iconlink: "/images/file.png" },
+        { key: "scheduled", label: "Scheduled", group: "onboarding", iconlink: "/images/file.png" },
+        { key: "onboardingstatus", label: "Onboarding Status", group: "onboarding", iconlink: "/images/OnboardingStatus.png" },
+        { key: "submissions", label: "Client Information", group: "submissions", iconlink: "/images/file.png" },
+        { key: "documents", label: "Client Documents", group: "submissions", iconlink: "/images/file.png" },
+        { key: "imattachments", label: "Attachments", group: "submissions", icon: "imattachments" },
+        { key: "notifications", label: "Notifications", iconlink: "/images/bell-filled-white.svg" },
+        { key: "profile", label: "Settings", icon: "settings", iconlink: "/images/profile-user.png" },
+        { key: "userguide", label: "User Guide", icon: "userguide" },
+        { key: "help", label: "Help", icon: "help" },
       ],
     },
   },

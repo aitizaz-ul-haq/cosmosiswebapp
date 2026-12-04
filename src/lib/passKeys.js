@@ -9,7 +9,7 @@ export const PASS_KEY_LOCK_MS = 5 * 60 * 1000;
 // "documents" = Pass Key 2 (Submitted Documents).
 export const PASS_KEY_SECTIONS = {
   information: { number: 1, label: "Submitted Information", roles: ["rm", "supervisor"] },
-  documents: { number: 2, label: "Submitted Documents", roles: ["supervisor"] },
+  documents: { number: 2, label: "Submitted Documents", roles: ["rm", "supervisor"] },
 };
 
 export const sectionsForRole = (role) =>

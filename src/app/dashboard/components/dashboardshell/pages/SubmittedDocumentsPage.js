@@ -220,7 +220,8 @@ export default function SubmittedDocumentsPage({ onCancel }) {
   const { user } = useUser();
   const identity = `${user?.role || ""}:${user?.companyId || ""}:${user?.id || user?._id || ""}`;
   const [verifiedFor, setVerifiedFor] = useState(null);
-  const unlocked = user?.role === "supervisor" && verifiedFor === identity;
+  const allowedRole = user?.role === "supervisor" || user?.role === "rm";
+  const unlocked = allowedRole && verifiedFor === identity;
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -311,7 +312,7 @@ export default function SubmittedDocumentsPage({ onCancel }) {
     { id: "actions", header: "Actions", cell: ({ row }) => <button type="button" className="management-row-action is-edit" disabled={!row.original.documents?.length} title={row.original.documents?.length ? tUi("Review documents for {value0}", { value0: clientName(row.original) }) : tUi("No documents uploaded")} onClick={(event) => openReview(row.original, event)} data-document-client-id={clientId(row.original)} data-log-title={`Review submitted documents: ${clientName(row.original)}`}><Icon name="eye" size={16} /><UiText text={"Review"} /></button> },
   ];
 
-  if (user?.role !== "supervisor") return <p className="submitted-documents-notice"><UiText text={"Submitted documents are reviewed by your Compliance Officer."} /></p>;
+  if (!allowedRole) return <p className="submitted-documents-notice"><UiText text={"Submitted documents are reviewed by your Compliance Officer."} /></p>;
   return <>
     <div className="submitted-documents-protected" aria-hidden={!unlocked} inert={!unlocked ? "" : undefined}>
       {unlocked && error && <div className="submitted-documents-load-error"><p role="alert"><UiText text={error} /></p><ModalButton icon="clock" onClick={() => setLoadVersion((value) => value + 1)} data-log-title="Retry submitted documents"><UiText text={"Retry"} /></ModalButton></div>}

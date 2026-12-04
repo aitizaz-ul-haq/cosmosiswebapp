@@ -1,7 +1,7 @@
 import { FONT_SIZE_SETTINGS_ENABLED } from "@/lib/userPreferences";
 
-const tableSearch = "The field filter includes every data column displayed in the table. Choose All Fields to search across them, or choose one column and type in Search. Clear the search to restore the list. The page controls show up to 10 records at a time and move between matching results.";
-const deleteConfirmation = "Delete opens a confirmation window naming the selected record. Enter your own account password and choose Delete. Cancel or Close leaves the record unchanged; controls wait while the request is being processed.";
+export const tableSearch = "The field filter includes every data column displayed in the table. Choose All Fields to search across them, or choose one column and type in Search. Clear the search to restore the list. The page controls show up to 10 records at a time and move between matching results.";
+export const deleteConfirmation = "Delete opens a confirmation window naming the selected record. Enter your own account password and choose Delete. Cancel or Close leaves the record unchanged; controls wait while the request is being processed.";
 const approvalDetails = "Full name, email, phone, status, onboarding type, assigned Investment Manager, shared Investment Managers, assigned by, Investment Manager remarks and creation date.";
 
 // Describe the controls that exist today. Keep unavailable features explicit so Help

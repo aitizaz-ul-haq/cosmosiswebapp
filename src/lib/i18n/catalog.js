@@ -13,9 +13,10 @@ import appearance from "./translations/appearance.json";
 import userguide from "./translations/userguide.json";
 import sidebargroups from "./translations/sidebargroups.json";
 import supervisordashboard from "./translations/supervisordashboard.json";
+import rmguide from "./translations/rmguide.json";
 
 export const TRANSLATION_LANGUAGES = ["de", "fr", "es", "it", "pl", "nl", "pt", "sv", "tr"];
-export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras, ...passkeys, ...appearance, ...userguide, ...sidebargroups, ...supervisordashboard, ...securitysections };
+export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras, ...passkeys, ...appearance, ...userguide, ...sidebargroups, ...supervisordashboard, ...rmguide, ...securitysections };
 
 const normalize = (text) => text.replace(/\s+/g, " ").trim();
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);

@@ -7,10 +7,12 @@ import User from "@/models/User";
 
 export const dynamic = "force-dynamic";
 
-function authorize(req) {
+// Compliance Officers manage teams; Investment Managers may only read the teams they lead or belong to.
+function authorize(req, { allowRm = false } = {}) {
   const user = verifyToken(req);
   if (!user) return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (user.role !== "supervisor" || !isTeamObjectId(user.companyId) || !isTeamObjectId(user.id)) {
+  const roleAllowed = user.role === "supervisor" || (allowRm && user.role === "rm");
+  if (!roleAllowed || !isTeamObjectId(user.companyId) || !isTeamObjectId(user.id)) {
     return { response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }
   return { user, companyId: user.companyId.toLowerCase() };
@@ -81,11 +83,16 @@ const invalidAssignments = () => NextResponse.json(
 );
 
 export async function GET(req) {
-  const auth = authorize(req);
+  const auth = authorize(req, { allowRm: true });
   if (auth.response) return auth.response;
   try {
     await connectToDatabase();
-    const teams = await Team.find({ companyId: auth.companyId }).sort({ createdAt: -1 }).lean();
+    const query = { companyId: auth.companyId };
+    if (auth.user.role === "rm") {
+      const id = auth.user.id.toLowerCase();
+      query.$or = [{ leaderUserId: id }, { memberUserIds: id }];
+    }
+    const teams = await Team.find(query).sort({ createdAt: -1 }).lean();
     return NextResponse.json({ teams: await serializeTeams(teams, auth.companyId) });
   } catch (error) {
     return failure(error);

@@ -29,6 +29,12 @@ const managers = [
   rm(5, "Marcus Adler", "m.adler", "+44 20 7946 0155"),
 ];
 
+// Signed-in persona for Investment Manager screenshots (lib.cjs ROLE=rm): Priya Raman.
+const rmMe = {
+  ...managers[1],
+  preferences: { language: "en", theme: "light", headingSize: "default", textSize: "default" },
+};
+
 const person = (u) => ({ _id: u._id, fullName: u.fullName, username: u.username, email: u.email });
 const teams = [
   { _id: oid(300), name: "Private Wealth North", leaderUserId: managers[0]._id, memberUserIds: [managers[1]._id, managers[2]._id], leader: person(managers[0]), members: [person(managers[1]), person(managers[2])], createdAt: "2026-10-01T09:00:00.000Z" },
@@ -38,7 +44,7 @@ const teams = [
 // The preview browser clock is fixed to NOW (lib.cjs) so "this month" always has data, whatever day the script runs.
 const NOW = new Date(new Date().getFullYear(), new Date().getMonth(), 27, 12, 0, 0);
 const daysAgo = (days) => new Date(NOW.getTime() - days * 86400000).toISOString();
-const CREATED_DAYS = [1, 2, 4, 6, 8, 11, 14, 18, 22, 26, 33, 38, 1];
+const CREATED_DAYS = [1, 2, 4, 6, 8, 11, 14, 18, 22, 26, 33, 38, 1, 3];
 const client = (n, fullName, status, extra = {}) => {
   const slug = fullName.toLowerCase().replace(/[^a-z]+/g, ".");
   const manager = managers[n % 5];
@@ -65,6 +71,7 @@ const clients = [
   client(11, "Beatrice Ellwood", "under_review", { onboarding: submitted(6) }),
   client(12, "Jasper Whitlock", "ongoing", { onboarding: { status: "in_progress", currentStep: 2, completedSteps: [1] } }),
   client(13, "Lydia Brennan", "scheduled", { onboarding: { status: "not_started", completedSteps: [] }, scheduledRegistrationAt: new Date(NOW.getTime() + 5 * 86400000).toISOString(), scheduledCountry: "United Kingdom", scheduledCity: "London", scheduledTimeZone: "Europe/London" }),
+  client(14, "Felix Marchant", "register", { onboarding: submitted(3) }),
 ];
 
 const doc = (n, name, mimeType, sizeBytes, days) => ({ id: oid(900 + n), name, mimeType, sizeBytes, uploadedAt: daysAgo(days), url: `/guide-docs/${n}` });
@@ -74,4 +81,4 @@ const documentClients = [3, 7, 9].map((n, i) => {
   return { _id: c._id, profileId: c.profileId, fullName: c.fullName, username: c.username, documentCount: documents.length, documents, knownSizeBytes: documents.reduce((t, d) => t + d.sizeBytes, 0), totalSizeBytes: documents.reduce((t, d) => t + d.sizeBytes, 0), unknownSizeCount: 0 };
 });
 
-module.exports = { NOW, me, managers, teams, clients, documentClients, company, COMPANY_ID, COMPANY, oid };
+module.exports = { NOW, me, rmMe, managers, teams, clients, documentClients, company, COMPANY_ID, COMPANY, oid };

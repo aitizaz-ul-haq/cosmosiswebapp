@@ -9,7 +9,8 @@ import HelpMagnifier from "./HelpMagnifier";
 import "./styles/managementtable.css";
 import "./styles/help.css";
 
-export default function HelpPage({ onNavigate }) {
+// The Compliance Officer content is the default; the Investment Manager dashboard passes its own sections.
+export default function HelpPage({ onNavigate, sections: helpSections = complianceHelpSections, description = "Explore every Compliance Officer section, its functions, actions and window contents." }) {
   const { t: tUi } = useTranslation();
   const [query, setQuery] = useState("");
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -46,8 +47,8 @@ export default function HelpPage({ onNavigate }) {
   };
   const sections = useMemo(() => {
     const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    if (!terms.length) return complianceHelpSections;
-    return complianceHelpSections.map((section) => {
+    if (!terms.length) return helpSections;
+    return helpSections.map((section) => {
       const functions = section.functions.filter((item) => {
         const text = [section.title, section.description, item.title, item.action, item.data, item.note].filter(Boolean).flatMap((text) => [text, tUi(text)]).join(" ").toLocaleLowerCase();
         const searchableText = /window|viewer|confirmation/.test(text) ? `${text} modal dialog` : text;
@@ -55,7 +56,7 @@ export default function HelpPage({ onNavigate }) {
       });
       return { ...section, functions };
     }).filter((section) => section.functions.length);
-  }, [query, tUi]);
+  }, [query, tUi, helpSections]);
   const functionCount = sections.reduce((count, section) => count + section.functions.length, 0);
   const clearSearch = () => { setQuery(""); searchRef.current?.focus(); };
   const jumpToSection = (event, sectionKey) => {
@@ -69,7 +70,7 @@ export default function HelpPage({ onNavigate }) {
     <div ref={pageRef} className="management-table-page compliance-help-page">
       <header className="management-table-heading">
         <h1 ref={headingRef} tabIndex={-1}><UiText text={"Help"} /></h1>
-        <p><UiText text={"Explore every Compliance Officer section, its functions, actions and window contents."} /></p>
+        <p><UiText text={description} /></p>
       </header>
 
       <div className="compliance-help-search-panel" role="search" aria-label={tUi("Help guide")}>

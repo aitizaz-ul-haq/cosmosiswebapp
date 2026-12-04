@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const INLINE_TYPES = new Set(["application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp", "text/plain"]);
 
 async function serve(req, { params }, head = false) {
-  const session = documentSession(req, ["client", "supervisor"]);
+  const session = documentSession(req, ["client", "supervisor", "rm"]);
   if (session.error) return NextResponse.json({ error: session.error }, { status: session.status });
   const id = params.id;
   if (typeof id !== "string" || !/^[a-f\d]{24}$/i.test(id)) return NextResponse.json({ error: "Invalid document ID." }, { status: 400 });
@@ -26,7 +26,8 @@ async function serve(req, { params }, head = false) {
     const storageId = new mongoose.Types.ObjectId(id);
     const file = await bucket.find({ _id: storageId, "metadata.companyId": user.companyId, ...(user.role === "client" ? { "metadata.userId": user.id } : {}) }).next();
     if (!file) return NextResponse.json({ error: "Document not found." }, { status: 404 });
-    const profile = await ClientProfile.findOne({ _id: file.metadata.profileId, companyId: user.companyId, "documents.uploads.storageId": storageId, ...(user.role === "client" ? { userId: user.id } : {}) }).select("_id").lean();
+    // Investment Managers can only open documents of clients assigned to or shared with them.
+    const profile = await ClientProfile.findOne({ _id: file.metadata.profileId, companyId: user.companyId, "documents.uploads.storageId": storageId, ...(user.role === "client" ? { userId: user.id } : {}), ...(user.role === "rm" ? { $or: [{ assignedToUserId: user.id }, { sharedWithUserIds: user.id }] } : {}) }).select("_id").lean();
     if (!profile) return NextResponse.json({ error: "Document not found." }, { status: 404 });
     const range = documentRange(req.headers.get("range"), file.length);
     if (!range) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${file.length}`, "Cache-Control": "private, no-store" } });

@@ -12,13 +12,19 @@ const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(va
 export async function GET(req) {
   const user = verifyToken(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (user.role !== "supervisor" || !validId(user.companyId) || !validId(user.id)) {
+  // Compliance Officers see every client in the company; Investment Managers only their own or shared clients.
+  if (!["supervisor", "rm"].includes(user.role) || !validId(user.companyId) || !validId(user.id)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const companyId = user.companyId.toLowerCase();
+  const query = { companyId };
+  if (user.role === "rm") {
+    const id = user.id.toLowerCase();
+    query.$or = [{ assignedToUserId: id }, { sharedWithUserIds: id }];
+  }
   try {
     await connectToDatabase();
-    const profiles = await ClientProfile.find({ companyId })
+    const profiles = await ClientProfile.find(query)
       .select("_id userId documents.uploads")
       .populate({ path: "userId", model: User, select: "_id fullName username", match: { companyId, role: "client" } })
       .sort({ createdAt: -1 })

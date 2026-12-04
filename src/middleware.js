@@ -43,6 +43,8 @@ const ROLE_RULES = {
     "/dashboard",
     "/api/users",
     "/api/clients",
+    "/api/teams",
+    "/api/client-documents",
     "/api/notification-reads",
     "/api/me",
     "/api/logout",

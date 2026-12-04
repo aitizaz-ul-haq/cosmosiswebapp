@@ -84,7 +84,8 @@ function StepReel({ steps, stepIndex, onSelect }) {
   );
 }
 
-export default function UserGuidePage() {
+// The Compliance Officer guide is the default; the Investment Manager dashboard passes its own sections/topics.
+export default function UserGuidePage({ sections = userGuideSections, topics = userGuideTopics, description = "Step-by-step guides with screenshots for everything you can do as a Compliance Officer.", searchExample = "Search for a topic, e.g. add investment manager" }) {
   const { t: tUi } = useTranslation();
   const listId = useId();
   const searchRef = useRef(null);
@@ -94,9 +95,9 @@ export default function UserGuidePage() {
   const [topicId, setTopicId] = useState(null);
   const [stepIndex, setStepIndex] = useState(0);
 
-  const topic = useMemo(() => userGuideTopics.find((item) => item.id === topicId) || null, [topicId]);
+  const topic = useMemo(() => topics.find((item) => item.id === topicId) || null, [topicId, topics]);
 
-  const searchIndex = useMemo(() => userGuideTopics.map((item) => {
+  const searchIndex = useMemo(() => topics.map((item) => {
     const both = (value) => normalize(`${value} ${tUi(value)}`);
     return {
       topic: item,
@@ -105,20 +106,20 @@ export default function UserGuidePage() {
       section: both(item.section),
       steps: item.steps.map((entry) => both(entry.text)).join(" "),
     };
-  }), [tUi]);
+  }), [tUi, topics]);
 
   const terms = useMemo(() => parseQuery(query), [query]);
 
   // Instant results: an empty search lists every topic by section; typing ranks the matching topics.
   const options = useMemo(() => {
     if (!terms.length) {
-      return userGuideSections.flatMap((section) => userGuideTopics.filter((item) => item.section === section).map((item) => ({ topic: item, group: section })));
+      return sections.flatMap((section) => topics.filter((item) => item.section === section).map((item) => ({ topic: item, group: section })));
     }
     return searchIndex
       .map((entry, order) => ({ topic: entry.topic, score: scoreTopic(entry, terms), order }))
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score || a.order - b.order);
-  }, [searchIndex, terms]);
+  }, [searchIndex, terms, sections, topics]);
 
   // Warm the cache so moving between steps never shows an empty frame.
   useEffect(() => {
@@ -158,7 +159,7 @@ export default function UserGuidePage() {
     <div className="management-table-page user-guide-page">
       <header className="management-table-heading">
         <h1><UiText text={"User Guide"} /></h1>
-        <p><UiText text={"Step-by-step guides with screenshots for everything you can do as a Compliance Officer."} /></p>
+        <p><UiText text={description} /></p>
       </header>
 
       <section className="user-guide-panel" aria-labelledby="user-guide-panel-title">
@@ -176,7 +177,7 @@ export default function UserGuidePage() {
               aria-activedescendant={showSuggestions && options[activeIndex] ? `${listId}-option-${activeIndex}` : undefined}
               aria-label={tUi("Search for a topic")}
               value={query}
-              placeholder={tUi("Search for a topic, e.g. add investment manager")}
+              placeholder={tUi(searchExample)}
               autoComplete="off"
               onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); setSuggestionsOpen(true); }}
               onFocus={(event) => { setSuggestionsOpen(true); event.target.select(); }}
@@ -204,7 +205,7 @@ export default function UserGuidePage() {
           {query && <button type="button" className="user-guide-clear" onClick={clearSearch} data-log-title="Clear User Guide search"><Icon name="x" size={16} /><UiText text={"Clear search"} /></button>}
         </div>
         <ul className="user-guide-tags" aria-label={tUi("Popular topics")}>
-          {userGuideTopics.filter((item) => item.featured).map((item) => (
+          {topics.filter((item) => item.featured).map((item) => (
             <li key={item.id}>
               <button type="button" className={`mk-pill tone-${item.tone} user-guide-tag${item.id === topicId ? " is-selected" : ""}`} aria-pressed={item.id === topicId} onClick={() => openTopic(item)} data-log-title={`User Guide: ${item.tag}`}>
                 <UiText text={item.tag} />

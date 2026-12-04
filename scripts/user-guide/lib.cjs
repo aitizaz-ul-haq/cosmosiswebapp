@@ -17,7 +17,7 @@ async function open({ width = 1600, height = 900 } = {}) {
     const url = new URL(route.request().url());
     const path = url.pathname;
     const method = route.request().method();
-    if (path === "/api/me") return json(route, { success: true, user: fx.me });
+    if (path === "/api/me") return json(route, { success: true, user: process.env.ROLE === "rm" ? fx.rmMe : fx.me });
     if (path === "/api/users") return method === "GET" ? json(route, url.searchParams.get("count") ? { count: fx.managers.length } : { users: fx.managers }) : json(route, { success: true, user: fx.managers[0] });
     if (path === "/api/teams") return method === "GET" ? json(route, { teams: fx.teams }) : json(route, { team: fx.teams[0] });
     if (path === "/api/clients") {
@@ -42,9 +42,16 @@ async function open({ width = 1600, height = 900 } = {}) {
 
 async function menu(page, label) {
   const item = page.locator(".menu-options:not(.menu-group-header)", { hasText: new RegExp(`^\\s*${label}\\s*$`) }).first();
-  // Items inside a collapsed sidebar dropdown are hidden: open the dropdowns until the item shows.
-  const headers = page.locator(".menu-group-header[aria-expanded=false]");
-  while (!(await item.isVisible()) && (await headers.count())) await headers.first().click();
+  // Items inside a collapsed sidebar dropdown are hidden. The dropdowns are an accordion (opening one closes
+  // the rest), so try each group header in turn until the item shows.
+  if (!(await item.isVisible())) {
+    const headers = page.locator(".menu-group-header");
+    const count = await headers.count();
+    for (let i = 0; i < count && !(await item.isVisible()); i += 1) {
+      await headers.nth(i).click();
+      await page.waitForTimeout(400);
+    }
+  }
   await item.click();
   await page.waitForTimeout(2200);
 }

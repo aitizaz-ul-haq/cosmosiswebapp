@@ -38,6 +38,9 @@ import SupervisorDashboard from "./components/dashboardshell/pages/SupervisorDas
 import SuperAdminDashboard from "./components/dashboardshell/pages/SuperAdminDashboard";
 
 import NotificationsPage from "./components/dashboardshell/pages/NotificationsPage";
+import RMTeamsPage from "./components/dashboardshell/pages/RMTeamsPage";
+import { rmHelpSections } from "./components/dashboardshell/pages/rmHelpContent";
+import { rmUserGuideSections, rmUserGuideTopics } from "./components/dashboardshell/pages/rmUserGuideContent";
 // import SettingsPage from "./components/dashboardshell/pages/SettingsPage";
 // import DemoUsers from "./components/dashboardshell/pages/DemoUsers";
 // import DemoRequests from "./components/dashboardshell/pages/DemoRequests";
@@ -92,6 +95,11 @@ const getPageMap = (userRole, setActiveMenu) => {
   if (userRole === "rm") {
     return {
       ...baseMap,
+      teams: <RMTeamsPage />,
+      documents: <SubmittedDocumentsPage onCancel={() => setActiveMenu("dashboard")} />,
+      imattachments: <IMAttachmentsPage title="Attachments" description="Attach additional client information for your Compliance Officer." emptyText="Attachments you add for your clients will appear here." />,
+      userguide: <UserGuidePage sections={rmUserGuideSections} topics={rmUserGuideTopics} description="Step-by-step guides with screenshots for everything you can do as an Investment Manager." searchExample="Search for a topic, e.g. add client" />,
+      help: <HelpPage onNavigate={setActiveMenu} sections={rmHelpSections} description="Explore every Investment Manager section, its functions, actions and window contents." />,
       dashboard: <RMDashboard />,
     };
   }
