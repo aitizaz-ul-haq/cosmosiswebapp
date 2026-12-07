@@ -2837,16 +2837,16 @@
     "Sök efter instruktionen du vill följa.",
     "Takip etmek istediğiniz açıklamayı arayın."
   ],
-  "Each page shows up to 10 matching records. The Showing and Page counts tell you where you are in the list.": [
-    "Jede Seite zeigt bis zu 10 passende Datensätze. Die Angaben „Angezeigt“ und „Seite“ zeigen Ihre Position in der Liste.",
-    "Chaque page affiche jusqu’à 10 résultats correspondants. Les compteurs d’affichage et de page indiquent votre position dans la liste.",
-    "Cada página muestra hasta 10 registros coincidentes. Los indicadores de resultados y página señalan su posición en la lista.",
-    "Ogni pagina mostra fino a 10 record corrispondenti. I conteggi dei risultati visualizzati e della pagina indicano la tua posizione nell’elenco.",
-    "Każda strona pokazuje maksymalnie 10 pasujących rekordów. Liczniki wyświetlanych rekordów i stron wskazują Twoje miejsce na liście.",
-    "Elke pagina toont maximaal 10 overeenkomende records. De aantallen bij Weergegeven en Pagina geven uw plaats in de lijst aan.",
-    "Cada página mostra até 10 registos correspondentes. Os contadores de resultados apresentados e de página indicam a sua posição na lista.",
-    "Varje sida visar upp till 10 matchande poster. Antalet visade poster och sidnumret visar var du är i listan.",
-    "Her sayfada en fazla 10 eşleşen kayıt gösterilir. Gösterilen kayıt ve sayfa sayıları listedeki konumunuzu belirtir."
+  "Each page shows up to 10 matching records. The Showing count and highlighted page number tell you where you are in the list.": [
+    "Jede Seite zeigt bis zu 10 passende Datensätze. Die Angabe „Angezeigt“ und die hervorgehobene Seitennummer zeigen Ihre Position in der Liste.",
+    "Chaque page affiche jusqu’à 10 résultats correspondants. Le nombre de résultats affichés et le numéro de page en surbrillance indiquent votre position dans la liste.",
+    "Cada página muestra hasta 10 registros coincidentes. El número de resultados mostrados y el número de página resaltado señalan su posición en la lista.",
+    "Ogni pagina mostra fino a 10 record corrispondenti. Il conteggio dei risultati visualizzati e il numero di pagina evidenziato indicano la tua posizione nell’elenco.",
+    "Każda strona pokazuje maksymalnie 10 pasujących rekordów. Licznik wyświetlanych rekordów i wyróżniony numer strony wskazują Twoje miejsce na liście.",
+    "Elke pagina toont maximaal 10 overeenkomende records. Het aantal weergegeven records en het gemarkeerde paginanummer geven uw plaats in de lijst aan.",
+    "Cada página mostra até 10 registos correspondentes. O número de resultados apresentados e o número de página realçado indicam a sua posição na lista.",
+    "Varje sida visar upp till 10 matchande poster. Antalet visade poster och det markerade sidnumret visar var du är i listan.",
+    "Her sayfada en fazla 10 eşleşen kayıt gösterilir. Gösterilen kayıt sayısı ve vurgulanan sayfa numarası listedeki konumunuzu belirtir."
   ],
   "How to move between pages in Awaiting Registry": [
     "So wechseln Sie zwischen Seiten unter „Warten auf Registrierung“",
@@ -3430,5 +3430,82 @@
     "Se não for possível pré-visualizar um tipo de ficheiro, utilize Abrir documento quando estiver disponível.",
     "Om en filtyp inte kan förhandsvisas använder du Öppna dokument när det är tillgängligt.",
     "Bir dosya türü önizlenemiyorsa kullanılabiliyorsa Belgeyi Aç'ı kullanın."
+  ],
+  "Review activity from your clients. Open a notification to see its details and mark it as read.": [
+    "Prüfen Sie die Aktivitäten Ihrer Kunden. Öffnen Sie eine Benachrichtigung, um ihre Details zu sehen und sie als gelesen zu markieren.",
+    "Consultez l’activité de vos clients. Ouvrez une notification pour voir ses détails et la marquer comme lue.",
+    "Revise la actividad de sus clientes. Abra una notificación para ver sus detalles y marcarla como leída.",
+    "Consulta le attività dei tuoi clienti. Apri una notifica per visualizzarne i dettagli e contrassegnarla come letta.",
+    "Przeglądaj aktywność swoich klientów. Otwórz powiadomienie, aby zobaczyć szczegóły i oznaczyć je jako przeczytane.",
+    "Bekijk de activiteit van uw cliënten. Open een melding om de details te bekijken en deze als gelezen te markeren.",
+    "Consulte a atividade dos seus clientes. Abra uma notificação para ver os detalhes e marcá-la como lida.",
+    "Granska dina kunders aktivitet. Öppna en avisering för att se detaljerna och markera den som läst.",
+    "Müşterilerinizin etkinliklerini inceleyin. Ayrıntılarını görmek ve okundu olarak işaretlemek için bir bildirimi açın."
+  ],
+  "Title, Description, Date, Read or Unread status, and Open. Notifications describe recorded New client added, Application submitted and Onboarding completed events for your clients.": [
+    "Titel, Beschreibung, Datum, Status Gelesen oder Ungelesen und Öffnen. Benachrichtigungen zeigen erfasste Ereignisse Ihrer Kunden: Neuer Kunde hinzugefügt, Antrag eingereicht und Onboarding abgeschlossen.",
+    "Titre, Description, Date, statut Lu ou Non lu et Ouvrir. Les notifications décrivent les événements enregistrés pour vos clients : Nouveau client ajouté, Demande soumise et Intégration terminée.",
+    "Título, Descripción, Fecha, estado Leída o No leída y Abrir. Las notificaciones describen los eventos registrados de sus clientes: Nuevo cliente añadido, Solicitud enviada e Incorporación completada.",
+    "Titolo, Descrizione, Data, stato Letta o Non letta e Apri. Le notifiche descrivono gli eventi registrati per i tuoi clienti: Nuovo cliente aggiunto, Domanda inviata e Onboarding completato.",
+    "Tytuł, Opis, Data, status Przeczytane lub Nieprzeczytane oraz Otwórz. Powiadomienia opisują zarejestrowane zdarzenia dotyczące Twoich klientów: Dodano nowego klienta, Wysłano wniosek i Ukończono wdrożenie.",
+    "Titel, Beschrijving, Datum, status Gelezen of Ongelezen en Openen. Meldingen beschrijven geregistreerde gebeurtenissen van uw cliënten: Nieuwe cliënt toegevoegd, Aanvraag ingediend en Onboarding voltooid.",
+    "Título, Descrição, Data, estado Lida ou Não lida e Abrir. As notificações descrevem eventos registados dos seus clientes: Novo cliente adicionado, Candidatura enviada e Integração concluída.",
+    "Titel, Beskrivning, Datum, status Läst eller Oläst och Öppna. Aviseringar beskriver registrerade händelser för dina kunder: Ny kund tillagd, Ansökan inskickad och Introduktion slutförd.",
+    "Başlık, Açıklama, Tarih, Okundu veya Okunmadı durumu ve Aç. Bildirimler, müşterileriniz için kaydedilen Yeni müşteri eklendi, Başvuru gönderildi ve Müşteri kabulü tamamlandı etkinliklerini açıklar."
+  ],
+  "How to retry saving a notification's read status": [
+    "So versuchen Sie erneut, den Lesestatus einer Benachrichtigung zu speichern",
+    "Comment réessayer d’enregistrer le statut de lecture d’une notification",
+    "Cómo reintentar guardar el estado de lectura de una notificación",
+    "Come riprovare a salvare lo stato di lettura di una notifica",
+    "Jak ponowić zapis statusu przeczytania powiadomienia",
+    "Opnieuw proberen de leesstatus van een melding op te slaan",
+    "Como tentar novamente guardar o estado de leitura de uma notificação",
+    "Så försöker du spara en aviserings lässtatus igen",
+    "Bir bildirimin okunma durumunu kaydetme yeniden nasıl denenir"
+  ],
+  "If saving Read status fails, the notification stays Unread. Click Retry to save it again.": [
+    "Wenn der Status Gelesen nicht gespeichert werden kann, bleibt die Benachrichtigung Ungelesen. Klicken Sie auf Erneut versuchen, um ihn erneut zu speichern.",
+    "Si l’enregistrement du statut Lu échoue, la notification reste Non lue. Cliquez sur Réessayer pour tenter de l’enregistrer à nouveau.",
+    "Si falla el guardado del estado Leída, la notificación permanece No leída. Haga clic en Reintentar para volver a guardarlo.",
+    "Se il salvataggio dello stato Letta non riesce, la notifica rimane Non letta. Fai clic su Riprova per salvarlo di nuovo.",
+    "Jeśli zapis statusu Przeczytane nie powiedzie się, powiadomienie pozostanie Nieprzeczytane. Kliknij Ponów próbę, aby zapisać go ponownie.",
+    "Als het opslaan van de status Gelezen mislukt, blijft de melding Ongelezen. Klik op Opnieuw proberen om de status nogmaals op te slaan.",
+    "Se não for possível guardar o estado Lida, a notificação permanece Não lida. Clique em Tentar novamente para guardar outra vez.",
+    "Om statusen Läst inte kan sparas förblir aviseringen Oläst. Klicka på Försök igen för att spara den på nytt.",
+    "Okundu durumu kaydedilemezse bildirim Okunmadı olarak kalır. Yeniden kaydetmek için Tekrar dene'ye tıklayın."
+  ],
+  "If the activity changed, Retry reloads the notifications table.": [
+    "Wenn sich die Aktivität geändert hat, lädt Erneut versuchen die Benachrichtigungstabelle neu.",
+    "Si l’activité a changé, Réessayer recharge le tableau des notifications.",
+    "Si la actividad ha cambiado, Reintentar vuelve a cargar la tabla de notificaciones.",
+    "Se l’attività è cambiata, Riprova ricarica la tabella delle notifiche.",
+    "Jeśli aktywność uległa zmianie, Ponów próbę ponownie wczytuje tabelę powiadomień.",
+    "Als de activiteit is gewijzigd, laadt Opnieuw proberen de meldingentabel opnieuw.",
+    "Se a atividade mudou, Tentar novamente recarrega a tabela de notificações.",
+    "Om aktiviteten har ändrats laddar Försök igen om aviseringstabellen.",
+    "Etkinlik değiştiyse Tekrar dene, bildirim tablosunu yeniden yükler."
+  ],
+  "How to retry loading notifications": [
+    "So versuchen Sie erneut, Benachrichtigungen zu laden",
+    "Comment réessayer de charger les notifications",
+    "Cómo reintentar cargar las notificaciones",
+    "Come riprovare a caricare le notifiche",
+    "Jak ponowić wczytywanie powiadomień",
+    "Opnieuw proberen meldingen te laden",
+    "Como tentar novamente carregar as notificações",
+    "Så försöker du läsa in aviseringar igen",
+    "Bildirimleri yükleme yeniden nasıl denenir"
+  ],
+  "If notifications cannot load, click Retry to reload the table.": [
+    "Wenn Benachrichtigungen nicht geladen werden können, klicken Sie auf Erneut versuchen, um die Tabelle neu zu laden.",
+    "Si les notifications ne se chargent pas, cliquez sur Réessayer pour recharger le tableau.",
+    "Si las notificaciones no se cargan, haga clic en Reintentar para volver a cargar la tabla.",
+    "Se le notifiche non si caricano, fai clic su Riprova per ricaricare la tabella.",
+    "Jeśli nie można wczytać powiadomień, kliknij Ponów próbę, aby ponownie wczytać tabelę.",
+    "Als meldingen niet kunnen worden geladen, klikt u op Opnieuw proberen om de tabel opnieuw te laden.",
+    "Se não for possível carregar as notificações, clique em Tentar novamente para recarregar a tabela.",
+    "Om aviseringarna inte kan läsas in klickar du på Försök igen för att ladda om tabellen.",
+    "Bildirimler yüklenemiyorsa tabloyu yeniden yüklemek için Tekrar dene'ye tıklayın."
   ]
 }

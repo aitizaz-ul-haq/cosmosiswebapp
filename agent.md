@@ -13,8 +13,29 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 7 Dec 2026
 
+- **Investment Manager Notifications now uses the Compliance Officer standard table:**
+  `NotificationsPage.js` shares `StaffNotifications` between `rm` and `supervisor`, with Title,
+  Description, Date, Status and Open columns, field search, All/Unread/Read filters and 10 rows per
+  page. Open shows the same details dialog and saves the event's read status for the signed-in
+  account. RM description and missing-name fallback use the Investment Manager role. Existing
+  `/api/clients` assigned/shared-client scope and `/api/notification-reads` account/company/source-event
+  validation already support RM; no backend access changes were needed. The dashboard's Recent
+  Notifications preview is unchanged.
+  Browser verification passes **15 cases with zero runtime exceptions**: RM/CO table parity, filters,
+  pagination, persisted/duplicate read handling, focus restoration, loading/read/stale-event Retry,
+  empty state, recipient fallback and 1366/768/390px light/dark table/dialog layouts. Tests intercept
+  every API request; no live database writes. Results: `/tmp/cosmosis-rm-notifications-browser-results.json`.
+  RM Help reuses the officer table/filter/details instructions with client-scoped data text. The User
+  Guide now documents the table, read filters, field search, details, pagination and load/read Retry;
+  all six notification topics / 18 steps and their screenshots pass browser checks. New guide text
+  and the RM page description render in all nine languages. Results:
+  `/tmp/cosmosis-rm-notifications-guide-browser-results.json`. Full lint passes with the existing
+  Profile hook warning; localization (1910 phrases × nine), guide integrity and an isolated production
+  build pass. Build retains the existing `/api/logs` dynamic-render diagnostic. The task preview was
+  stopped and the user's original port3000 dev server remains running.
+
 - **Complete Investment Manager User Guide:** expanded the original 44 topics / 147 steps to
-  **95 topics / 460 steps across 15 sections** in `rmUserGuideContent.js`, following the existing
+  **99 topics / 471 steps across 15 sections** in `rmUserGuideContent.js`, following the existing
   Compliance Officer search, shortcut-tag, screenshot and step-reel pattern. Every RM sidebar destination
   is covered, plus header/sidebar controls and how to use the guide itself.
   New walkthroughs cover registration credentials, country/city/time-zone scheduling and confirmation,
@@ -23,6 +44,33 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   retry, profile/password/pass-key/language/theme settings, Help links/magnifier/Back to top and guide
   keyboard/step navigation. Client Information sample data and unavailable Report/Attachments actions
   are described accurately; no backend reporting, document editing or attachment features were added.
+- **Guide assets are complete:** all **207 referenced WebP screenshots** exist under
+  `public/images/user-guide/rm/`, including 83 images missing from the earlier saved state. Existing RM
+  screenshots were refreshed from the actual current UI with fictitious records. Screenshots include real
+  form fields, schedule/credential controls, default/wrong-key states, an available document preview,
+  preview/list Retry, unavailable files/company details, mobile navigation, and Guide/Help controls.
+  `generate-rm-screenshots.cjs` now orchestrates `rm-overview-shots.cjs`, `rm-client-shots.cjs`,
+  `rm-submission-shots.cjs` and `rm-support-shots.cjs` through `rm-shot-helpers.cjs`; `ONLY` selects sections.
+  `rm-fixtures.cjs` remains RM-specific; shared `lib.cjs` supports optional fixture JWT cookies for an
+  isolated preview with middleware enabled. Every API request is intercepted; no live data or email writes.
+- **Guide integrity check:** `node scripts/check-rm-user-guide.cjs` validates unique IDs/titles, complete
+  menu-section coverage, every instruction/screenshot path, valid WebP headers and all **381 displayed
+  phrases × nine languages**. The existing localization check also passes (1910 catalog phrases × nine).
+  Production build passes with the existing Profile hook warning and `/api/logs` dynamic-render diagnostic.
+- **Guide browser verification passes:** the initial production check opened all 95 topics and traversed
+  all 460 original steps, checking the displayed instruction, screenshot decoding, every dot, Back/Next and Start
+  over. Also checked popular-topic shortcuts, task/synonym searches, keyboard selection, no-match/Clear,
+  translated featured title/tag searches in all nine languages, and the longest tutorial at 390px/768px in
+  light/dark themes. The notification follow-up checks all six current notification topics / 18 steps.
+  **Zero runtime exceptions, broken screenshots or horizontal overflow.** All 207 WebP assets pass
+  guide integrity checks; the initial 201 also passed independent format/dimension checks. No missing dynamic translations. Comparison
+  confirms all 185 Compliance Officer guide content/image reference files are unchanged.
+  Reports: `/tmp/cosmosis-rm-guide-browser-results.json`, `/tmp/cosmosis-rm-guide-integrity-results.json`,
+  `/tmp/cosmosis-rm-guide-image-validation.json`; screenshots include
+  `/tmp/cosmosis-rm-guide-{390,768}-{light,dark}.png` and one representative view per section.
+  Tests used an isolated production build, dummy database URI, fixture JWT and intercepted APIs.
+  Temporary guide previews were stopped; the user's original local dev server was left running. Public
+  screenshot access was also verified on the original port3000. No live database writes or deployment.
 - **Corrected guide facts:** dashboard phase chart counts clients per phase; header bell opens a popover,
   sun opens Appearance, flag opens Language; Clients Edit supports all engaged statuses; table search
   fields match actual per-page dropdowns. RM Company Information is currently unavailable because its
@@ -54,7 +102,7 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   production build pass with the existing Profile hook warning and `/api/logs` diagnostic. Report:
   `/tmp/cosmosis-rm-management-browser-results.json`; default keypad screenshots:
   `/tmp/cosmosis-rm-default-passkey-{1,2}-mobile.png`. Original local dev server remains running.
-  Existing guide screenshots still show the older plural navigation labels; source step text is updated.
+  The full RM guide refresh now includes the current Report/Team navigation labels.
 
 - **Investment Manager pagination matches Compliance Officer:** `lib/dashboardPagination.js` returns 10 for
   `rm` and `supervisor` (other roles keep 8). Clients, Awaiting Registry, Scheduled, Teams, Reports and
@@ -1125,13 +1173,14 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   - supervisor: dashboard, rms, teams, clients, onboardingstatus, approvals, underreview, reports, notifications, submissions, documents, imattachments, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
   - rm: dashboard, reports (Report), teams (Team, only when membership is confirmed), clients, registry, scheduled, onboardingstatus, submissions, documents, imattachments, notifications, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
   - client: **dashboard, onboarding, submissions, profile**
-- **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable officer guide), `UserGuidePage` (step-by-step screenshot tutorials, content in `userGuideContent.js`), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
+- **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable officer guide), `UserGuidePage` (step-by-step screenshot tutorials; Compliance Officer content in `userGuideContent.js`, complete RM content in `rmUserGuideContent.js`), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
 - **Shared logic**: `clientStatusShared.js` — `STATUS_LABELS`, `STATUS_COLORS`, `PHASE_CONFIG` (6 phases → 20/35/50/65/80/100 %), `PHASE_SECTIONS`, `getPhaseConfig`, `actionBtnStyle`, `ClientStatusBadge`, legacy modal style objects. `modalkit/` — see §9a.
 - **Home dashboard UI**: `pages/dashboard/DashboardUI.js`, `dashboard-ui.css` and `data.js` — shared `dsh-` primitives and real client activity/phase aggregations; each role page still owns its API fetches. `NotificationsPage` reuses the activity derivation for Investment Manager and Compliance Officer menus.
-- **Notifications**: officers use the searchable standard table and persisted per-account read
-  receipts; Investment Managers use the activity list with 10 events per page. Events still come from client
+- **Notifications**: Compliance Officers and Investment Managers share the searchable standard table,
+  details dialog and persisted per-account read receipts, with 10 events per page. Events come from client
   creation, application submission and onboarding approval timestamps, not a separate inbox
-  delivery system. Opening officer details marks that event read after server confirmation.
+  delivery system. Opening details marks that event read after server confirmation. RM events are
+  restricted to assigned/shared clients by the existing API scope.
 - **Data fetching pattern**: each page `fetch("/api/...", { credentials: "include" })` in `useEffect`; global account state is in `UserContext`/`PreferencesContext`; `LanguageContext` supplies explicit UI translation. Pagination/filtering is client-side. `getDashboardPageSize` (`lib/dashboardPagination.js`) sets Compliance Officer (`supervisor`) and Investment Manager (`rm`) pages to 10 records and other paginated roles to 8. Both roles paginate Notifications at 10 records/events per page.
 - **Page loading**: `loading/DashboardPageLoading.js` wraps the keyed destination in the content
   stage; `useDashboardPageLoading` registers pending page data. The logo stays visible for at
@@ -1259,6 +1308,39 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 7 Dec 2026 — Investment Manager standard Notifications table
+- Reused the Compliance Officer notification table and details dialog for RM, including its column
+  search, read-status filters, 10-record pagination, server-confirmed read receipts and Retry states.
+  RM activity stays scoped to assigned/shared clients; existing API authorization and event validation
+  already cover this role. Compliance Officer styling and behavior are retained.
+- Updated notification screenshot fixtures to model persisted read receipts and both load/save
+  failures; refreshed the table/Open/pagination screenshots and added filter/search/details/Close/
+  read-Retry/load-Retry images using fictitious data and intercepted APIs.
+- Synchronized RM Help and User Guide, reusing officer instructions where behavior is identical.
+  The complete guide now has 99 topics, 471 steps, 207 screenshots and 381 displayed phrases in
+  nine languages. All six notification topics / 18 steps and new translated UI text pass browser checks.
+- Fifteen browser cases pass across both roles and desktop/tablet/phone light/dark layouts, with zero
+  runtime exceptions. Full lint (existing Profile warning), localization, guide integrity and isolated
+  production build pass. Results are recorded in the latest handoff. No live data writes or deployment.
+
+### 7 Dec 2026 — Complete Investment Manager User Guide
+- Expanded RM guide content from 44 topics / 147 steps / 14 sections to 95 topics / 460 steps / 15 sections,
+  covering every actual dashboard destination and workflow using the existing guide viewer pattern.
+  Detailed registration, scheduling/rescheduling, credentials, pagination, both pass keys, document viewing
+  and recovery, Settings, conditional Team, Guide and Help instructions are included. Current unavailable
+  features are documented accurately; no business-feature backend was added.
+- All 372 dynamic guide phrases are translated into nine languages. Featured title/tag translations are
+  indexed separately for localized search. Compliance Officer guide content and screenshot files remain
+  unchanged (185 reference files checked).
+- Generated/refreshed all 201 RM screenshots using invented data and intercepted APIs. Split the reusable
+  generator into four section modules and shared framing helpers; popup focus is preserved during capture.
+  Added `scripts/check-rm-user-guide.cjs` to catch missing dynamic translations and screenshot resources.
+- Static integrity/localization checks and isolated production build pass. Production browser checks
+  traverse all 95 topics / 460 steps with no missing images or runtime exceptions; localized searches in
+  nine languages and mobile/tablet light/dark layouts pass. All 201 image resources decode correctly and
+  185 Compliance Officer guide reference files are unchanged. Detailed artifacts and existing application
+  limitations are recorded in the latest handoff. Original local dev server remains running.
 
 ### 7 Dec 2026 — Investment Manager Report/Team and default-key keypad follow-up
 - Renamed RM Reports/Teams sidebar and page headings to Report/Team; described Report as client reports
@@ -2096,7 +2178,7 @@ treating historical work as uncommitted.
 - Subsection submission status is not tracked independently; each phase's subheadings currently share its recorded submission status.
 - Submissions client buttons **Notify Investment Manager** and **Edit** are placeholders (planned: email/in-app notification to the Investment Manager; Edit → open the phase form).
 - Only `individual` onboarding exists; joint/corporate/trust show "coming soon".
-- The generic row-details modal and Logs filters still use the old look (§9a). RM Notifications remains a recorded activity list. Compliance Officer Read/Unread state now persists per account; separate message generation, inbox delivery and push notifications are still absent.
+- The generic row-details modal and Logs filters still use the old look (§9a). Compliance Officer and Investment Manager Notifications now share a recorded-activity table with persisted per-account Read/Unread state; separate message generation, inbox delivery and push notifications are still absent.
 - Scheduled emails need the external cron (§8) — without it they are only sent when someone loads the client list. Not deployed yet.
 - `OnboardingStatusPage`: phase capsules use slate `#eceff7` / `#6d7692`; In progress uses green `#e3f8f2` / `#17b89b`. Awaiting-registry and Scheduled share blue.
 - JSON file name typo `homaepagedata.json`. Current full-source lint has one existing warning (Profile hook dependency), zero errors.
@@ -2118,6 +2200,12 @@ treating historical work as uncommitted.
   and `sharp` outside the repo (e.g. `/tmp/shots`), then
   `NODE_PATH=/tmp/shots/node_modules BASE=http://localhost:3101 CHROME_PATH=/usr/bin/google-chrome [ONLY=a,b] node scripts/user-guide/generate-screenshots.cjs`
   (rewrites `public/images/user-guide/*.webp`; set `OUT` to write elsewhere, `ONLY` to run some sections). Copy changed source to the preview copy first. Fixtures live in `fixtures.cjs` — fake data only.
+- Complete RM guide screenshots use `generate-rm-screenshots.cjs` (207 WebP assets), with `ROLE=rm`,
+  `NODE_PATH` pointing to external `playwright-core`/`sharp`, and `BASE` pointing only to an isolated copy.
+  Set `GUIDE_JWT_SECRET` to that preview's dummy `JWT_SECRET` to keep middleware enabled; all API data
+  still comes from fixture interception. `ONLY=clients,registry,scheduled` (or other section names) limits
+  regeneration; `OUT` changes the destination. Then run `node scripts/check-rm-user-guide.cjs` plus the
+  existing localization checker. Do not use real accounts/credentials or live APIs for screenshot writes.
 - The Google Fonts request can fail in sandboxes (build retries and still passes).
 - Before restyling any phase modal, measure `.onb-modal` width/height, header and footer at 1920×1080, 1440×900 and 1104×792 and compare after.
 - Keep `data-log-title` attributes when moving buttons; keep inputs' `required`/handlers when restyling forms.

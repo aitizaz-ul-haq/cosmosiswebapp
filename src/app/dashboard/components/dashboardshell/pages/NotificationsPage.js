@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/app/context/UserContext";
 import { getDashboardPageSize } from "@/lib/dashboardPagination";
+import { getRoleLabel } from "@/lib/roles";
 import { notificationEventKey } from "@/lib/notificationReads";
 import { useDashboardPageLoading } from "./loading/DashboardPageLoading";
 import GenericTable from "./GenericTable";
@@ -17,7 +18,7 @@ import { clientEvents, formatDate, relativeTime } from "./dashboard/data";
 import "./styles/generictable.css";
 import "./styles/notifications.css";
 
-function ComplianceNotifications({ user }) {
+function StaffNotifications({ user }) {
   const { t: tUi } = useTranslation();
   const [clients, setClients] = useState([]);
   const [readKeys, setReadKeys] = useState(() => new Set());
@@ -124,7 +125,7 @@ function ComplianceNotifications({ user }) {
   }, [markRead]);
   const closeNotification = useCallback(() => setSelected(null), []);
   const selectedUpdate = selected ? readUpdates[selected.key] : null;
-  const selectedNotification = selected ? { ...selected, status: readKeys.has(selected.key) ? "Read" : "Unread", recipientName: user.fullName || user.username || "Compliance Officer" } : null;
+  const selectedNotification = selected ? { ...selected, status: readKeys.has(selected.key) ? "Read" : "Unread", recipientName: user.fullName || user.username || getRoleLabel(user.role) } : null;
   const retryRead = () => {
     if (selectedUpdate?.code === "EVENT_CHANGED") {
       setSelected(null);
@@ -143,7 +144,9 @@ function ComplianceNotifications({ user }) {
   return <>
     <GenericTable
       title="Notifications"
-      description="Review client activity across your company. Open a notification to see its details and mark it as read."
+      description={user.role === "rm"
+        ? "Review activity from your clients. Open a notification to see its details and mark it as read."
+        : "Review client activity across your company. Open a notification to see its details and mark it as read."}
       className="notifications-table-page"
       data={filtered}
       columns={columns}
@@ -256,6 +259,6 @@ export default function NotificationsPage() {
   const { user } = useUser();
   if (!user) return null;
   if (user.role === "superadmin") return <PlatformNotifications />;
-  if (user.role === "supervisor") return <ComplianceNotifications key={`${user.role}:${user.companyId}:${user.id || user._id}`} user={user} />;
+  if (user.role === "supervisor" || user.role === "rm") return <StaffNotifications key={`${user.role}:${user.companyId}:${user.id || user._id}`} user={user} />;
   return <ClientActivityNotifications user={user} />;
 }

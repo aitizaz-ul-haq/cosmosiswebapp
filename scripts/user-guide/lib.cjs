@@ -10,13 +10,14 @@ async function open({ width = 1600, height = 900 } = {}) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2 });
   // Supports an isolated preview with middleware enabled; API requests below still use fixtures only.
+  const guideUser = process.env.ROLE === "rm" ? fx.rmMe : fx.me;
   const guideToken = process.env.GUIDE_TOKEN || (process.env.GUIDE_JWT_SECRET
-    ? require("jsonwebtoken").sign({ id: fx.rmMe.id, username: fx.rmMe.username, role: "rm", companyId: fx.COMPANY_ID }, process.env.GUIDE_JWT_SECRET, { expiresIn: "2h" })
+    ? require("jsonwebtoken").sign({ id: guideUser.id, username: guideUser.username, role: guideUser.role, companyId: guideUser.companyId }, process.env.GUIDE_JWT_SECRET, { expiresIn: "2h" })
     : null);
   if (guideToken) await context.addCookies([{ name: "token", value: guideToken, url: BASE, httpOnly: true, sameSite: "Lax" }]);
   const page = await context.newPage();
   if (!process.env.NOCLOCK) await page.clock.setFixedTime(fx.NOW);
-  const state = { clients: fx.clients.map((c) => ({ ...c })), defaultKeys: { information: false, documents: false }, previewFailure: false, documentsFailure: false };
+  const state = { clients: fx.clients.map((c) => ({ ...c })), defaultKeys: { information: false, documents: false }, previewFailure: false, documentsFailure: false, teams: fx.teams, notificationReads: new Map(), notificationReadFailure: false, notificationLoadFailure: false };
   await page.route("**/guide-docs/**", (route) => route.request().url().endsWith(".txt")
     ? route.fulfill({ status: state.previewFailure ? 500 : 200, contentType: "text/plain", body: "Sample client onboarding notes.\n\nIdentity and address documents are ready for review. This is invented guide content." })
     : route.fulfill({ status: 200, contentType: "image/png", body: SAMPLE_PNG }));
@@ -26,7 +27,7 @@ async function open({ width = 1600, height = 900 } = {}) {
     const method = route.request().method();
     if (path === "/api/me") return json(route, { success: true, user: process.env.ROLE === "rm" ? fx.rmMe : fx.me });
     if (path === "/api/users") return method === "GET" ? json(route, url.searchParams.get("count") ? { count: fx.managers.length } : { users: fx.managers }) : json(route, { success: true, user: fx.managers[0] });
-    if (path === "/api/teams") return method === "GET" ? json(route, { teams: fx.teams }) : json(route, { team: fx.teams[0] });
+    if (path === "/api/teams") return method === "GET" ? json(route, { teams: state.teams }) : json(route, { team: fx.teams[0] });
     if (path === "/api/clients") {
       const status = url.searchParams.get("status");
       return json(route, { clients: status ? state.clients.filter((c) => c.status === status) : state.clients });
@@ -48,9 +49,15 @@ async function open({ width = 1600, height = 900 } = {}) {
       return json(route, { success: true });
     }
     if (path === "/api/notification-reads") {
-      if (method !== "PATCH") return json(route, { reads: [] });
+      if (method !== "PATCH") return state.notificationLoadFailure
+        ? json(route, { error: "Unable to load notifications. Please try again." }, 503)
+        : json(route, { reads: [...state.notificationReads.values()] });
+      if (state.notificationReadFailure) return json(route, { error: "Unable to mark this notification as read. Please try again." }, 503);
       const body = JSON.parse(route.request().postData() || "{}");
-      return json(route, { read: { key: `${body.profileId.toLowerCase()}:${body.eventType}:${new Date(body.eventDate).toISOString()}` } });
+      const key = `${body.profileId.toLowerCase()}:${body.eventType}:${new Date(body.eventDate).toISOString()}`;
+      const read = state.notificationReads.get(key) || { key, readAt: fx.NOW.toISOString() };
+      state.notificationReads.set(key, read);
+      return json(route, { read });
     }
     if (path === "/api/client-documents") return state.documentsFailure ? json(route, { error: "Failed to load submitted documents" }, 503) : json(route, { clients: fx.documentClients });
     return json(route, { success: true });

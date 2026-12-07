@@ -63,7 +63,7 @@ const confirmDelete = (prefix, entity) => [
 
 const onboardingDetails = step("onb-details-button", "Click Details on the client to expand their row.");
 const pageControls = (image) => step(image, "Use First, Prev, the page numbers, Next and Last under the table to move between pages.");
-const tenRecords = (image) => step(image, "Each page shows up to 10 matching records. The Showing and Page counts tell you where you are in the list.");
+const tenRecords = (image) => step(image, "Each page shows up to 10 matching records. The Showing count and highlighted page number tell you where you are in the list.");
 const informationUnlock = () => keypadSteps("info", informationSidebar);
 const documentsUnlock = () => keypadSteps("docs", documentsSidebar);
 const documentViewer = () => [
@@ -567,9 +567,47 @@ export const rmUserGuideTopics = [
     steps: [
       notificationsSidebar,
       step("notif-list", "Notifications list recorded activity from your clients, newest first."),
-      step("notif-list", "Read each event's title, description and relative time. These entries do not have Read or Unread controls."),
-      step("notif-open", "Click the arrow on a notification to open the related section."),
+      step("notif-open", "Click Open on the notification you want to read."),
+      step("notif-modal", "Read the title, description, date and client. Opening a notification marks it as read."),
+      step("notif-close", "Click Close to go back to the list."),
     ],
+  },
+  {
+    id: "filter-notifications",
+    title: "How to show read or unread notifications",
+    section: SECTIONS.notifications,
+    tone: TONES.info,
+    keywords: ["filter", "status", "read", "unread", "all"],
+    steps: [notificationsSidebar, step("notif-read-filter", "Use the first dropdown to show All, Unread or Read notifications.")],
+  },
+  {
+    id: "search-notifications",
+    title: "How to search notifications",
+    section: SECTIONS.notifications,
+    tone: TONES.info,
+    keywords: ["search", "field", "title", "description", "date", "status", "email"],
+    steps: [notificationsSidebar, step("notif-search", "Choose a field in the second dropdown, then type in the search box to narrow the list.")],
+  },
+  {
+    id: "retry-notification-read",
+    title: "How to retry saving a notification's read status",
+    section: SECTIONS.notifications,
+    tone: TONES.info,
+    keywords: ["retry", "error", "failed", "unread", "read", "changed", "save"],
+    steps: [
+      notificationsSidebar,
+      step("notif-open", "Click Open on the notification you want to read."),
+      step("notif-read-retry", "If saving Read status fails, the notification stays Unread. Click Retry to save it again."),
+      step("notif-read-retry", "If the activity changed, Retry reloads the notifications table."),
+    ],
+  },
+  {
+    id: "retry-notifications",
+    title: "How to retry loading notifications",
+    section: SECTIONS.notifications,
+    tone: TONES.info,
+    keywords: ["retry", "error", "load", "loading", "failed", "refresh"],
+    steps: [notificationsSidebar, step("notif-load-retry", "If notifications cannot load, click Retry to reload the table.")],
   },
   // ---- Settings
   {

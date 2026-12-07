@@ -103,7 +103,12 @@ export const rmHelpSections = [
     key: "notifications", title: "Notifications", icon: "bell",
     description: "Read recorded activity for your clients.",
     functions: [
-      { title: "Client activity list", action: "Browse recorded activity for your clients, newest first, with 10 events per page. Use the page controls to see more events.", data: "Each entry’s event title, description and relative time, plus an arrow that opens the related dashboard section. Events cover recorded New client added, Application submitted and Onboarding completed activity for your clients." },
+      {
+        ...complianceFunction("notifications", "Notification table and pagination"),
+        data: "Title, Description, Date, Read or Unread status, and Open. Notifications describe recorded New client added, Application submitted and Onboarding completed events for your clients.",
+      },
+      complianceFunction("notifications", "Column search and Read or Unread filter"),
+      complianceFunction("notifications", "Open notification details and mark as read"),
     ],
   },
   compliance("profile"),

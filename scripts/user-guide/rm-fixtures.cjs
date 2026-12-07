@@ -31,5 +31,14 @@ documentClients[0] = { ...documentClients[0], documents: [...documentClients[0].
   id: base.oid(3999), name: "Onboarding notes.txt", mimeType: "text/plain", sizeBytes: 147,
   uploadedAt: base.NOW.toISOString(), url: "/guide-docs/onboarding-notes.txt",
 }], documentCount: 4, knownSizeBytes: 1449147, totalSizeBytes: 1449147 };
-const teams = base.teams.filter((team) => team.leaderUserId === owner.id || team.memberUserIds.includes(owner.id));
+const memberTeams = base.teams.filter((team) => team.leaderUserId === owner.id || team.memberUserIds.includes(owner.id));
+const teams = Array.from({ length: 12 }, (_, index) => ({ ...memberTeams[0],
+  _id: base.oid(5000 + index), name: index ? `Private Wealth ${index + 1}` : memberTeams[0].name,
+}));
+for (const client of documentClients) for (const document of client.documents) {
+  document.previewType = document.mimeType === "text/plain" ? "text" : "image";
+}
+documentClients[0].documents.push({ id: base.oid(4999), name: "Archived document.pdf", mimeType: "application/pdf", sizeBytes: null, uploadedAt: null, url: null, previewType: "unsupported" });
+documentClients[0].documentCount = documentClients[0].documents.length;
+documentClients.push({ _id: base.oid(5900), profileId: base.oid(5900), fullName: "Nora Kingsley", username: "nora.kingsley", documentCount: 0, documents: [], knownSizeBytes: 0, totalSizeBytes: 0, unknownSizeCount: 0 });
 module.exports = { ...base, clients, documentClients, teams };
