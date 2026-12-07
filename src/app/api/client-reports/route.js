@@ -1,0 +1,143 @@
+import { NextResponse } from "next/server";
+import mongoose from "mongoose";
+import { connectToDatabase } from "@/lib/mongodb";
+import { verifyToken } from "@/lib/auth";
+import {
+  clientReportScope, clientReportSnapshot, isClientReportObjectId,
+  sameClientReportRequest, serializeClientReport, serializeReportClient, validateClientReportInput,
+} from "@/lib/clientReports";
+import ClientProfile from "@/models/ClientProfile";
+import ClientReport from "@/models/ClientReport";
+import User from "@/models/User";
+
+export const dynamic = "force-dynamic";
+const PROFILE_FIELDS = "_id userId companyId assignedToUserId onboardingType status onboarding";
+const REPORT_FIELDS = "_id profileId createdAt authorName clientName remarks onboardingType progress phases";
+const json = (body, status = 200) => NextResponse.json(body, {
+  status, headers: { "Cache-Control": "private, no-store" },
+});
+
+function authorize(req, write = false) {
+  const user = verifyToken(req);
+  if (!user) return { response: json({ error: "Unauthorized" }, 401) };
+  if (!(write ? user.role === "rm" : ["rm", "supervisor"].includes(user.role))
+    || !isClientReportObjectId(user.id) || !isClientReportObjectId(user.companyId)) {
+    return { response: json({ error: "Forbidden" }, 403) };
+  }
+  return { user: { id: user.id.toLowerCase(), companyId: user.companyId.toLowerCase(), role: user.role } };
+}
+
+function failure(error) {
+  console.error("Client report request failed:", error?.name || "Unknown error");
+  return json({ error: "Unable to save or load client reports. Please try again." }, 500);
+}
+
+async function peopleFor(profiles, companyId) {
+  const ids = [...new Set(profiles.flatMap((profile) => [profile.userId, profile.assignedToUserId]).filter(Boolean).map(String))];
+  const people = ids.length ? await User.find({
+    _id: { $in: ids }, companyId, role: { $in: ["client", "rm"] },
+  }).select("_id fullName username email").lean() : [];
+  return new Map(people.map((person) => [String(person._id), person]));
+}
+
+async function summariesFor(profiles, companyId) {
+  if (!profiles.length) return new Map();
+  const summaries = await ClientReport.aggregate([
+    { $match: { companyId: new mongoose.Types.ObjectId(companyId), profileId: { $in: profiles.map((profile) => profile._id) } } },
+    { $group: { _id: "$profileId", reportCount: { $sum: 1 }, latestReportAt: { $max: "$createdAt" } } },
+  ]);
+  return new Map(summaries.map((summary) => [String(summary._id), summary]));
+}
+
+export async function GET(req) {
+  const auth = authorize(req);
+  if (auth.response) return auth.response;
+  const params = new URL(req.url).searchParams;
+  const profileId = params.get("profileId");
+  const latest = params.get("latest");
+  if ((params.has("profileId") && !isClientReportObjectId(profileId))
+    || (latest !== null && !["true", "false"].includes(latest))
+    || (latest !== null && !profileId)) {
+    return json({ error: "A valid client and report query are required." }, 400);
+  }
+  try {
+    await connectToDatabase();
+    if (profileId) {
+      // Resolve access to the current client before reading any of its history.
+      const profile = await ClientProfile.findOne(clientReportScope(auth.user, profileId.toLowerCase()))
+        .select(PROFILE_FIELDS).lean();
+      if (!profile) return json({ error: "This client is unavailable." }, 404);
+      const query = ClientReport.find({ companyId: auth.user.companyId, profileId: profile._id })
+        .select(REPORT_FIELDS).sort({ createdAt: -1, _id: -1 });
+      if (latest === "true") query.limit(1);
+      const [reports, people, summaries] = await Promise.all([
+        query.lean(), peopleFor([profile], auth.user.companyId), summariesFor([profile], auth.user.companyId),
+      ]);
+      return json({
+        client: serializeReportClient(profile, people, summaries.get(String(profile._id))),
+        reports: reports.map(serializeClientReport), serverTime: new Date().toISOString(),
+      });
+    }
+    // Reports are available only once clients reach an engaged onboarding status.
+    const profiles = await ClientProfile.find(clientReportScope(auth.user))
+      .select(PROFILE_FIELDS).sort({ createdAt: -1, _id: -1 }).lean();
+    const [people, summaries] = await Promise.all([
+      peopleFor(profiles, auth.user.companyId), summariesFor(profiles, auth.user.companyId),
+    ]);
+    return json({
+      clients: profiles.map((profile) => serializeReportClient(profile, people, summaries.get(String(profile._id)))),
+      serverTime: new Date().toISOString(),
+    });
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function POST(req) {
+  const auth = authorize(req, true);
+  if (auth.response) return auth.response;
+  const input = validateClientReportInput(await req.json().catch(() => null));
+  if (input.error) return json({ error: input.error }, 400);
+  const value = input.value;
+  try {
+    await connectToDatabase();
+    const profile = await ClientProfile.findOne(clientReportScope(auth.user, value.profileId))
+      .select(PROFILE_FIELDS).lean();
+    if (!profile) return json({ error: "This client is unavailable." }, 404);
+    const requestScope = { companyId: auth.user.companyId, authorId: auth.user.id, requestId: value.requestId };
+    const existing = await ClientReport.findOne(requestScope).select(REPORT_FIELDS).lean();
+    if (existing) {
+      if (!sameClientReportRequest(existing, value)) return json({ error: "This request ID was already used for a different report." }, 409);
+      return json({ report: serializeClientReport(existing), serverTime: new Date().toISOString() });
+    }
+    const author = await User.findOne({
+      _id: auth.user.id, companyId: auth.user.companyId, role: "rm", isActive: { $ne: false },
+    }).select("fullName username").lean();
+    if (!author) return json({ error: "Forbidden" }, 403);
+    const people = await peopleFor([profile], auth.user.companyId);
+    const client = serializeReportClient(profile, people);
+    // Build the timestamp, actor and completion snapshot from server data only.
+    const snapshot = {
+      ...requestScope, profileId: profile._id,
+      authorName: author.fullName?.trim() || author.username?.trim() || "Investment Manager",
+      clientName: client.fullName, remarks: value.remarks,
+      ...clientReportSnapshot(profile), createdAt: new Date(),
+    };
+    await ClientReport.init();
+    let report;
+    let created = true;
+    try {
+      report = await ClientReport.create(snapshot);
+    } catch (error) {
+      // Parallel retries share one immutable record through the unique request index.
+      if (error?.code !== 11000) throw error;
+      report = await ClientReport.findOne(requestScope).select(REPORT_FIELDS).lean();
+      if (!report) throw error;
+      if (!sameClientReportRequest(report, value)) return json({ error: "This request ID was already used for a different report." }, 409);
+      created = false;
+    }
+    return json({ report: serializeClientReport(report), serverTime: new Date().toISOString() }, created ? 201 : 200);
+  } catch (error) {
+    return failure(error);
+  }
+}

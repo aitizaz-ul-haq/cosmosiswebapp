@@ -13,6 +13,70 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 7 Dec 2026
 
+- **Report client eligibility corrected for both roles:** only `ongoing` (In progress), `on_hold`
+  and `cancelled` clients appear in Report/Reports. Approval pending, Under review, Awaiting registry
+  and Scheduled records are excluded. `lib/clientReports.js` owns the status allowlist and predicate;
+  `clientReportScope` applies it to GET list/history/latest and RM POST, and `ClientReportsPage.js`
+  filters loaded rows with the same predicate. Current tenant and assigned/shared restrictions remain.
+  Existing snapshots are retained; history/latest and save retries are unavailable while the source
+  client has an excluded status and become accessible again if the client returns to an eligible one.
+  Help, both guides, nine-language descriptions and report screenshot fixtures now match this rule.
+  The updated backend harness passes **27 checks**. Four browser checks cover both roles at
+  1366/390px, mixed/unknown/missing statuses, search, 10+1 pagination and excluded-only empty lists.
+  Report: `/tmp/cosmosis-report-eligibility-browser-results.json`. Tests use mocked APIs/DB, no live writes.
+  Full lint, localization, guide integrity and an isolated production build pass (existing Profile hook
+  warning and `/api/logs` dynamic diagnostic). Report screenshots were refreshed for the filtered lists;
+  the temporary preview was stopped and the user's server was left running.
+
+- **Report action buttons share one row:** `styles/clientreports.css` now uses `flex-wrap: nowrap`
+  for both roles' report-table actions, retaining the standard button sizes and six-pixel gap.
+  Narrow screens use the existing table scroll region. Report guide screenshots were refreshed.
+  Browser geometry checks pass for all 10 button pairs in both roles at 1366/768/390px: same row,
+  no overlap and no page overflow. The temporary preview was stopped after verification.
+
+- **Client onboarding reports are implemented:** RM **Report** lists assigned/shared clients with
+  In progress, On hold or Cancelled status, with **Generate report** and **View reports** actions. Generation
+  automatically loads date/time and recorded onboarding progress, accepts required remarks (up to
+  10,000 characters), and shows all six individual phases with green ticks for Completed and red
+  crosses for Remaining. Save attaches a dated, immutable report to that client. CO **Reports** lists
+  company clients in those same three statuses with **View reports** and **Latest report**; officers review rather than create.
+  Both client tables and searchable report histories paginate at 10 records.
+- `ClientReportsPage.js` uses the existing GenericTable, ModalKit and role styling. Modals keep
+  keyboard focus inside, restore the originating button, retain failed-save drafts, prevent duplicate
+  submits and reuse the same UUID when retrying unchanged remarks. Parent pages are keyed by
+  company/account/role; obsolete loads ignore their results and do not abort requests.
+  `ReportsPage.js` routes only RM/CO to this flow; the existing superadmin placeholder is retained.
+- **Persistent report storage:** `ClientReport` + `lib/clientReports.js` + GET/POST `/api/client-reports`.
+  JWT role/company/account checks and current client scope protect every read/write. RM can access
+  assigned/shared clients, CO company clients, and only RM can create. The server fetches the author
+  and source client, fixes the timestamp and snapshots client name/remarks/progress/phases. Unique
+  company+author+request UUID makes retries idempotent, including simultaneous writes; changed
+  payloads with a reused UUID return 409. Histories are newest first; `latest=true` returns one.
+  Completion uses recorded `completedSteps` (or whole-form submitted/approved), weighted
+  20/15/15/15/15/20. Current phase position alone never proves completion. Unsupported onboarding
+  types display unavailable phases. Ordinary onboarding persistence remains the existing separate gap.
+- **Report checks pass:** 27 isolated API/helper/real-model checks in
+  `node scripts/check-client-reports.cjs` cover tenancy, assigned/shared scope, write role, validation,
+  immutable source snapshots, dates, history/latest and duplicate/racing saves without database access.
+  The original **23 browser cases passed with zero runtime exceptions:** full RM save → CO history/latest flow,
+  failure/retry and lost-response handling, escaped remarks, table counts, history/search/pagination,
+  focus/Cancel/Back/Close, empty/unavailable states and 1366/768/390px light/dark layouts for both roles.
+  Results: `/tmp/cosmosis-client-reports-browser-results.json`; the later four status-eligibility checks
+  above verify the narrowed list rule. Full lint (existing Profile warning),
+  localization (2000 phrases × nine), both guide resource checks and isolated production build pass.
+  Existing `/api/logs` dynamic-render diagnostic remains. Tests intercept APIs; no live report writes.
+- **Report Help/User Guides follow the new flow:** nine RM report topics / 44 steps and eight CO
+  report topics / 35 steps, with 29 regenerated/new screenshots and 90 added phrases in nine languages.
+  `generate-client-report-screenshots.cjs` uses fictitious `client-report-fixtures.cjs`; both original
+  role generators delegate their reports section to it. No other guide screenshots were regenerated.
+  Current complete guides: RM 106 topics / 508 steps / 220 screenshots; CO 83 topics / 331 steps /
+  193 screenshots. Resource/translation summary: `/tmp/cosmosis-client-reports-guide-integrity.json`.
+  Focused browser guide verification also passes all **17 report topics / 79 steps**, decoding every
+  screenshot and matching every instruction, plus **90 localized step checks across nine languages**
+  for both roles. Zero runtime/image errors. Report:
+  `/tmp/cosmosis-client-reports-guide-browser-results.json`. Temporary report preview stopped; the
+  user's server was not restarted and the task made no live database writes or deployment.
+
 - **RM Team membership cleanup AbortError fixed:** `dashboard/page.js` no longer aborts Team GET
   requests on focus refresh or effect cleanup. It retains effect-local `active` and request-version
   guards, so obsolete requests finish without updating a different account, replacing a newer result,
@@ -48,16 +112,16 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   stopped and the user's original port3000 dev server remains running.
 
 - **Complete Investment Manager User Guide:** expanded the original 44 topics / 147 steps to
-  **99 topics / 471 steps across 15 sections** in `rmUserGuideContent.js`, following the existing
+  **106 topics / 508 steps across 15 sections** in `rmUserGuideContent.js`, following the existing
   Compliance Officer search, shortcut-tag, screenshot and step-reel pattern. Every RM sidebar destination
   is covered, plus header/sidebar controls and how to use the guide itself.
   New walkthroughs cover registration credentials, country/city/time-zone scheduling and confirmation,
   scheduled-client credentials/rescheduling, all 10-record page controls, onboarding remarks/email,
   membership-dependent Team visibility, both pass-key default/error/cancel flows, document search/view/
   retry, profile/password/pass-key/language/theme settings, Help links/magnifier/Back to top and guide
-  keyboard/step navigation. Client Information sample data and unavailable Report/Attachments actions
-  are described accurately; no backend reporting, document editing or attachment features were added.
-- **Guide assets are complete:** all **207 referenced WebP screenshots** exist under
+  keyboard/step navigation. Client Information sample data and unavailable Attachments actions
+  are described accurately; Report now covers the implemented client-report workflow above.
+- **Guide assets are complete:** all **220 referenced WebP screenshots** exist under
   `public/images/user-guide/rm/`, including 83 images missing from the earlier saved state. Existing RM
   screenshots were refreshed from the actual current UI with fictitious records. Screenshots include real
   form fields, schedule/credential controls, default/wrong-key states, an available document preview,
@@ -67,17 +131,18 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   `rm-fixtures.cjs` remains RM-specific; shared `lib.cjs` supports optional fixture JWT cookies for an
   isolated preview with middleware enabled. Every API request is intercepted; no live data or email writes.
 - **Guide integrity check:** `node scripts/check-rm-user-guide.cjs` validates unique IDs/titles, complete
-  menu-section coverage, every instruction/screenshot path, valid WebP headers and all **381 displayed
-  phrases × nine languages**. The existing localization check also passes (1910 catalog phrases × nine).
+  menu-section coverage, every instruction/screenshot path, valid WebP headers and all **409 displayed
+  phrases × nine languages**. The existing localization check also passes (2000 catalog phrases × nine).
   Production build passes with the existing Profile hook warning and `/api/logs` dynamic-render diagnostic.
 - **Guide browser verification passes:** the initial production check opened all 95 topics and traversed
   all 460 original steps, checking the displayed instruction, screenshot decoding, every dot, Back/Next and Start
   over. Also checked popular-topic shortcuts, task/synonym searches, keyboard selection, no-match/Clear,
   translated featured title/tag searches in all nine languages, and the longest tutorial at 390px/768px in
   light/dark themes. The notification follow-up checks all six current notification topics / 18 steps.
-  **Zero runtime exceptions, broken screenshots or horizontal overflow.** All 207 WebP assets pass
+  **Zero runtime exceptions, broken screenshots or horizontal overflow.** All 220 WebP assets pass
   guide integrity checks; the initial 201 also passed independent format/dimension checks. No missing dynamic translations. Comparison
-  confirms all 185 Compliance Officer guide content/image reference files are unchanged.
+  confirmed all 185 Compliance Officer guide references were unchanged before the subsequent report
+  feature updated that guide's Reports section and report screenshots.
   Reports: `/tmp/cosmosis-rm-guide-browser-results.json`, `/tmp/cosmosis-rm-guide-integrity-results.json`,
   `/tmp/cosmosis-rm-guide-image-validation.json`; screenshots include
   `/tmp/cosmosis-rm-guide-{390,768}-{light,dark}.png` and one representative view per section.
@@ -90,12 +155,12 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   existing middleware allowlist blocks `/api/companies`; guide explains disabled Edit and administrator
   assistance instead of promising company edits. This task does not change that permission.
 - `UserGuidePage.js` now translates featured titles and tags separately when indexing search, so searches
-  in the selected language work for shortcut topics as well. Compliance Officer guide content/screenshots
-  retain their existing files; the shared viewer pattern and styling are retained.
+  in the selected language work for shortcut topics as well. Both guides retain the shared viewer
+  pattern and styling; the new report workflow is documented for both roles.
 
 - **Investment Manager Management:** the sidebar and page headings now use **Report** and **Team**.
-  The Report page describes client reports for the Compliance Officer; report generation/sending remains
-  unimplemented. Other roles keep their existing Reports/Teams labels. RM Help/guide labels and step text
+  The Report page now generates and stores client reports for Compliance Officer review. Other roles
+  keep their existing Reports/Teams labels. RM Help/guide labels and step text
   match the new names, with five added phrases translated into all nine languages.
 - **Team visibility follows membership:** `dashboard/page.js` loads `/api/teams` for RM accounts and shares
   the result with `RMTeamsPage`. The existing tenant/leader/member API scope determines visibility in the
@@ -1125,6 +1190,10 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
 - **NotificationRead** — immutable `companyId`, reader `userId`, `profileId`, event kind
   (`created|submitted|approved`), source `eventDate`, canonical `key` and first `readAt`.
   Unique `{companyId,userId,key}` index isolates read state; another index supports latest reads.
+- **ClientReport** — immutable tenant/client/author IDs, author/client name snapshots, request UUID,
+  server `createdAt`, required remarks, onboarding type, recorded progress and six phase snapshots.
+  Unique `{companyId,authorId,requestId}` prevents duplicate saves; tenant/client/date/ID index serves
+  newest-first history. No update/delete endpoint.
 - **Log** — audit trail: `userId`, `role`, denormalised `name/username/companyId/companyName`, `action`, `actionTitle`, `metadata`, `ip`, `userAgent`. Indexed by time/company/user.
 - **DemoRequest** — requests from the public "request a demo" form *(not reviewed in detail)*.
 
@@ -1148,8 +1217,8 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 - Everything else under `/dashboard/*` and `/api/*` needs a valid `token`; missing/invalid → redirect to `/login`.
 - `ROLE_RULES` = allowed **path prefixes per role** (non-matching → JSON 403):
   - superadmin: `/dashboard, /api/companies, /api/users, /api/clients, /api/log, /api/logs, /api/demo-requests, /api/demo-users, /api/me, /api/logout, /api/verify-password`
-  - supervisor: `/dashboard, /api/users, /api/companies, /api/clients, /api/teams, /api/client-documents, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
-  - rm: `/dashboard, /api/users, /api/clients, /api/teams, /api/client-documents, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
+  - supervisor: `/dashboard, /api/users, /api/companies, /api/clients, /api/teams, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
+  - rm: `/dashboard, /api/users, /api/clients, /api/teams, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
   - client: `/dashboard, /api/me, /api/clients/me, /api/client-documents/mine, /api/client-documents/upload, /api/client-documents/file, /api/logout, /api/log`
 - **When you add an API route, add its prefix to `ROLE_RULES` or it will 403.** Handlers must still do their own fine-grained role/tenant checks.
 
@@ -1165,6 +1234,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `users` | POST GET PATCH DELETE | Manage Compliance Officers/Investment Managers/users within tenant rules (superadmin→Compliance Officers, Compliance Officer→Investment Managers…) |
 | `teams` | GET POST PATCH DELETE | Compliance Officer manages teams; Investment Manager GET is limited to led/member teams; scoped to JWT tenant; create/edit name, leader and members; `?id=` for PATCH/DELETE; safe manager contact projections; duplicate company name409 |
 | `notification-reads` | GET PATCH | Compliance Officer/Investment Manager account+company-scoped receipts. PATCH validates `{profileId,eventType,eventDate}` against the accessible current source event and idempotently records first read time; stale timestamps409. |
+| `client-reports` | GET POST | Only ongoing/on_hold/cancelled clients: RM assigned/shared, CO company clients. GET list+counts/latest dates, `?profileId=` history and `&latest=true` newest only; RM-only POST `{profileId,remarks,requestId}` stores immutable server-derived snapshot with idempotent UUID retry. No-store responses; no edit/delete. |
 | `companies`, `companies/[id]/users` | POST GET PATCH DELETE / GET DELETE | superadmin only |
 | `clients` | GET POST PATCH DELETE | Core client list + lifecycle. PATCH `action: "approve"` → `register`; `action: "review"` → `under_review`; `{status}` for ongoing/on_hold/cancelled; Investment Managers may only change status of their own engaged clients. GET also runs `dispatchScheduledOnboardings()` as a backup trigger |
 | `clients/registry` | POST PATCH | Investment Manager only. POST registers a client now, or `action:"schedule"` (stores encrypted password + schedule, `isActive=false`); PATCH edits basic details before registration |
@@ -1209,6 +1279,16 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 - Logging: client `logUIAction` (`lib/logUIAction.js` → `/api/log`, immediate) and the batching `lib/logger.js` (→ `/api/log/batch`, flush at 10 entries / 5 s / unload). Server `enrichLog.js` resolves name/company for a log row (falls back to `metadata.username` for failed logins). `ActionLogger` uses the batching logger.
 
 ## 8. Core workflows
+
+### Client onboarding reports
+RM Management → Report lists accessible In progress, On hold and Cancelled clients. Generate report fetches current recorded
+progress/phases and server time; required remarks plus Save create a dated snapshot for that client.
+Save time, actor and completion are derived on the server. View reports opens newest-first history
+with field search, 10-record pages and Open → details; Back to reports returns to that history.
+CO Management → Reports lists tenant clients in those same three statuses, with View reports and Latest report (direct details).
+Snapshots retain original remarks/names/date/completion when the source client changes. Current client
+authorization is checked again for every history request. Completion is based on recorded phase data,
+not currentStep/backfilled progress; unsupported types show unavailable. No uploads/PDF/edit/delete.
 
 ### Client lifecycle (`ClientProfile.status`)
 `approval_pending` (created by Investment Manager/Compliance Officer) → **Compliance Officer** `review` → `under_review` → **Compliance Officer** `approve` → `register` ("Awaiting registry", Investment Manager) →
@@ -1321,6 +1401,40 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 7 Dec 2026 — Restrict Reports to clients whose onboarding has begun
+- Shared eligibility allows only ongoing/on_hold/cancelled. Both role tables filter loaded records;
+  the API applies the same status restriction to list/history/latest and creation. Early workflow
+  statuses, unknown statuses and missing statuses cannot enter the report lists or bypass them via API.
+  Existing immutable reports are preserved when a source client becomes ineligible.
+- Updated both Help/User Guides, nine-language app descriptions and report fixtures/screenshots.
+- The report harness passes27checks including all three allowed and four excluded statuses,
+  both roles' direct history/latest access and status transitions with old snapshots. Four focused
+  browser cases verify desktop/phone lists, search, 10-record pagination and empty states for both roles.
+- Full lint, localization, RM guide integrity and isolated production build pass with existing warnings;
+  both roles' report screenshot regeneration completes without browser exceptions.
+
+### 7 Dec 2026 — Report action buttons in one row
+- Kept RM Generate report/View reports and CO View reports/Latest report side by side using the
+  report page's scoped flex rule. Standard button sizes and existing table scrolling are retained.
+- Refreshed report User Guide screenshots to show the horizontal action layout.
+- Verified both roles at 1366/768/390px: all 10 button pairs stay on one row without overlapping or
+  overflowing the page. Existing horizontal table scrolling handles narrow viewports. Diff check passes.
+
+### 7 Dec 2026 — Saved client onboarding reports for Investment Managers and Compliance Officers
+- Replaced RM/CO report placeholders with scoped all-client tables and the requested Generate/View/
+  Latest actions. Shared modals show automatic time, remarks and tick/cross phase completion; saved
+  reports retain immutable snapshots, authors and timestamps, with searchable 10-record history.
+- Added tenant/assignment-scoped report model/helpers/GET+POST API and middleware access. Server
+  validation rejects forged snapshot fields and invalid remarks; request UUIDs prevent duplicate retries.
+- Updated report Help/tutorials/translations for both roles, generated 29 report screenshots and routed
+  existing screenshot generators to the new fixture-backed capture. RM guide now106topics/508steps;
+  CO83topics/331steps. No other guide sections/screenshots were regenerated.
+- Verification: 24 API/helper/model checks, 23 browser cases (including both roles, retry/persistence/
+  latest/history/accessibility and responsive light/dark layouts), full lint, localization, guide resource
+  checks, all 17 report tutorials / 79 steps plus nine-language guide checks, and isolated production
+  build pass. Artifacts and remaining onboarding-persistence limits
+  are recorded in the latest handoff. No deployment or live data writes.
 
 ### 7 Dec 2026 — RM Team membership loader cleanup AbortError
 - Removed the Team loader's AbortController and both abort calls after the reported runtime error at
@@ -2206,7 +2320,7 @@ treating historical work as uncommitted.
 - Scheduled emails need the external cron (§8) — without it they are only sent when someone loads the client list. Not deployed yet.
 - `OnboardingStatusPage`: phase capsules use slate `#eceff7` / `#6d7692`; In progress uses green `#e3f8f2` / `#17b89b`. Awaiting-registry and Scheduled share blue.
 - JSON file name typo `homaepagedata.json`. Current full-source lint has one existing warning (Profile hook dependency), zero errors.
-- Generated reports and system health/compliance/session metrics have no backend; home dashboards link existing report navigation and show unavailable health values.
+- Client onboarding reports now persist for RM/CO through `/api/client-reports`. Platform-wide reports and system health/compliance/session metrics still have no backend; home dashboards show unavailable health values.
 
 **User-requested upcoming work (recorded 16 Oct; implement when directed)**
 - Complete onboarding persistence and the remaining finalization changes.
@@ -2224,12 +2338,16 @@ treating historical work as uncommitted.
   and `sharp` outside the repo (e.g. `/tmp/shots`), then
   `NODE_PATH=/tmp/shots/node_modules BASE=http://localhost:3101 CHROME_PATH=/usr/bin/google-chrome [ONLY=a,b] node scripts/user-guide/generate-screenshots.cjs`
   (rewrites `public/images/user-guide/*.webp`; set `OUT` to write elsewhere, `ONLY` to run some sections). Copy changed source to the preview copy first. Fixtures live in `fixtures.cjs` — fake data only.
-- Complete RM guide screenshots use `generate-rm-screenshots.cjs` (207 WebP assets), with `ROLE=rm`,
+- Complete RM guide screenshots use `generate-rm-screenshots.cjs` (220 WebP assets), with `ROLE=rm`,
   `NODE_PATH` pointing to external `playwright-core`/`sharp`, and `BASE` pointing only to an isolated copy.
   Set `GUIDE_JWT_SECRET` to that preview's dummy `JWT_SECRET` to keep middleware enabled; all API data
   still comes from fixture interception. `ONLY=clients,registry,scheduled` (or other section names) limits
   regeneration; `OUT` changes the destination. Then run `node scripts/check-rm-user-guide.cjs` plus the
   existing localization checker. Do not use real accounts/credentials or live APIs for screenshot writes.
+- Report-only screenshots: `ROLE=rm` or `ROLE=supervisor`, preview `BASE` and dummy
+  `GUIDE_JWT_SECRET`, then run `node scripts/user-guide/generate-client-report-screenshots.cjs`
+  with external Playwright/sharp `NODE_PATH`. Report endpoint regression checks:
+  `node scripts/check-client-reports.cjs` (entirely mocked DB/auth plus in-memory Mongoose schema).
 - The Google Fonts request can fail in sandboxes (build retries and still passes).
 - Before restyling any phase modal, measure `.onb-modal` width/height, header and footer at 1920×1080, 1440×900 and 1104×792 and compare after.
 - Keep `data-log-title` attributes when moving buttons; keep inputs' `required`/handlers when restyling forms.

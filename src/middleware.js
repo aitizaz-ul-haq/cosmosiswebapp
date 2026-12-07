@@ -33,6 +33,7 @@ const ROLE_RULES = {
     "/api/clients",
     "/api/teams",
     "/api/client-documents",
+    "/api/client-reports",
     "/api/notification-reads",
     "/api/me",
     "/api/logout",
@@ -45,6 +46,7 @@ const ROLE_RULES = {
     "/api/clients",
     "/api/teams",
     "/api/client-documents",
+    "/api/client-reports",
     "/api/notification-reads",
     "/api/me",
     "/api/logout",
@@ -98,9 +100,9 @@ export async function middleware(req) {
 
   // ✅ role-based access check
   const allowedPaths = ROLE_RULES[user.role] || [];
-  const isAllowed = allowedPaths.some((allowed) =>
-    pathname.startsWith(allowed)
-  );
+  const isAllowed = allowedPaths.some((allowed) => allowed === "/api/client-reports"
+    ? pathname === allowed || pathname.startsWith(`${allowed}/`)
+    : pathname.startsWith(allowed));
 
   if (!isAllowed) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });

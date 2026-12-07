@@ -1,5 +1,6 @@
 const { chromium } = require("playwright-core");
 const fx = process.env.ROLE === "rm" ? require("./rm-fixtures.cjs") : require("./fixtures.cjs");
+const { reportFixture, initialReports, reportClients } = require("./client-report-fixtures.cjs");
 
 // A plain grey page-like image used as the "uploaded document" in the Document Viewer screenshot.
 const SAMPLE_PNG = require("node:fs").readFileSync(require("node:path").join(__dirname, "sample-document.png"));
@@ -18,6 +19,10 @@ async function open({ width = 1600, height = 900 } = {}) {
   const page = await context.newPage();
   if (!process.env.NOCLOCK) await page.clock.setFixedTime(fx.NOW);
   const state = { clients: fx.clients.map((c) => ({ ...c })), defaultKeys: { information: false, documents: false }, previewFailure: false, documentsFailure: false, teams: fx.teams, notificationReads: new Map(), notificationReadFailure: false, notificationLoadFailure: false };
+  state.reports = initialReports(state.clients, fx.rmMe, fx.NOW);
+  state.reportRequests = new Map();
+  state.reportLoadFailure = false;
+  state.reportSaveFailure = false;
   await page.route("**/guide-docs/**", (route) => route.request().url().endsWith(".txt")
     ? route.fulfill({ status: state.previewFailure ? 500 : 200, contentType: "text/plain", body: "Sample client onboarding notes.\n\nIdentity and address documents are ready for review. This is invented guide content." })
     : route.fulfill({ status: 200, contentType: "image/png", body: SAMPLE_PNG }));
@@ -31,6 +36,31 @@ async function open({ width = 1600, height = 900 } = {}) {
     if (path === "/api/clients") {
       const status = url.searchParams.get("status");
       return json(route, { clients: status ? state.clients.filter((c) => c.status === status) : state.clients });
+    }
+    if (path === "/api/client-reports") {
+      if (method === "POST") {
+        if (guideUser.role !== "rm") return json(route, { error: "Forbidden" }, 403);
+        if (state.reportSaveFailure) return json(route, { error: "Unable to save the report. Please try again." }, 503);
+        const body = JSON.parse(route.request().postData() || "{}");
+        if (!reportClients(state.clients, state.reports).some((client) => client.profileId === body.profileId)) return json(route, { error: "This client is unavailable." }, 404);
+        let report = state.reportRequests.get(body.requestId);
+        if (!report) {
+          const client = state.clients.find((item) => item.profileId === body.profileId);
+          if (!client) return json(route, { error: "This client is unavailable." }, 404);
+          report = reportFixture(client, guideUser, fx.NOW, `64c${String(state.reports.length + 1).padStart(21, "0")}`, body.remarks.trim());
+          state.reports.unshift(report);
+          state.reportRequests.set(body.requestId, report);
+        }
+        return json(route, { report, serverTime: fx.NOW.toISOString() });
+      }
+      if (state.reportLoadFailure) return json(route, { error: "Unable to load client reports. Please try again." }, 503);
+      const clients = reportClients(state.clients, state.reports);
+      const profileId = url.searchParams.get("profileId");
+      if (!profileId) return json(route, { clients, serverTime: fx.NOW.toISOString() });
+      const client = clients.find((item) => item.profileId === profileId);
+      if (!client) return json(route, { error: "This client is unavailable." }, 404);
+      const reports = state.reports.filter((report) => report.profileId === profileId).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      return json(route, { client, reports: url.searchParams.get("latest") === "true" ? reports.slice(0, 1) : reports, serverTime: fx.NOW.toISOString() });
     }
     if (path === "/api/companies") return process.env.ROLE === "rm" ? json(route, { error: "Forbidden" }, 403) : json(route, { company: fx.company, companies: [fx.company] });
     if (path === "/api/clients/scheduled") {

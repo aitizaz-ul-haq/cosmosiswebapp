@@ -1,6 +1,8 @@
 "use client";
 
 import GenericTable from "./GenericTable";
+import { useUser } from "@/app/context/UserContext";
+import ClientReportsPage from "./ClientReportsPage";
 
 const columns = [
   { accessorKey: "name", header: "Report" },
@@ -11,6 +13,10 @@ const columns = [
 ];
 
 export default function ReportsPage({ title = "Reports", description = "View reports across the platform. Search and filter by report, company, type, date, or status." }) {
+  const { user } = useUser();
+  if (user?.role === "rm" || user?.role === "supervisor") {
+    return <ClientReportsPage key={`${user.role}:${user.companyId}:${user.id || user._id}`} user={user} />;
+  }
   return (
     <GenericTable
       title={title}

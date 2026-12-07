@@ -13,7 +13,7 @@ export const complianceHelpSections = [
     functions: [
       { title: "Overview cards", action: "Read the four summary cards to monitor your company.", data: "Investment Manager count, active clients, completed onboardings and in-progress onboardings. Active clients exclude On hold and Cancelled. Monthly comparisons appear when the underlying dates are available." },
       { title: "Onboarding Progress by Client", action: "Use All Clients, In Progress, Completed or Under Review to filter the chart.", data: "Client names and onboarding progress across the six phases. An empty state appears when no clients match." },
-      { title: "Pending Approvals and Quick Actions", action: "Review and View all open Pending Approvals. Quick Actions also open Under Review, Reports and Onboarding Status.", data: "The five most recent pending clients, company name and time since creation.", note: "Generate Report opens the Reports page; report generation is not available yet." },
+      { title: "Pending Approvals and Quick Actions", action: "Review and View all open Pending Approvals. Quick Actions also open Under Review, Reports and Onboarding Status.", data: "The five most recent pending clients, company name and time since creation.", note: "Investment Managers generate reports. Compliance Officers review the saved snapshots." },
       { title: "Recently Submitted Information", action: "Choose View submitted information to open the pass-key-protected Submitted Information page.", data: "Up to five recent submission records with date and time, client name, company, assigned Investment Manager, stage and status." },
       { title: "Investment Manager Performance", action: "Choose This Month, Last Month or All Time to change the reporting period.", data: "Each manager’s name, assigned client total, clients in the selected period, completed onboardings and in-progress onboardings." },
       { title: "Header search, notifications and account menu", action: "Search dashboard pages by name in the top bar and select a result, or press Enter to open the first result. The bell opens the notification menu and its recent activity link opens Notifications. The account menu opens Settings or logs you out.", data: "Page names, your account name and designation, and a link to recorded recent client activity. The header search finds pages; use this Help page to search individual functions." },
@@ -92,9 +92,12 @@ export const complianceHelpSections = [
   },
   {
     key: "reports", title: "Reports", icon: "file",
-    description: "The reporting destination and its current availability.",
+    description: "Review saved client reports across your company.",
     functions: [
-      { title: "Report list, search and filters", action: tableSearch, data: "The prepared columns are Report, Company, Type, Created Date and Status.", note: "Reports currently displays an empty list. Report generation, report downloads and report detail windows are not available yet. The Dashboard Generate Report shortcut opens this page." },
+      { title: "Report clients and pagination", action: tableSearch, data: "Reports lists clients in your company who are In progress, On hold or Cancelled. View reports opens a client's saved history. Latest report opens their newest report directly." },
+      { title: "Report history and saved details", action: "Choose View reports, search the history and use its page controls. Choose Open to read a saved report. Back to reports returns to history; Close dismisses the window.", data: "Saved report date, Investment Manager, progress, remarks and the six recorded phase states. History shows up to 10 matching reports per page.", note: "Saved reports cannot be edited or deleted. Uploading files and exporting PDFs are not available here." },
+      { title: "Recorded progress and phase status", action: "Read the saved progress and phase checklist in report details. Green ticks mean Completed; red crosses mean Remaining.", data: "Reports preserve the client's recorded onboarding state when saved. Non-individual onboarding progress is unavailable.", note: "Investment Managers generate reports. The Compliance Officer view reviews saved reports and cannot change their snapshots." },
+      { title: "Report loading failures", action: "Read the error and choose Retry to load the client list, report history or saved details again.", data: "Retry does not create or alter a saved report." },
     ],
   },
   {

@@ -60,14 +60,17 @@ export const rmHelpSections = [
       complianceFunction("onboardingstatus", "Details and Onboarding Timeline"),
       complianceFunction("onboardingstatus", "Client Details tab"),
       complianceFunction("onboardingstatus", "Remarks tab"),
-      { title: "Change status and Email Client actions", action: "On a collapsed client row, choose Change status to move the client between In progress, On hold and Cancelled. Expand the client to use Email Client, which opens a message to the client.", data: "The client’s current status and stored email address. Status changes are saved immediately and update the list.", note: "Report Compliance Officer is visible on expanded clients but Compliance Officer reporting is not available yet." },
+      { title: "Change status and Email Client actions", action: "On a collapsed client row, choose Change status to move the client between In progress, On hold and Cancelled. Expand the client to use Email Client, which opens a message to the client.", data: "The client’s current status and stored email address. Status changes are saved immediately and update the list.", note: "Report Compliance Officer is disabled in this row. Open Report under Management to generate a client report." },
     ],
   },
   {
     key: "reports", title: "Report", icon: "file",
     description: "Client reports for your Compliance Officer.",
     functions: [
-      { title: "Report list, search and filters", action: tableSearch, data: "The prepared columns are Report, Company, Type, Created Date and Status.", note: "Reports currently displays an empty list. Report generation, report downloads and report detail windows are not available yet." },
+      { title: "Report clients and pagination", action: tableSearch, data: "Report lists your assigned or shared clients who are In progress, On hold or Cancelled. Generate report creates a client report. View reports opens that client's saved history." },
+      { title: "Generate and save a client report", action: "Choose Generate report. Enter Report remarks of up to 10,000 characters, review the recorded progress and phase checklist, then choose Save report.", data: "Date and Time are automatic. Saving records the server time, author, remarks and an immutable progress snapshot in the client's history.", note: "Green ticks mean Completed; red crosses mean Remaining. Non-individual onboarding progress is unavailable. The current phase alone does not prove completion." },
+      { title: "Report history and saved details", action: "Choose View reports, search the history and use its page controls. Choose Open to read a saved report. Back to reports returns to history; Close dismisses the window.", data: "Saved report date, Investment Manager, progress, remarks and the six recorded phase states. History shows up to 10 matching reports per page.", note: "Saved reports cannot be edited or deleted. Uploading files and exporting PDFs are not available here." },
+      { title: "Report loading and save failures", action: "Read the error and choose Retry. A failed save keeps your remarks so you can retry without retyping. Close the generation window before saving to discard the draft.", data: "A report enters the client's history only after saving succeeds." },
     ],
   },
   {

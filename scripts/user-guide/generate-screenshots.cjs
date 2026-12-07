@@ -409,14 +409,7 @@ const footerButton = (page, name) => modal(page).locator(".mk-footer").getByRole
   });
 
   await section("reports", async () => {
-    await goHome();
-    await sidebarShot(page, "reports-sidebar", "Reports");
-    await menu(page, "Reports");
-    await shot(page, "reports-filter", { highlight: filterBar(), include: filterBar(), pad: 50, aspect: 2.2 });
-    const head = page.locator("thead").first();
-    const headBox = await head.boundingBox();
-    const selectBox = await filterBar()[0].boundingBox();
-    await shot(page, "reports-columns", { highlight: [head], include: [{ x: headBox.x, y: selectBox.y - 10, width: 950, height: headBox.y + headBox.height - selectBox.y + 70 }], pad: 20, aspect: 2.2 , exact: true });
+    await require("./generate-client-report-screenshots.cjs")();
   });
 
   await section("notifications", async () => {
