@@ -91,8 +91,8 @@ export const dashboardConfigs = {
       },
       menu: [
         { key: "dashboard", label: "Dashboard", iconlink: "/images/dashboard.png" },
-        { key: "reports", label: "Reports", group: "management", iconlink: "/images/report.png" },
-        { key: "teams", label: "Teams", group: "management", iconlink: "/images/multiple-users-silhouette.png" },
+        { key: "reports", label: "Report", group: "management", iconlink: "/images/report.png" },
+        { key: "teams", label: "Team", group: "management", iconlink: "/images/multiple-users-silhouette.png" },
         { key: "clients", label: "Clients", group: "onboarding", iconlink: "/images/clients.png" },
         { key: "registry", label: "Awaiting Registry", group: "onboarding", iconlink: "/images/file.png" },
         { key: "scheduled", label: "Scheduled", group: "onboarding", iconlink: "/images/file.png" },

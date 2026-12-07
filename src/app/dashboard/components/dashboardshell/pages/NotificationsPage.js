@@ -192,7 +192,7 @@ function ClientActivityNotifications({ user }) {
   const [error, setError] = useState("");
   const [pageIndex, setPageIndex] = useState(0);
   const pageSize = getDashboardPageSize(user.role);
-  const paginate = user.role === "supervisor";
+  const paginate = user.role === "supervisor" || user.role === "rm";
 
   useDashboardPageLoading(loading);
 
@@ -228,7 +228,7 @@ function ClientActivityNotifications({ user }) {
 
   useEffect(() => {
     setPageIndex(0);
-  }, [events, user.id, user._id, user.companyId, user.role]);
+  }, [events, pageSize, user.id, user._id, user.companyId, user.role]);
 
   useEffect(() => {
     setPageIndex((previous) => Math.min(previous, pageCount - 1));

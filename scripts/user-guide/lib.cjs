@@ -1,5 +1,5 @@
 const { chromium } = require("playwright-core");
-const fx = require("./fixtures.cjs");
+const fx = process.env.ROLE === "rm" ? require("./rm-fixtures.cjs") : require("./fixtures.cjs");
 
 // A plain grey page-like image used as the "uploaded document" in the Document Viewer screenshot.
 const SAMPLE_PNG = require("node:fs").readFileSync(require("node:path").join(__dirname, "sample-document.png"));
@@ -9,10 +9,17 @@ const json = (route, body, status = 200) => route.fulfill({ status, contentType:
 async function open({ width = 1600, height = 900 } = {}) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2 });
+  // Supports an isolated preview with middleware enabled; API requests below still use fixtures only.
+  const guideToken = process.env.GUIDE_TOKEN || (process.env.GUIDE_JWT_SECRET
+    ? require("jsonwebtoken").sign({ id: fx.rmMe.id, username: fx.rmMe.username, role: "rm", companyId: fx.COMPANY_ID }, process.env.GUIDE_JWT_SECRET, { expiresIn: "2h" })
+    : null);
+  if (guideToken) await context.addCookies([{ name: "token", value: guideToken, url: BASE, httpOnly: true, sameSite: "Lax" }]);
   const page = await context.newPage();
   if (!process.env.NOCLOCK) await page.clock.setFixedTime(fx.NOW);
-  const state = { clients: fx.clients.map((c) => ({ ...c })) };
-  await page.route("**/guide-docs/**", (route) => route.fulfill({ status: 200, contentType: "image/png", body: SAMPLE_PNG }));
+  const state = { clients: fx.clients.map((c) => ({ ...c })), defaultKeys: { information: false, documents: false }, previewFailure: false, documentsFailure: false };
+  await page.route("**/guide-docs/**", (route) => route.request().url().endsWith(".txt")
+    ? route.fulfill({ status: state.previewFailure ? 500 : 200, contentType: "text/plain", body: "Sample client onboarding notes.\n\nIdentity and address documents are ready for review. This is invented guide content." })
+    : route.fulfill({ status: 200, contentType: "image/png", body: SAMPLE_PNG }));
   await page.route("**/api/**", (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
@@ -24,20 +31,33 @@ async function open({ width = 1600, height = 900 } = {}) {
       const status = url.searchParams.get("status");
       return json(route, { clients: status ? state.clients.filter((c) => c.status === status) : state.clients });
     }
-    if (path === "/api/companies") return json(route, { company: fx.company, companies: [fx.company] });
+    if (path === "/api/companies") return process.env.ROLE === "rm" ? json(route, { error: "Forbidden" }, 403) : json(route, { company: fx.company, companies: [fx.company] });
+    if (path === "/api/clients/scheduled") {
+      const client = state.clients.find((item) => item.profileId === url.searchParams.get("id")) || state.clients.find((item) => item.status === "scheduled");
+      return json(route, { success: true, ...client, password: "GuideOnly4827!" });
+    }
     if (path === "/api/verify-password") return json(route, { success: true });
-    if (path === "/api/me/passkeys/verify") return json(route, { success: true });
+    if (path === "/api/me/passkeys") {
+      if (method === "PATCH") { const body = JSON.parse(route.request().postData() || "{}"); state.defaultKeys[body.section] = false; return json(route, { success: true }); }
+      return json(route, { success: true, sections: Object.fromEntries(Object.entries(state.defaultKeys).map(([section, isDefault]) => [section, { isDefault }])) });
+    }
+    if (path === "/api/me/passkeys/verify") {
+      const body = JSON.parse(route.request().postData() || "{}");
+      if (process.env.ROLE === "rm" && state.defaultKeys[body.section]) return json(route, { error: "Change your default pass key in Settings before opening this section", code: "PASS_KEY_DEFAULT" }, 409);
+      if (process.env.ROLE === "rm" && body.passKey !== "4827") return json(route, { error: "Incorrect pass key" }, 401);
+      return json(route, { success: true });
+    }
     if (path === "/api/notification-reads") {
       if (method !== "PATCH") return json(route, { reads: [] });
       const body = JSON.parse(route.request().postData() || "{}");
       return json(route, { read: { key: `${body.profileId.toLowerCase()}:${body.eventType}:${new Date(body.eventDate).toISOString()}` } });
     }
-    if (path === "/api/client-documents") return json(route, { clients: fx.documentClients });
+    if (path === "/api/client-documents") return state.documentsFailure ? json(route, { error: "Failed to load submitted documents" }, 503) : json(route, { clients: fx.documentClients });
     return json(route, { success: true });
   });
   await page.goto(`${BASE}/dashboard`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".menu-options", { timeout: 120000 });
-  return { browser, page };
+  return { browser, page, state, context };
 }
 
 async function menu(page, label) {

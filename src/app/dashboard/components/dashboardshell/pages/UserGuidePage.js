@@ -101,7 +101,7 @@ export default function UserGuidePage({ sections = userGuideSections, topics = u
     const both = (value) => normalize(`${value} ${tUi(value)}`);
     return {
       topic: item,
-      title: both(`${item.title} ${item.tag || ""}`),
+      title: `${both(item.title)} ${item.tag ? both(item.tag) : ""}`,
       keywords: normalize(item.keywords.join(" ")),
       section: both(item.section),
       steps: item.steps.map((entry) => both(entry.text)).join(" "),

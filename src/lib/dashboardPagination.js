@@ -1,4 +1,4 @@
-// Keep list sizes consistent across the Compliance Officer dashboard.
+// Keep list sizes consistent across the Compliance Officer and Investment Manager dashboards.
 export function getDashboardPageSize(role) {
-  return role === "supervisor" ? 10 : 8;
+  return role === "supervisor" || role === "rm" ? 10 : 8;
 }

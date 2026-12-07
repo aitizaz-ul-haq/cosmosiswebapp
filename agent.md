@@ -4,14 +4,75 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-06. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-07. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 6 Dec 2026
+## Latest handoff for GitHub Copilot — 7 Dec 2026
+
+- **Complete Investment Manager User Guide:** expanded the original 44 topics / 147 steps to
+  **95 topics / 460 steps across 15 sections** in `rmUserGuideContent.js`, following the existing
+  Compliance Officer search, shortcut-tag, screenshot and step-reel pattern. Every RM sidebar destination
+  is covered, plus header/sidebar controls and how to use the guide itself.
+  New walkthroughs cover registration credentials, country/city/time-zone scheduling and confirmation,
+  scheduled-client credentials/rescheduling, all 10-record page controls, onboarding remarks/email,
+  membership-dependent Team visibility, both pass-key default/error/cancel flows, document search/view/
+  retry, profile/password/pass-key/language/theme settings, Help links/magnifier/Back to top and guide
+  keyboard/step navigation. Client Information sample data and unavailable Report/Attachments actions
+  are described accurately; no backend reporting, document editing or attachment features were added.
+- **Corrected guide facts:** dashboard phase chart counts clients per phase; header bell opens a popover,
+  sun opens Appearance, flag opens Language; Clients Edit supports all engaged statuses; table search
+  fields match actual per-page dropdowns. RM Company Information is currently unavailable because its
+  existing middleware allowlist blocks `/api/companies`; guide explains disabled Edit and administrator
+  assistance instead of promising company edits. This task does not change that permission.
+- `UserGuidePage.js` now translates featured titles and tags separately when indexing search, so searches
+  in the selected language work for shortcut topics as well. Compliance Officer guide content/screenshots
+  retain their existing files; the shared viewer pattern and styling are retained.
+
+- **Investment Manager Management:** the sidebar and page headings now use **Report** and **Team**.
+  The Report page describes client reports for the Compliance Officer; report generation/sending remains
+  unimplemented. Other roles keep their existing Reports/Teams labels. RM Help/guide labels and step text
+  match the new names, with five added phrases translated into all nine languages.
+- **Team visibility follows membership:** `dashboard/page.js` loads `/api/teams` for RM accounts and shares
+  the result with `RMTeamsPage`. The existing tenant/leader/member API scope determines visibility in the
+  sidebar and header search. Unknown, empty or failed membership checks hide Team; direct links wait for
+  confirmation and fall back to Dashboard for nonmembers. Focus refresh adds/removes the menu and leaves
+  an active Team page when membership is revoked. Responses are guarded by account/company/role and
+  request version; superseded requests are aborted. No team API or Compliance Officer management changes.
+- **RM default-key keypad correction:** the user saw only "Change your pass key" because the shared gate
+  replaced the keypad for default keys. `PassKeyGate` now accepts `showKeypadOnDefault` (false by default),
+  enabled only by RM Information/Documents pages. Their numbered keypads remain visible alongside the
+  existing default-key notice and Go to Settings button. The backend still rejects default keys with 409;
+  it cannot unlock either section. Compliance Officer warning/keypad behavior is unchanged.
+- Follow-up verification: **17/17 live-dev browser cases pass, zero runtime exceptions** (synthetic APIs):
+  member/leader/nonmember/failed/delayed Team links, sidebar and search, membership addition/revocation on
+  focus, singular labels and all four role/section default/custom key states. RM default keypads and
+  Settings navigation were checked at 390px. Full lint, localization (1705 phrases × 9) and an isolated
+  production build pass with the existing Profile hook warning and `/api/logs` diagnostic. Report:
+  `/tmp/cosmosis-rm-management-browser-results.json`; default keypad screenshots:
+  `/tmp/cosmosis-rm-default-passkey-{1,2}-mobile.png`. Original local dev server remains running.
+  Existing guide screenshots still show the older plural navigation labels; source step text is updated.
+
+- **Investment Manager pagination matches Compliance Officer:** `lib/dashboardPagination.js` returns 10 for
+  `rm` and `supervisor` (other roles keep 8). Clients, Awaiting Registry, Scheduled, Teams, Reports and
+  Submitted Documents inherit the rule through `GenericTable`; Onboarding Status and Submitted Information
+  use the same helper. RM Notifications now uses the existing standard 10-event pagination controls.
+  Dashboard overview cards/tables remain short previews, as on the Compliance Officer dashboard.
+- **Submission keypads and Settings:** both roles use the existing `PassKeyGate` / `PassKeyPad` for
+  Submitted Information (Pass Key 1) and Submitted Documents (Pass Key 2). `SubmissionsPage` now uses the
+  same "Submitted Information" heading and standard pagination footer for RM. Both page gates are keyed
+  to account/company/role identity, reset verification and displayed data on identity changes, and ask again
+  when reopened. RM `PassKeySettings.js` now exposes both key forms; the earlier handoff's claim that
+  backend role support automatically enabled the second Settings form was incorrect.
+- RM Notifications Help text and its nine translations now explain 10-event pages.
+- Verification: full lint and localization checks pass (existing `ProfilePage` hook warning only); an
+  isolated production build passes. Browser verification details are recorded in the change log below.
+  The existing pass keys remain UI gates; this change does not introduce server-issued unlock sessions.
+
+## Previous handoff — 6 Dec 2026
 
 - **Investment Manager (`rm`) dashboard brought up to par with the Compliance Officer dashboard.**
   - **Grouped sidebar** (`config.js` rm `sidebar.groups`): Dashboard; Management ▾ (Reports, Teams); Onboarding ▾ (Clients,
@@ -31,7 +92,7 @@ the latest handoff and change log current so GitHub Copilot or another agent can
     `complianceHelpContent.js` now exports `tableSearch`/`deleteConfirmation`, and identical behaviours reuse the exact
     compliance strings (and translations). RM facts verified in the UI: RM Add Client has no username/password and submits
     for approval; no share checkbox for RMs (sharing is supervisor-only); Change status lives on collapsed Onboarding
-    Status rows; RM Notifications is a plain activity list (no filters/pagination); Report Compliance Officer is a
+    Status rows; RM Notifications is a plain activity list (10-event pagination added 7 Dec); Report Compliance Officer is a
     disabled placeholder.
   - **User Guide for RMs**: `pages/rmUserGuideContent.js` (14 sections, 37 topics, 11 featured tags) with 118 screenshots in
     `public/images/user-guide/rm/` generated by `scripts/user-guide/generate-rm-screenshots.cjs`
@@ -1027,7 +1088,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 - `ROLE_RULES` = allowed **path prefixes per role** (non-matching → JSON 403):
   - superadmin: `/dashboard, /api/companies, /api/users, /api/clients, /api/log, /api/logs, /api/demo-requests, /api/demo-users, /api/me, /api/logout, /api/verify-password`
   - supervisor: `/dashboard, /api/users, /api/companies, /api/clients, /api/teams, /api/client-documents, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
-  - rm: `/dashboard, /api/users, /api/clients, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
+  - rm: `/dashboard, /api/users, /api/clients, /api/teams, /api/client-documents, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
   - client: `/dashboard, /api/me, /api/clients/me, /api/client-documents/mine, /api/client-documents/upload, /api/client-documents/file, /api/logout, /api/log`
 - **When you add an API route, add its prefix to `ROLE_RULES` or it will 403.** Handlers must still do their own fine-grained role/tenant checks.
 
@@ -1041,14 +1102,14 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `register` | POST | **Public + takes `role` from the body — see §11 (critical)** |
 | `me/preferences` | PATCH | Authenticated account only; strict language/theme allowlists, atomic dot-path writes, no-store response. |
 | `users` | POST GET PATCH DELETE | Manage Compliance Officers/Investment Managers/users within tenant rules (superadmin→Compliance Officers, Compliance Officer→Investment Managers…) |
-| `teams` | GET POST PATCH DELETE | Compliance Officer only, scoped to JWT tenant; create/edit name, leader and members; `?id=` for PATCH/DELETE; safe manager contact projections; duplicate company name409 |
+| `teams` | GET POST PATCH DELETE | Compliance Officer manages teams; Investment Manager GET is limited to led/member teams; scoped to JWT tenant; create/edit name, leader and members; `?id=` for PATCH/DELETE; safe manager contact projections; duplicate company name409 |
 | `notification-reads` | GET PATCH | Compliance Officer/Investment Manager account+company-scoped receipts. PATCH validates `{profileId,eventType,eventDate}` against the accessible current source event and idempotently records first read time; stale timestamps409. |
 | `companies`, `companies/[id]/users` | POST GET PATCH DELETE / GET DELETE | superadmin only |
 | `clients` | GET POST PATCH DELETE | Core client list + lifecycle. PATCH `action: "approve"` → `register`; `action: "review"` → `under_review`; `{status}` for ongoing/on_hold/cancelled; Investment Managers may only change status of their own engaged clients. GET also runs `dispatchScheduledOnboardings()` as a backup trigger |
 | `clients/registry` | POST PATCH | Investment Manager only. POST registers a client now, or `action:"schedule"` (stores encrypted password + schedule, `isActive=false`); PATCH edits basic details before registration |
 | `clients/scheduled` | GET PATCH | Investment Manager only. GET decrypts credentials for the details modal; PATCH re-schedules |
 | `clients/me` | GET | **client only**: own profile + onboarding + `assignedRm: { name, email } \| null` from the assigned Investment Manager in the same tenant (safe contact projection only) |
-| `client-documents`, `client-documents/mine`, `client-documents/upload`, `client-documents/file/[id]` | GET / GET / POST / GET+HEAD | Officer company-scoped list, client's own list/upload, private GridFS file streaming with role/tenant/profile/ownership checks and byte ranges. Client uploads require active ongoing onboarding; validated file types/size and idempotent upload IDs. |
+| `client-documents`, `client-documents/mine`, `client-documents/upload`, `client-documents/file/[id]` | GET / GET / POST / GET+HEAD | Officer company-scoped list and Investment Manager assigned/shared-client list, client's own list/upload, private GridFS file streaming with role/tenant/profile/ownership checks and byte ranges. Client uploads require active ongoing onboarding; validated file types/size and idempotent upload IDs. |
 | `cron/dispatch-scheduled` | GET | Needs `Authorization: Bearer <CRON_SECRET>`; sends all due scheduled onboardings |
 | `log`, `log/batch`, `logs` | POST / POST / GET | Write audit entries; `logs` GET is superadmin only |
 | `demo-requests`, `demo-users`, `requestdemo`, `contact` | | Public-site/demo machinery *(not reviewed in detail)*. `demo-users` returns password hashes (superadmin only via middleware). `contact` is not in `PUBLIC_PATHS`, so anonymous calls are redirected — nothing in the UI calls it |
@@ -1062,16 +1123,16 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 - **`config.js`** sidebar per role:
   - superadmin: dashboard, companies, supervisors, users, logs, reports, profile
   - supervisor: dashboard, rms, teams, clients, onboardingstatus, approvals, underreview, reports, notifications, submissions, documents, imattachments, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
-  - rm: dashboard, clients, registry, scheduled, onboardingstatus, notifications, submissions, profile
+  - rm: dashboard, reports (Report), teams (Team, only when membership is confirmed), clients, registry, scheduled, onboardingstatus, submissions, documents, imattachments, notifications, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
   - client: **dashboard, onboarding, submissions, profile**
 - **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable officer guide), `UserGuidePage` (step-by-step screenshot tutorials, content in `userGuideContent.js`), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
 - **Shared logic**: `clientStatusShared.js` — `STATUS_LABELS`, `STATUS_COLORS`, `PHASE_CONFIG` (6 phases → 20/35/50/65/80/100 %), `PHASE_SECTIONS`, `getPhaseConfig`, `actionBtnStyle`, `ClientStatusBadge`, legacy modal style objects. `modalkit/` — see §9a.
 - **Home dashboard UI**: `pages/dashboard/DashboardUI.js`, `dashboard-ui.css` and `data.js` — shared `dsh-` primitives and real client activity/phase aggregations; each role page still owns its API fetches. `NotificationsPage` reuses the activity derivation for Investment Manager and Compliance Officer menus.
 - **Notifications**: officers use the searchable standard table and persisted per-account read
-  receipts; Investment Managers retain the activity list. Events still come from client
+  receipts; Investment Managers use the activity list with 10 events per page. Events still come from client
   creation, application submission and onboarding approval timestamps, not a separate inbox
   delivery system. Opening officer details marks that event read after server confirmation.
-- **Data fetching pattern**: each page `fetch("/api/...", { credentials: "include" })` in `useEffect`; global account state is in `UserContext`/`PreferencesContext`; `LanguageContext` supplies explicit UI translation. Pagination/filtering is client-side. `getDashboardPageSize` (`lib/dashboardPagination.js`) sets Compliance Officer (`supervisor`) pages to 10 records and other paginated roles to 8. Compliance Officer Notifications paginates activity; Investment Manager Notifications retains its full list.
+- **Data fetching pattern**: each page `fetch("/api/...", { credentials: "include" })` in `useEffect`; global account state is in `UserContext`/`PreferencesContext`; `LanguageContext` supplies explicit UI translation. Pagination/filtering is client-side. `getDashboardPageSize` (`lib/dashboardPagination.js`) sets Compliance Officer (`supervisor`) and Investment Manager (`rm`) pages to 10 records and other paginated roles to 8. Both roles paginate Notifications at 10 records/events per page.
 - **Page loading**: `loading/DashboardPageLoading.js` wraps the keyed destination in the content
   stage; `useDashboardPageLoading` registers pending page data. The logo stays visible for at
   least 1200ms and as long as registered data is pending. The content is inert while covered.
@@ -1125,13 +1186,14 @@ Client sidebar → **Onboarding** (`OnboardingPage`): a timeline of Phase 0–6.
 **All submission data is generated by `submissions/dummySubmissions.js`** (phases below the client's `currentStep` = completed; the current phase = partial). Replace with real data once the form persists.
 
 ### Submitted Documents (persisted uploads)
-`SubmittedDocumentsPage` is Compliance Officer only: fresh page-scoped pass key gate (`PassKeyGate`, `section="documents"`, Pass Key 2) →
-company client table (Client Name, Documents Uploaded, Total Storage Used) → Review Documents
+`SubmittedDocumentsPage` serves Compliance Officer and Investment Manager roles: fresh page-scoped pass key gate (`PassKeyGate`, `section="documents"`, Pass Key 2) →
+company client table for officers, assigned/shared-client table for Investment Managers (Client Name, Documents Uploaded, Total Storage Used) → Review Documents
 selection → Document Viewer. Counts and byte totals come from persisted upload records;
 unknown legacy sizes are labelled rather than assumed zero. File metadata includes original
 name, MIME type, bytes and uploaded time. Safe images, private PDFs and plain text can preview;
 Open Document handles other supported links/types. Viewer Close returns to the selection;
-Review Close returns to the table. The officer view has no upload/edit/delete actions.
+Review Close returns to the table. These review views have no upload/edit/delete actions.
+Both roles can change Pass Key 1 and Pass Key 2 in Settings → Change Pass Key. RM default keys show the keypad with a setup notice; Compliance Officer default keys retain their standalone setup warning.
 Client uploads are available in Phase 6, separate from the unpersisted form fields above.
 
 ## 9. UI system and conventions (follow these for any new UI)
@@ -1197,6 +1259,40 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 7 Dec 2026 — Investment Manager Report/Team and default-key keypad follow-up
+- Renamed RM Reports/Teams sidebar and page headings to Report/Team; described Report as client reports
+  for the Compliance Officer. No report generation/sending backend was added.
+- One account-scoped `/api/teams` membership loader drives RM Team visibility, header search, direct-link
+  handling and table data. Hidden until membership is confirmed; focus refresh handles membership changes,
+  and removed membership leaves the Team page. Existing Compliance Officer team management is unchanged.
+- RM default pass keys now show the numbered keypad plus the existing setup notice/Settings action.
+  Default-key verification still returns 409 and does not load protected data; supervisor behavior unchanged.
+- Updated RM Help/guide text and five localized phrases. **17/17 browser cases pass** with zero runtime
+  exceptions; full lint/localization and isolated production build pass. See the latest handoff for cases,
+  artifacts, pre-existing warnings and screenshot limitations. Checks used synthetic APIs and no database
+  writes. A read-only status check confirmed the original missing-keypad issue was the default-key state.
+
+### 7 Dec 2026 — Investment Manager 10-record pages and submission keypads
+- `dashboardPagination.js` now applies 10-record pages to both RM and Compliance Officer. Enabled the
+  standard pagination footer for RM Notifications; Submitted Information now has the same heading and
+  pagination footer as the Compliance Officer page.
+- Both submission pages bind verification to account/company/role and clear data/modal state on identity
+  changes. The existing shared keypad prompts for Pass Key 1 (information) / Pass Key 2 (documents).
+  RM Settings now renders both pass key forms, allowing the default document key to be changed.
+- Updated RM Notifications Help and all nine translations to describe pagination.
+- Verification: full `npm run lint` and `node scripts/check-localization.cjs` pass with one existing
+  `ProfilePage` hook warning; isolated production build passes (existing `/api/logs` dynamic-render
+  diagnostic). **18/18 browser cases pass with zero runtime exceptions**: RM Clients, Awaiting Registry,
+  Scheduled, Teams, Onboarding Status and Notifications first/next/last pages; search resets; both roles’
+  Information/Documents wrong-key rejection, keyboard/backspace/clear and mouse keypad entry, successful
+  unlock, 23-client pagination, Cancel and fresh-key re-entry; both RM default warnings → Settings →
+  correctly scoped key change at 390px; mobile keypad fit and empty Reports. Report:
+  `/tmp/cosmosis-rm-parity-browser-results.json`; screenshots include
+  `/tmp/cosmosis-rm-passkey-1.png`, `/tmp/cosmosis-rm-passkey-2-mobile.png` and
+  `/tmp/cosmosis-rm-{information,documents}-settings-mobile.png`.
+  Browser checks use synthetic API fixtures against the real production UI and JWT middleware; no live
+  database writes or deployment. Database persistence/lockout behavior was not retested. Preview stopped.
 
 ### 6 Dec 2026 — Investment Manager dashboard: grouped sidebar, Teams, Client Documents, Attachments, User Guide, Help
 - New: `pages/RMTeamsPage.js`, `pages/rmHelpContent.js`, `pages/rmUserGuideContent.js`, `translations/rmguide.json`,

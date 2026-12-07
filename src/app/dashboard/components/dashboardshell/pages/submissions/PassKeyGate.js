@@ -12,8 +12,8 @@ const PASS_KEY_NAMES = { information: "Pass Key 1", documents: "Pass Key 2" };
 const SECTION_TITLES = { information: "Submitted Information", documents: "Submitted Documents" };
 
 // Each protected section mounts a fresh gate; verification is never cached.
-// Sections whose pass key is still the default "0000" ask the user to change it first.
-export default function PassKeyGate({ section = "information", onVerified, onCancel, sectionLabel = "this section" }) {
+// Default keys still require a change; RM pages keep the keypad visible alongside that notice.
+export default function PassKeyGate({ section = "information", onVerified, onCancel, sectionLabel = "this section", showKeypadOnDefault = false }) {
   const { t } = useTranslation();
   const settings = useSettingsNavigation();
   const descriptionId = useId();
@@ -107,10 +107,11 @@ export default function PassKeyGate({ section = "information", onVerified, onCan
   };
 
   const passKeyName = PASS_KEY_NAMES[section] || PASS_KEY_NAMES.information;
+  const defaultKeypad = status === "default" && showKeypadOnDefault;
 
   return <>
     <span ref={anchorRef} hidden />
-    {portalTarget && status === "default" && createPortal(
+    {portalTarget && status === "default" && !showKeypadOnDefault && createPortal(
       <ModalShell
         size="sm"
         icon="alertTriangle"
@@ -135,7 +136,7 @@ export default function PassKeyGate({ section = "information", onVerified, onCan
       </ModalShell>,
       portalTarget
     )}
-    {portalTarget && status === "ready" && createPortal(
+    {portalTarget && (status === "ready" || defaultKeypad) && createPortal(
       <ModalShell
         size="sm"
         icon="lock"
@@ -156,6 +157,12 @@ export default function PassKeyGate({ section = "information", onVerified, onCan
           </>
         }
       >
+        {defaultKeypad && <div className="pk-default-notice" role="status">
+          <p className="pk-default-message">
+            {t("Your {passKey} is still the default (0000). Change it in Settings before you can open this section.", { passKey: t(passKeyName) })}
+          </p>
+          <ModalButton type="button" variant="primary" icon="key" onClick={goToSettings} data-log-title="Go to Settings to change default pass key"><UiText text={"Go to Settings"} /></ModalButton>
+        </div>}
         <PassKeyPad value={passKey} onChange={(next) => { setPassKey(next); if (error) setError(""); }} onSubmit={handleSubmit} disabled={submitting} error={error} label={t(passKeyName)} />
       </ModalShell>,
       portalTarget

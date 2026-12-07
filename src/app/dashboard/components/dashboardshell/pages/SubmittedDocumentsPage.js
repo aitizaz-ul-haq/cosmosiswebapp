@@ -235,6 +235,15 @@ export default function SubmittedDocumentsPage({ onCancel }) {
   const activeModal = reviewedModalKey(reviewClient, viewedDocument);
 
   useEffect(() => {
+    setVerifiedFor(null);
+    setClients([]);
+    setError("");
+    setReviewId(null);
+    setSelectedId(null);
+    setViewingId(null);
+  }, [identity]);
+
+  useEffect(() => {
     let active = true;
     if (!unlocked) return () => { active = false; };
     setLoading(true);
@@ -318,7 +327,7 @@ export default function SubmittedDocumentsPage({ onCancel }) {
       {unlocked && error && <div className="submitted-documents-load-error"><p role="alert"><UiText text={error} /></p><ModalButton icon="clock" onClick={() => setLoadVersion((value) => value + 1)} data-log-title="Retry submitted documents"><UiText text={"Retry"} /></ModalButton></div>}
       <GenericTable title="Submitted Documents" description="Review your clients’ uploaded documents and the storage they use." className="submitted-documents-page" data={unlocked ? clients : []} columns={columns} filterableFields={["clientName", "documentCount", "storage"]} loading={unlocked && loading} disableRowModal />
     </div>
-    {!unlocked && <PassKeyGate section="documents" onVerified={() => setVerifiedFor(identity)} onCancel={onCancel} sectionLabel="Submitted Documents" />}
+    {!unlocked && <PassKeyGate key={identity} section="documents" showKeypadOnDefault={user?.role === "rm"} onVerified={() => setVerifiedFor(identity)} onCancel={onCancel} sectionLabel="Submitted Documents" />}
     {reviewClient && !viewedDocument && <DocumentReviewModal client={reviewClient} selectedId={selectedId} onSelect={setSelectedId} onView={openDocument} onClose={closeReview} />}
     {reviewClient && viewedDocument && <DocumentViewerModal key={viewedDocument.id} client={reviewClient} document={viewedDocument} onClose={() => setViewingId(null)} />}
   </>;

@@ -178,60 +178,12 @@ function SubmissionAccordion({ row, open, onToggle, onView }) {
   );
 }
 
-function SubmissionsPagination({ pageIndex, pageSize, total, onPageChange }) {
-  const { t: tUi } = useTranslation();
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const visibleCount = Math.min(5, pageCount);
-  const start = Math.max(0, Math.min(pageIndex - Math.floor(visibleCount / 2), pageCount - visibleCount));
-  const pages = Array.from({ length: visibleCount }, (_, index) => start + index);
-  const firstRow = total === 0 ? 0 : pageIndex * pageSize + 1;
-  const lastRow = Math.min(total, (pageIndex + 1) * pageSize);
-
-  return (
-    <div className="sub-pagination">
-      <span className="sub-pagination-info"><UiText text={"Showing "} />{firstRow}–{lastRow}<UiText text={" of "} />{total}</span>
-      <nav className="sub-pagination-controls" aria-label={tUi("Submissions pagination")}>
-        <button
-          type="button"
-          className="sub-page-button is-prev"
-          aria-label={tUi("Previous page")}
-          disabled={pageIndex === 0}
-          onClick={() => onPageChange(pageIndex - 1)}
-        >
-          <Icon name="chevronDown" size={16} />
-        </button>
-        {pages.map((page) => (
-          <button
-            key={page}
-            type="button"
-            className={`sub-page-button${page === pageIndex ? " active" : ""}`}
-            aria-label={tUi("Page {value0}", { value0: page + 1 })}
-            aria-current={page === pageIndex ? "page" : undefined}
-            onClick={() => onPageChange(page)}
-          >
-            {page + 1}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="sub-page-button is-next"
-          aria-label={tUi("Next page")}
-          disabled={pageIndex === pageCount - 1}
-          onClick={() => onPageChange(pageIndex + 1)}
-        >
-          <Icon name="chevronDown" size={16} />
-        </button>
-      </nav>
-    </div>
-  );
-}
-
 export default function SubmissionsPage({ onCancel }) {
   const { t: tUi } = useTranslation();
   const { user } = useUser();
   const pageSize = getDashboardPageSize(user?.role);
   const isComplianceOfficer = user?.role === "supervisor";
-  const sectionTitle = isComplianceOfficer ? "Submitted Information" : "Submissions";
+  const sectionTitle = "Submitted Information";
   const filterableFields = isComplianceOfficer ? COMPLIANCE_FILTERABLE_FIELDS : FILTERABLE_FIELDS;
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -241,8 +193,18 @@ export default function SubmissionsPage({ onCancel }) {
   const [pageIndex, setPageIndex] = useState(0);
   const [openIds, setOpenIds] = useState(() => new Set());
   const [viewing, setViewing] = useState(null);
-  // Asked for again every time the section is opened
-  const [unlocked, setUnlocked] = useState(false);
+  const identity = `${user?.role || ""}:${user?.companyId || ""}:${user?.id || user?._id || ""}`;
+  // Verification belongs to this account and this visit to the section.
+  const [verifiedFor, setVerifiedFor] = useState(null);
+  const unlocked = verifiedFor === identity;
+
+  useEffect(() => {
+    setVerifiedFor(null);
+    setClients([]);
+    setError("");
+    setOpenIds(new Set());
+    setViewing(null);
+  }, [identity]);
 
   useEffect(() => {
     if (!unlocked) return undefined;
@@ -328,14 +290,6 @@ export default function SubmissionsPage({ onCancel }) {
             filterableFields={filterableFields}
             searchPlaceholder={isComplianceOfficer ? "Search submitted information by client, status, phase, or date..." : "Search submissions by client, status, or phase..."}
           />
-          {!isComplianceOfficer && unlocked && !loading && (
-            <SubmissionsPagination
-              pageIndex={currentIndex}
-              pageSize={pageSize}
-              total={filteredRows.length}
-              onPageChange={setPageIndex}
-            />
-          )}
         </div>
 
         {error ? <div className="sub-error"><UiText text={error} /></div> : null}
@@ -363,7 +317,7 @@ export default function SubmissionsPage({ onCancel }) {
           </div>
         )}
 
-        {isComplianceOfficer && unlocked && !loading && (
+        {unlocked && !loading && (
           <ManagementTablePagination
             pagination={{ pageIndex: currentIndex, pageSize }}
             total={filteredRows.length}
@@ -372,7 +326,7 @@ export default function SubmissionsPage({ onCancel }) {
         )}
       </div>
 
-      {viewing ? (
+      {unlocked && viewing ? (
         <SubmissionViewModal
           clientName={viewing.clientName}
           submission={viewing.submission}
@@ -380,7 +334,7 @@ export default function SubmissionsPage({ onCancel }) {
         />
       ) : null}
 
-      {!unlocked ? <PassKeyGate section="information" onVerified={() => setUnlocked(true)} onCancel={onCancel} sectionLabel={sectionTitle} /> : null}
+      {!unlocked ? <PassKeyGate key={identity} section="information" showKeypadOnDefault={user?.role === "rm"} onVerified={() => setVerifiedFor(identity)} onCancel={onCancel} sectionLabel={sectionTitle} /> : null}
     </TablePageLayout>
   );
 }

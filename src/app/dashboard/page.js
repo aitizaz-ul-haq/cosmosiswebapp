@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { dashboardConfigs } from "./config";
 import { logUIAction } from "@/lib/logUIAction";
 import { getRoleLabel } from "@/lib/roles";
@@ -47,7 +47,7 @@ import { rmUserGuideSections, rmUserGuideTopics } from "./components/dashboardsh
 // import DemoRequests from "./components/dashboardshell/pages/RequestedDemonstration";
 // import RequestedDemonstration from "./components/dashboardshell/pages/RequestedDemonstration";
 
-const getPageMap = (userRole, setActiveMenu) => {
+const getPageMap = (userRole, setActiveMenu, rmTeams) => {
   const baseMap = {
     // "demo users": <DemoUsers />,
     // "system settings": <SettingsPage />,
@@ -95,7 +95,8 @@ const getPageMap = (userRole, setActiveMenu) => {
   if (userRole === "rm") {
     return {
       ...baseMap,
-      teams: <RMTeamsPage />,
+      reports: <ReportsPage title="Report" description="Client reports for your Compliance Officer." />,
+      teams: <RMTeamsPage teams={rmTeams} />,
       documents: <SubmittedDocumentsPage onCancel={() => setActiveMenu("dashboard")} />,
       imattachments: <IMAttachmentsPage title="Attachments" description="Attach additional client information for your Compliance Officer." emptyText="Attachments you add for your clients will appear here." />,
       userguide: <UserGuidePage sections={rmUserGuideSections} topics={rmUserGuideTopics} description="Step-by-step guides with screenshots for everything you can do as an Investment Manager." searchExample="Search for a topic, e.g. add client" />,
@@ -132,7 +133,48 @@ function Dashboard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [activeMenu, setActiveMenu] = useState("");
+  const [teamMembership, setTeamMembership] = useState({ identity: "", teams: [], settled: false });
   const logoutPending = useRef(false);
+  const accountIdentity = `${user?.role || ""}:${user?.id || user?._id || ""}:${user?.companyId || ""}`;
+  const membershipMatches = teamMembership.identity === accountIdentity;
+  const teams = membershipMatches ? teamMembership.teams : [];
+  const membershipSettled = membershipMatches && teamMembership.settled;
+  const hasTeam = user?.role === "rm" && teams.length > 0;
+  const baseConfig = dashboardConfigs[user?.role] || dashboardConfigs.client;
+  const config = useMemo(() => user?.role === "rm" ? {
+    ...baseConfig,
+    sidebar: { ...baseConfig.sidebar, menu: baseConfig.sidebar.menu.filter((item) => item.key !== "teams" || hasTeam) },
+  } : baseConfig, [baseConfig, hasTeam, user?.role]);
+
+  useEffect(() => {
+    if (user?.role !== "rm") return;
+    let active = true;
+    let requestVersion = 0;
+    let controller;
+    setTeamMembership({ identity: accountIdentity, teams: [], settled: false });
+    const loadTeams = async () => {
+      const version = ++requestVersion;
+      controller?.abort();
+      controller = new AbortController();
+      try {
+        const response = await fetch("/api/teams", { credentials: "include", cache: "no-store", signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok || !Array.isArray(data.teams)) throw new Error("Unable to load teams");
+        if (active && version === requestVersion) setTeamMembership({ identity: accountIdentity, teams: data.teams, settled: true });
+      } catch (error) {
+        if (active && version === requestVersion && error?.name !== "AbortError") {
+          setTeamMembership({ identity: accountIdentity, teams: [], settled: true });
+        }
+      }
+    };
+    loadTeams();
+    window.addEventListener("focus", loadTeams);
+    return () => {
+      active = false;
+      controller?.abort();
+      window.removeEventListener("focus", loadTeams);
+    };
+  }, [accountIdentity, user?.role]);
 
   useEffect(() => {
     // Wait for the auto-login check to finish before deciding to redirect.
@@ -143,9 +185,17 @@ function Dashboard() {
       return;
     }
 
-    const config = dashboardConfigs[user.role] || dashboardConfigs.client;
     const menuParam = searchParams?.get("menu");
     const menuKeys = config?.sidebar?.menu?.map((item) => item.key) || [];
+
+    // Keep a Team deep link pending until the account's membership is known.
+    if (user.role === "rm" && menuParam === "teams" && !membershipSettled) return;
+
+    if (user.role === "rm" && menuParam === "teams" && !hasTeam) {
+      setActiveMenu("dashboard");
+      router.replace("/dashboard");
+      return;
+    }
 
     if (menuParam && menuKeys.includes(menuParam)) {
       setActiveMenu(menuParam);
@@ -155,10 +205,10 @@ function Dashboard() {
 
     // Set default menu based on role
     const firstMenuItem = config?.sidebar?.menu?.[0]?.key || "dashboard";
-    if (!activeMenu) {
+    if (!menuKeys.includes(activeMenu)) {
       setActiveMenu(firstMenuItem);
     }
-  }, [user, router, activeMenu, searchParams, loading]);
+  }, [user, router, activeMenu, searchParams, loading, config, membershipSettled, hasTeam]);
 
   if (loading || !user) return <p><UiText text="Loading..." /></p>;
 
@@ -177,19 +227,21 @@ function Dashboard() {
     }
   };
 
-  const config = dashboardConfigs[user.role] || dashboardConfigs.client;
+  const navigate = (menu) => setActiveMenu(user.role === "rm" && menu === "teams" && !hasTeam ? "dashboard" : menu);
+  const visibleMenu = user.role === "rm" && activeMenu === "teams" && !hasTeam ? "dashboard" : activeMenu;
+  const awaitingTeamLink = user.role === "rm" && searchParams?.get("menu") === "teams" && !membershipSettled;
 
   return (
     <DashboardShell
       config={config}
       onLogout={handleLogout}
       user={user}
-      activeMenu={activeMenu}
-      setActiveMenu={setActiveMenu}
+      activeMenu={visibleMenu}
+      setActiveMenu={navigate}
     >
       {/* 🔒 Tracks every button/menu interaction in the dashboard for the audit log */}
       <ActionLogger context="dashboard" />
-      {getPageMap(user.role, setActiveMenu)[activeMenu] || <div><UiText text="Welcome" /> {getRoleLabel(user.role)}!</div>}
+      {awaitingTeamLink ? <p><UiText text="Loading..." /></p> : getPageMap(user.role, navigate, teams)[visibleMenu] || <div><UiText text="Welcome" /> {getRoleLabel(user.role)}!</div>}
     </DashboardShell>
   );
 }

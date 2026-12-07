@@ -10,11 +10,11 @@ const columns = [
   { accessorKey: "status", header: "Status" },
 ];
 
-export default function ReportsPage() {
+export default function ReportsPage({ title = "Reports", description = "View reports across the platform. Search and filter by report, company, type, date, or status." }) {
   return (
     <GenericTable
-      title="Reports"
-      description="View reports across the platform. Search and filter by report, company, type, date, or status."
+      title={title}
+      description={description}
       data={[]}
       columns={columns}
       filterableFields={columns.map((column) => column.accessorKey)}

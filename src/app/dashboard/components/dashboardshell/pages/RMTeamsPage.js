@@ -1,36 +1,11 @@
 "use client";
-import { UiText } from "@/app/context/LanguageContext";
-
-import { useEffect, useState } from "react";
 import GenericTable from "./GenericTable";
 import "./styles/teams.css";
 
 const personName = (person) => person?.fullName || person?.username || "";
 
-// Read-only Teams view for Investment Managers: the API only returns teams they lead or belong to.
-export default function RMTeamsPage() {
-  const [teams, setTeams] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const response = await fetch("/api/teams", { credentials: "include", cache: "no-store" });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "Failed to load teams");
-        if (active) setTeams(data.teams || []);
-      } catch (err) {
-        if (active) setError(err?.message || "Failed to load teams");
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    load();
-    return () => { active = false; };
-  }, []);
-
+// Dashboard membership loading supplies only teams this Investment Manager leads or belongs to.
+export default function RMTeamsPage({ teams = [] }) {
   const rows = teams.map((team) => ({
     id: String(team._id || team.id),
     name: team.name,
@@ -47,17 +22,13 @@ export default function RMTeamsPage() {
   ];
 
   return (
-    <>
-      {error && <p className="teams-error" role="alert"><UiText text={error} /></p>}
-      <GenericTable
-        title="Teams"
-        description="The teams you lead or belong to. Teams are managed by your Compliance Officer."
-        data={rows}
-        columns={columns}
-        loading={loading}
-        filterableFields={["name", "leader", "members"]}
-        disableRowModal
-      />
-    </>
+    <GenericTable
+      title="Team"
+      description="The teams you lead or belong to. Teams are managed by your Compliance Officer."
+      data={rows}
+      columns={columns}
+      filterableFields={["name", "leader", "members"]}
+      disableRowModal
+    />
   );
 }

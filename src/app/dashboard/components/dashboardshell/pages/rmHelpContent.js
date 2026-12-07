@@ -64,15 +64,15 @@ export const rmHelpSections = [
     ],
   },
   {
-    key: "reports", title: "Reports", icon: "file",
-    description: "The reporting destination and its current availability.",
+    key: "reports", title: "Report", icon: "file",
+    description: "Client reports for your Compliance Officer.",
     functions: [
       { title: "Report list, search and filters", action: tableSearch, data: "The prepared columns are Report, Company, Type, Created Date and Status.", note: "Reports currently displays an empty list. Report generation, report downloads and report detail windows are not available yet." },
     ],
   },
   {
-    key: "teams", title: "Teams", icon: "users",
-    description: "See the teams you lead or belong to.",
+    key: "teams", title: "Team", icon: "users",
+    description: "Team appears only when you belong to a team created by your Compliance Officer.",
     functions: [
       { title: "Browse, search and paginate Teams", action: tableSearch, data: "Team name, team leader, team members and team size for the teams you lead or belong to.", note: "Teams are read-only here. Your Compliance Officer creates teams and manages their leaders and members." },
     ],
@@ -103,7 +103,7 @@ export const rmHelpSections = [
     key: "notifications", title: "Notifications", icon: "bell",
     description: "Read recorded activity for your clients.",
     functions: [
-      { title: "Client activity list", action: "Browse the full activity list; it shows every recorded event for your clients, newest first, without pagination.", data: "Each entry’s event title, description and relative time, plus an arrow that opens the related dashboard section. Events cover recorded New client added, Application submitted and Onboarding completed activity for your clients." },
+      { title: "Client activity list", action: "Browse recorded activity for your clients, newest first, with 10 events per page. Use the page controls to see more events.", data: "Each entry’s event title, description and relative time, plus an arrow that opens the related dashboard section. Events cover recorded New client added, Application submitted and Onboarding completed activity for your clients." },
     ],
   },
   compliance("profile"),

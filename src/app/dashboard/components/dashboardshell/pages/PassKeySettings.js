@@ -9,7 +9,7 @@ const SECTION_FORMS = {
   information: { name: "Pass Key 1", label: "Submitted Information" },
   documents: { name: "Pass Key 2", label: "Submitted Documents" },
 };
-const SECTIONS_BY_ROLE = { rm: ["information"], supervisor: ["information", "documents"] };
+const SECTIONS_BY_ROLE = { rm: ["information", "documents"], supervisor: ["information", "documents"] };
 const EMPTY_FORM = { currentPassword: "", newPassKey: "", confirmPassKey: "" };
 const digitsOnly = (value) => value.replace(/\D/g, "").slice(0, 4);
 export const hasPassKeys = (role) => (SECTIONS_BY_ROLE[role] || []).length > 0;
