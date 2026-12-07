@@ -13,6 +13,19 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 7 Dec 2026
 
+- **RM Team membership cleanup AbortError fixed:** `dashboard/page.js` no longer aborts Team GET
+  requests on focus refresh or effect cleanup. It retains effect-local `active` and request-version
+  guards, so obsolete requests finish without updating a different account, replacing a newer result,
+  or changing state after unmount. Cleanup removes the focus listener. Current failed/malformed
+  responses still hide Team; membership revocation still leaves its active page.
+  **Nine browser regression cases pass with zero runtime/unhandled-rejection errors:** overlapping
+  success/failure responses, revoked membership, malformed/offline responses, company/account/role
+  cleanup with pending reads, removed RM focus listener and nonmember Team deep links. Fetch
+  instrumentation confirms Team reads receive no abort signal. Report:
+  `/tmp/cosmosis-rm-team-abort-browser-results.json`. Targeted ESLint and isolated production build
+  pass with existing build diagnostics. Tests use intercepted APIs and test-only auth steering in a
+  temporary copy; no live data changes. Temporary preview stopped; no user-server restart performed.
+
 - **Investment Manager Notifications now uses the Compliance Officer standard table:**
   `NotificationsPage.js` shares `StaffNotifications` between `rm` and `supervisor`, with Title,
   Description, Date, Status and Open columns, field search, All/Unread/Read filters and 10 rows per
@@ -89,7 +102,7 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   sidebar and header search. Unknown, empty or failed membership checks hide Team; direct links wait for
   confirmation and fall back to Dashboard for nonmembers. Focus refresh adds/removes the menu and leaves
   an active Team page when membership is revoked. Responses are guarded by account/company/role and
-  request version; superseded requests are aborted. No team API or Compliance Officer management changes.
+  request version; superseded requests finish with their results ignored. No team API or Compliance Officer management changes.
 - **RM default-key keypad correction:** the user saw only "Change your pass key" because the shared gate
   replaced the keypad for default keys. `PassKeyGate` now accepts `showKeypadOnDefault` (false by default),
   enabled only by RM Information/Documents pages. Their numbered keypads remain visible alongside the
@@ -1308,6 +1321,17 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 7 Dec 2026 — RM Team membership loader cleanup AbortError
+- Removed the Team loader's AbortController and both abort calls after the reported runtime error at
+  dashboard cleanup. The existing active/version checks protect successful and failed responses;
+  inactive/superseded reads cannot change membership. Focus listener cleanup remains in place.
+- Targeted ESLint and an isolated production build pass. Build retains the existing Profile hook
+  warning and `/api/logs` dynamic-render diagnostic. No API permissions or business behavior changes.
+- Nine browser cases pass with zero runtime/unhandled-rejection errors, including delayed overlapping
+  responses and cleanup during company/account/role changes. Latest membership results still control
+  Team navigation, failures hide it, and nonmember deep links return to Dashboard. The report and
+  isolated test setup are recorded in the latest handoff.
 
 ### 7 Dec 2026 — Investment Manager standard Notifications table
 - Reused the Compliance Officer notification table and details dialog for RM, including its column

@@ -150,19 +150,16 @@ function Dashboard() {
     if (user?.role !== "rm") return;
     let active = true;
     let requestVersion = 0;
-    let controller;
     setTeamMembership({ identity: accountIdentity, teams: [], settled: false });
     const loadTeams = async () => {
       const version = ++requestVersion;
-      controller?.abort();
-      controller = new AbortController();
       try {
-        const response = await fetch("/api/teams", { credentials: "include", cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/teams", { credentials: "include", cache: "no-store" });
         const data = await response.json();
         if (!response.ok || !Array.isArray(data.teams)) throw new Error("Unable to load teams");
         if (active && version === requestVersion) setTeamMembership({ identity: accountIdentity, teams: data.teams, settled: true });
-      } catch (error) {
-        if (active && version === requestVersion && error?.name !== "AbortError") {
+      } catch {
+        if (active && version === requestVersion) {
           setTeamMembership({ identity: accountIdentity, teams: [], settled: true });
         }
       }
@@ -170,8 +167,8 @@ function Dashboard() {
     loadTeams();
     window.addEventListener("focus", loadTeams);
     return () => {
+      // Let pending reads finish; inactive or superseded loads cannot update membership.
       active = false;
-      controller?.abort();
       window.removeEventListener("focus", loadTeams);
     };
   }, [accountIdentity, user?.role]);
