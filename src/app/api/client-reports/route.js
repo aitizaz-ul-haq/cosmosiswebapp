@@ -12,7 +12,7 @@ import User from "@/models/User";
 
 export const dynamic = "force-dynamic";
 const PROFILE_FIELDS = "_id userId companyId assignedToUserId onboardingType status onboarding";
-const REPORT_FIELDS = "_id profileId createdAt authorName clientName remarks onboardingType progress phases";
+const REPORT_FIELDS = "_id profileId createdAt authorId authorName clientName remarks onboardingType progress phases";
 const json = (body, status = 200) => NextResponse.json(body, {
   status, headers: { "Cache-Control": "private, no-store" },
 });
@@ -36,8 +36,23 @@ async function peopleFor(profiles, companyId) {
   const ids = [...new Set(profiles.flatMap((profile) => [profile.userId, profile.assignedToUserId]).filter(Boolean).map(String))];
   const people = ids.length ? await User.find({
     _id: { $in: ids }, companyId, role: { $in: ["client", "rm"] },
-  }).select("_id fullName username email").lean() : [];
+  }).select("_id fullName username email role isActive").lean() : [];
   return new Map(people.map((person) => [String(person._id), person]));
+}
+
+async function reportAuthorEmails(reports, companyId) {
+  const ids = [...new Set(reports.map((report) => report.authorId).filter(Boolean).map(String))];
+  const authors = ids.length ? await User.find({
+    _id: { $in: ids }, companyId, role: "rm", isActive: { $ne: false },
+  }).select("_id email").lean() : [];
+  return new Map(authors.map((author) => [String(author._id), author.email || ""]));
+}
+
+async function complianceOfficerEmails(companyId) {
+  const officers = await User.find({ companyId, role: "supervisor", isActive: { $ne: false } })
+    .select("email").lean();
+  const emails = officers.map((officer) => typeof officer.email === "string" ? officer.email.trim() : "").filter(Boolean);
+  return [...new Map(emails.map((email) => [email.toLowerCase(), email])).values()];
 }
 
 async function summariesFor(profiles, companyId) {
@@ -70,12 +85,16 @@ export async function GET(req) {
       const query = ClientReport.find({ companyId: auth.user.companyId, profileId: profile._id })
         .select(REPORT_FIELDS).sort({ createdAt: -1, _id: -1 });
       if (latest === "true") query.limit(1);
-      const [reports, people, summaries] = await Promise.all([
+      const [reports, people, summaries, officerEmails] = await Promise.all([
         query.lean(), peopleFor([profile], auth.user.companyId), summariesFor([profile], auth.user.companyId),
+        auth.user.role === "rm" ? complianceOfficerEmails(auth.user.companyId) : [],
       ]);
+      // Contact the report's author even after the client is assigned to another manager.
+      const authorEmails = await reportAuthorEmails(reports, auth.user.companyId);
       return json({
         client: serializeReportClient(profile, people, summaries.get(String(profile._id))),
-        reports: reports.map(serializeClientReport), serverTime: new Date().toISOString(),
+        reports: reports.map((report) => serializeClientReport(report, authorEmails.get(String(report.authorId)))), serverTime: new Date().toISOString(),
+        ...(auth.user.role === "rm" ? { complianceOfficerEmails: officerEmails } : {}),
       });
     }
     // Reports are available only once clients reach an engaged onboarding status.
@@ -108,11 +127,12 @@ export async function POST(req) {
     const existing = await ClientReport.findOne(requestScope).select(REPORT_FIELDS).lean();
     if (existing) {
       if (!sameClientReportRequest(existing, value)) return json({ error: "This request ID was already used for a different report." }, 409);
-      return json({ report: serializeClientReport(existing), serverTime: new Date().toISOString() });
+      const authorEmails = await reportAuthorEmails([existing], auth.user.companyId);
+      return json({ report: serializeClientReport(existing, authorEmails.get(String(existing.authorId))), serverTime: new Date().toISOString() });
     }
     const author = await User.findOne({
       _id: auth.user.id, companyId: auth.user.companyId, role: "rm", isActive: { $ne: false },
-    }).select("fullName username").lean();
+    }).select("fullName username email").lean();
     if (!author) return json({ error: "Forbidden" }, 403);
     const people = await peopleFor([profile], auth.user.companyId);
     const client = serializeReportClient(profile, people);
@@ -136,7 +156,7 @@ export async function POST(req) {
       if (!sameClientReportRequest(report, value)) return json({ error: "This request ID was already used for a different report." }, 409);
       created = false;
     }
-    return json({ report: serializeClientReport(report), serverTime: new Date().toISOString() }, created ? 201 : 200);
+    return json({ report: serializeClientReport(report, author.email), serverTime: new Date().toISOString() }, created ? 201 : 200);
   } catch (error) {
     return failure(error);
   }

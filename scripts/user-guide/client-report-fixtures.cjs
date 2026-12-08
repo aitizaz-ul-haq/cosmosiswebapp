@@ -6,7 +6,7 @@ const source = fs.readFileSync(path.join(__dirname, "../../src/lib/clientReports
 const { clientReportSnapshot, isReportClientEligible } = vm.runInNewContext(`${source};({clientReportSnapshot,isReportClientEligible})`);
 
 function reportFixture(client, author, date, id, remarks = "Personal details and source of wealth have been reviewed. Follow up with the client to complete the financial profile, risk assessment, signature and documentation.") {
-  return { id, profileId: client.profileId, createdAt: new Date(date).toISOString(), authorName: author.fullName,
+  return { id, profileId: client.profileId, createdAt: new Date(date).toISOString(), authorName: author.fullName, authorEmail: author.email || "",
     clientName: client.fullName, remarks, ...clientReportSnapshot(client) };
 }
 

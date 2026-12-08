@@ -4,14 +4,48 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-07. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-08. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 7 Dec 2026
+## Latest handoff for GitHub Copilot — 8 Dec 2026
+
+- **Report email contacts:** the bottom-right report footer now has **Contact Compliance Officer**
+  for Investment Managers and **Contact Investment Manager** for Compliance Officers. Both history
+  and saved/latest details use the existing system email application (`mailto:`), prefill the recipient
+  and a `Client report: <client name>` subject, and leave composing/sending to the user. There is no
+  client-email button. Investment Managers now also have **Latest report** in the client table.
+- Investment Manager report details resolve all active Compliance Officer addresses in the same
+  company, deduplicated case-insensitively. Compliance Officer history contacts the client's current
+  assigned manager; opening a report contacts that report's original author using the author's current
+  active-account email, including after reassignment. Missing addresses disable contact with **No email
+  on file**. Generation/loading/error views do not offer contact; successful save does.
+- `ClientReportsPage.js` owns the footer and encoded mailto subject/addresses. `lib/clientReports.js`
+  and `/api/client-reports` expose current `assignedToEmail`, report `authorEmail`, and RM detail-only
+  `complianceOfficerEmails`, with existing current-client, role, tenant and active-account checks.
+  Email is resolved at read time; immutable report snapshots and the model need no migration.
+- Report close focus restoration matches both client and opening action (`data-report-mode`), so a
+  rerendered Latest report button receives focus instead of the client's first action.
+- Both roles' Help/User Guide include the contact flow; 11 new phrases are translated into nine
+  languages. Report fixtures and the screenshot generator now include contact data and dedicated
+  `report-contact.webp` captures. All 33 isolated report checks and localization (2011 phrases × nine)
+  pass. Full-source lint has zero errors and the existing Profile hook warning. An isolated production
+  build passes with the existing `/api/logs` dynamic-render diagnostic.
+- Guide integrity passes for RM **107 topics / 514 steps / 221 screenshots** and CO **84 topics /
+  194 screenshots**. Both new tutorials pass browser traversal of all six steps with decoded images
+  and no runtime errors. Report screenshots were regenerated using fixture APIs only.
+- **Browser verification:** 55 contact assertions pass across both roles, 1366/390px and light/dark
+  themes: history/details/latest recipients, save result, missing addresses, loading/error/retry/empty
+  states, encoded subject/addresses, footer placement and focus trapping. Another 16 checks pass for
+  restoration to the originating history/latest/generate action. Zero runtime errors or live email/API
+  writes. Reports: `/tmp/cosmosis-report-contact-browser-results.json` and
+  `/tmp/cosmosis-report-contact-focus-results.json`. Temporary preview is stopped after verification;
+  the user's original development server remains running.
+
+## Previous handoff — 7 Dec 2026
 
 - **Report client eligibility corrected for both roles:** only `ongoing` (In progress), `on_hold`
   and `cancelled` clients appear in Report/Reports. Approval pending, Under review, Awaiting registry
@@ -1234,7 +1268,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `users` | POST GET PATCH DELETE | Manage Compliance Officers/Investment Managers/users within tenant rules (superadmin→Compliance Officers, Compliance Officer→Investment Managers…) |
 | `teams` | GET POST PATCH DELETE | Compliance Officer manages teams; Investment Manager GET is limited to led/member teams; scoped to JWT tenant; create/edit name, leader and members; `?id=` for PATCH/DELETE; safe manager contact projections; duplicate company name409 |
 | `notification-reads` | GET PATCH | Compliance Officer/Investment Manager account+company-scoped receipts. PATCH validates `{profileId,eventType,eventDate}` against the accessible current source event and idempotently records first read time; stale timestamps409. |
-| `client-reports` | GET POST | Only ongoing/on_hold/cancelled clients: RM assigned/shared, CO company clients. GET list+counts/latest dates, `?profileId=` history and `&latest=true` newest only; RM-only POST `{profileId,remarks,requestId}` stores immutable server-derived snapshot with idempotent UUID retry. No-store responses; no edit/delete. |
+| `client-reports` | GET POST | Only ongoing/on_hold/cancelled clients: RM assigned/shared, CO company clients. GET list+counts/latest dates, `?profileId=` history and `&latest=true` newest only. Current contact fields: client `assignedToEmail`, report `authorEmail`, RM detail-only `complianceOfficerEmails` (active same-company officers). RM-only POST `{profileId,remarks,requestId}` stores immutable server-derived snapshot with idempotent UUID retry. No-store responses; no edit/delete. |
 | `companies`, `companies/[id]/users` | POST GET PATCH DELETE / GET DELETE | superadmin only |
 | `clients` | GET POST PATCH DELETE | Core client list + lifecycle. PATCH `action: "approve"` → `register`; `action: "review"` → `under_review`; `{status}` for ongoing/on_hold/cancelled; Investment Managers may only change status of their own engaged clients. GET also runs `dispatchScheduledOnboardings()` as a backup trigger |
 | `clients/registry` | POST PATCH | Investment Manager only. POST registers a client now, or `action:"schedule"` (stores encrypted password + schedule, `isActive=false`); PATCH edits basic details before registration |
@@ -1283,9 +1317,13 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 ### Client onboarding reports
 RM Management → Report lists accessible In progress, On hold and Cancelled clients. Generate report fetches current recorded
 progress/phases and server time; required remarks plus Save create a dated snapshot for that client.
-Save time, actor and completion are derived on the server. View reports opens newest-first history
-with field search, 10-record pages and Open → details; Back to reports returns to that history.
-CO Management → Reports lists tenant clients in those same three statuses, with View reports and Latest report (direct details).
+Save time, actor and completion are derived on the server. Both roles have View reports (newest-first
+history with field search, 10-record pages and Open → details) and Latest report (direct details).
+Back to reports returns to history. CO Management → Reports lists tenant clients in those same three statuses.
+The report footer opens the system email application with a client report subject: RM Contact Compliance
+Officer addresses all active company officers; CO Contact Investment Manager addresses the current assigned
+manager in history and the original report author in details/latest, using current account emails.
+Missing emails disable contact. Users compose and send the message themselves.
 Snapshots retain original remarks/names/date/completion when the source client changes. Current client
 authorization is checked again for every history request. Completion is based on recorded phase data,
 not currentStep/backfilled progress; unsupported types show unavailable. No uploads/PDF/edit/delete.
@@ -1401,6 +1439,20 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 8 Dec 2026 — Report modal email contacts
+- Added bottom-right Contact Compliance Officer for RM and Contact Investment Manager for CO in report
+  history/details/latest, plus RM Latest report access and contact after a successful save. The existing
+  `mailto:` flow fills current recipients and an encoded client report subject; it does not send email.
+- API/helper contacts preserve tenant/current-client scope, use active accounts, distinguish report author
+  from reassigned manager, and deduplicate company officer addresses. No schema or stored snapshot changes.
+- Updated both Help/User Guides, nine-language copy, synthetic contact fixtures and report screenshot capture.
+- Verification: 33 isolated report checks, localization (2011 × nine), full-source lint (existing Profile
+  warning only), and isolated production build pass (existing `/api/logs` diagnostic).
+- Both guides' integrity checks and six-step contact tutorial browser traversals pass; all report screenshots
+  were refreshed with synthetic data. Report close now restores the opening mode's button after table rerenders.
+- Browser checks: 55 contact assertions and 16 focus-restoration cases pass on desktop/mobile light/dark,
+  with no runtime errors, live APIs or emails. The isolated preview was stopped; the user's server was retained.
 
 ### 7 Dec 2026 — Restrict Reports to clients whose onboarding has begun
 - Shared eligibility allows only ongoing/on_hold/cancelled. Both role tables filter loaded records;

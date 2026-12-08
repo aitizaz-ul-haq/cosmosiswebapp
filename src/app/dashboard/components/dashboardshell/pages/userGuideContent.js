@@ -598,6 +598,21 @@ export const userGuideTopics = [
     ],
   },
   {
+    id: "email-report-investment-manager",
+    title: "How to email an Investment Manager about a report",
+    section: SECTIONS.reports,
+    tone: TONES.email,
+    keywords: ["email", "contact", "investment manager", "author", "history", "latest"],
+    steps: [
+      reportsSidebar,
+      step("report-view", "Click View reports on the client's row."),
+      step("report-contact", "Click Contact Investment Manager at the bottom right to open your email app."),
+      step("report-contact", "History contacts the assigned manager; report details contact the report's author. The client report subject is filled in."),
+      step("report-contact", "Contact is available in report history, saved details and Latest report."),
+      step("report-contact", "Write and send the email in your email app; it is not sent automatically. No email on file means the contact button is disabled."),
+    ],
+  },
+  {
     id: "client-report-phases",
     title: "How to read report progress and phase status",
     section: SECTIONS.reports,

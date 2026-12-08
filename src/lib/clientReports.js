@@ -55,12 +55,13 @@ const dateString = (value) => {
   return Number.isFinite(date.getTime()) ? date.toISOString() : null;
 };
 
-export function serializeClientReport(report) {
+export function serializeClientReport(report, authorEmail = "") {
   return {
     id: String(report._id || report.id),
     profileId: String(report.profileId),
     createdAt: dateString(report.createdAt),
     authorName: report.authorName,
+    authorEmail: typeof authorEmail === "string" ? authorEmail.trim() : "",
     remarks: report.remarks,
     onboardingType: report.onboardingType,
     progress: report.progress,
@@ -79,6 +80,7 @@ export function serializeReportClient(profile, people, summary = {}) {
     email: client?.email || "",
     status: profile.status,
     assignedToName: manager?.fullName || manager?.username || "",
+    assignedToEmail: manager?.role === "rm" && manager.isActive !== false ? manager.email?.trim() || "" : "",
     onboarding: profile.onboarding || {},
     ...clientReportSnapshot(profile),
     reportCount: summary.reportCount || 0,

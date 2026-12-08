@@ -55,6 +55,8 @@ async function generate() {
     const history = modal(page).locator(".client-report-history");
     await history.waitFor();
     await shot(page, "report-history", { highlight: [history.locator(".management-table-toolbar"), history.locator("tbody tr").first()], include: [modal(page).locator(".mk-header"), history], pad: 20, aspect: 1.05 });
+    const contact = footerButton(page, manager ? "Contact Compliance Officer" : "Contact Investment Manager");
+    await shot(page, "report-contact", { highlight: [contact], include: [modal(page)], pad: 16, aspect: 1.1 });
     const open = history.getByRole("button", { name: /^Open report from/ }).first();
     await shot(page, "report-open", { highlight: [open], include: [history.locator("thead"), history.locator("tbody tr").first()], pad: 25, aspect: 2 });
     await open.click(); await modal(page).locator(".client-report-remarks").waitFor();

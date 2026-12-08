@@ -422,7 +422,7 @@ export const rmUserGuideTopics = [
     keywords: ["client", "history", "generate", "saved", "overview"],
     steps: [
       reportsSidebar,
-      step("reports-page", "Generate report creates a client report. View reports opens that client's saved history."),
+      step("reports-page", "Generate report creates a client report. View reports opens that client's saved history. Latest report opens their newest report directly."),
       step("reports-page", "Saved reports cannot be edited or deleted. Uploading files and exporting PDFs are not available here."),
     ],
   },
@@ -471,6 +471,21 @@ export const rmUserGuideTopics = [
       step("report-details", "Read the saved date, author, remarks, progress and phase checklist."),
       step("report-details", "The snapshot preserves the client's recorded state when the report was saved."),
       step("report-close", "Click Back to reports to return to history, or Close to return to the client list."),
+    ],
+  },
+  {
+    id: "email-report-compliance-officer",
+    title: "How to email your Compliance Officer about a report",
+    section: SECTIONS.reports,
+    tone: TONES.email,
+    keywords: ["email", "contact", "compliance officer", "notify", "history", "latest"],
+    steps: [
+      reportsSidebar,
+      step("report-view", "Click View reports on the client's row."),
+      step("report-contact", "Click Contact Compliance Officer at the bottom right to open your email app."),
+      step("report-contact", "All active Compliance Officers in your company are addressed, with a client report subject."),
+      step("report-contact", "Contact is available in report history, saved details and Latest report."),
+      step("report-contact", "Write and send the email in your email app; it is not sent automatically. No email on file means the contact button is disabled."),
     ],
   },
   {

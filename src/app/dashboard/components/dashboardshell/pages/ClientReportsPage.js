@@ -39,11 +39,12 @@ function ReportPhases({ snapshot }) {
   </ModalSection>;
 }
 
-function ClientReportModal({ client: initialClient, mode, onClose, onSaved }) {
+function ClientReportModal({ client: initialClient, mode, isManager, onClose, onSaved }) {
   const { t: tUi } = useTranslation();
   const [view, setView] = useState(mode);
   const [client, setClient] = useState(initialClient);
   const [reports, setReports] = useState([]);
+  const [complianceOfficerEmails, setComplianceOfficerEmails] = useState([]);
   const [selected, setSelected] = useState(null);
   const [serverTime, setServerTime] = useState("");
   const [remarks, setRemarks] = useState("");
@@ -77,6 +78,7 @@ function ClientReportModal({ client: initialClient, mode, onClose, onSaved }) {
         if (!active) return;
         setClient(data.client);
         setReports(data.reports);
+        setComplianceOfficerEmails(data.complianceOfficerEmails || []);
         setServerTime(data.serverTime);
         if (mode === "latest") { setSelected(data.reports[0] || null); setView("details"); }
       } catch (error) {
@@ -116,12 +118,12 @@ function ClientReportModal({ client: initialClient, mode, onClose, onSaved }) {
       if (main) main.inert = previousInert;
       requestAnimationFrame(() => {
         if (document.querySelector(".client-report-overlay")) return;
-        const replacement = [...document.querySelectorAll("[data-report-client]")].find((element) => element.dataset.reportClient === profileId);
+        const replacement = [...document.querySelectorAll("[data-report-client]")].find((element) => element.dataset.reportClient === profileId && element.dataset.reportMode === mode);
         const target = trigger?.isConnected ? trigger : replacement || document.querySelector('.client-reports-table input[type="search"]');
         if (!target?.closest("[inert]")) target?.focus({ preventScroll: true });
       });
     };
-  }, [profileId]);
+  }, [profileId, mode]);
 
   useEffect(() => {
     if (loading || loadError) return;
@@ -165,11 +167,21 @@ function ClientReportModal({ client: initialClient, mode, onClose, onSaved }) {
     }
   };
 
+  const contactLabel = isManager ? "Contact Compliance Officer" : "Contact Investment Manager";
+  const contactEmails = isManager ? complianceOfficerEmails : [view === "details" ? selected?.authorEmail : client.assignedToEmail];
+  const recipients = [...new Set(contactEmails.filter((email) => typeof email === "string" && email.trim()).map((email) => email.trim()))];
+  const contact = () => {
+    if (!recipients.length) return;
+    const addresses = recipients.map((email) => encodeURIComponent(email).replace(/%40/g, "@")).join(",");
+    const subject = `Client report: ${selected?.clientName || client.fullName || client.username}`;
+    window.location.href = `mailto:${addresses}?subject=${encodeURIComponent(subject)}`;
+  };
   const title = view === "generate" ? "Generate report" : view === "history" ? "View reports" : mode === "latest" ? "Latest report" : "Report details";
   const footer = <>
     {view === "details" && mode !== "latest" && <ModalButton icon="file" onClick={() => { setView("history"); setSaved(false); }} data-log-title="Back to client reports"><UiText text="Back to reports" /></ModalButton>}
     <ModalButton icon="x" onClick={close} disabled={saving} data-log-title="Close client reports"><UiText text={view === "generate" ? "Cancel" : "Close"} /></ModalButton>
     {view === "generate" && !loading && !loadError && <ModalButton variant="primary" icon="save" type="submit" disabled={saving || !remarks.trim()} data-log-title="Save client report"><UiText text={saving ? "Saving…" : saveError ? "Retry" : "Save report"} /></ModalButton>}
+    {view !== "generate" && !loading && !loadError && <ModalButton variant="primary" icon="mail" onClick={contact} disabled={!recipients.length} title={recipients.length ? recipients.join(", ") : tUi("No email on file")} data-log-title={`${contactLabel} about client report: ${selected?.id || profileId}`}><UiText text={contactLabel} /></ModalButton>}
   </>;
 
   return createPortal(<ModalShell
@@ -254,14 +266,14 @@ export default function ClientReportsPage({ user }) {
     { accessorKey: "reportCount", header: "Reports" },
     { accessorKey: "latestReportLabel", header: "Latest report", meta: { filterInputType: "search" } },
     { id: "actions", header: "Actions", cell: ({ row }) => <div className="management-row-actions">
-      {isManager && <button type="button" className="management-row-action is-edit" data-report-client={row.original.profileId} onClick={() => setModal({ client: row.original, mode: "generate" })} data-log-title={`Generate report for ${row.original.fullName}`}><UiText text="Generate report" /></button>}
-      <button type="button" className="management-row-action is-info" data-report-client={row.original.profileId} onClick={() => setModal({ client: row.original, mode: "history" })} data-log-title={`View reports for ${row.original.fullName}`}><UiText text="View reports" /></button>
-      {!isManager && <button type="button" className="management-row-action is-violet" data-report-client={row.original.profileId} onClick={() => setModal({ client: row.original, mode: "latest" })} data-log-title={`Latest report for ${row.original.fullName}`}><UiText text="Latest report" /></button>}
+      {isManager && <button type="button" className="management-row-action is-edit" data-report-client={row.original.profileId} data-report-mode="generate" onClick={() => setModal({ client: row.original, mode: "generate" })} data-log-title={`Generate report for ${row.original.fullName}`}><UiText text="Generate report" /></button>}
+      <button type="button" className="management-row-action is-info" data-report-client={row.original.profileId} data-report-mode="history" onClick={() => setModal({ client: row.original, mode: "history" })} data-log-title={`View reports for ${row.original.fullName}`}><UiText text="View reports" /></button>
+      <button type="button" className="management-row-action is-violet" data-report-client={row.original.profileId} data-report-mode="latest" onClick={() => setModal({ client: row.original, mode: "latest" })} data-log-title={`Latest report for ${row.original.fullName}`}><UiText text="Latest report" /></button>
     </div> },
   ], [isManager]);
 
   return <>
     <GenericTable title={isManager ? "Report" : "Reports"} description={isManager ? "Generate onboarding reports for clients who are In progress, On hold or Cancelled." : "Review onboarding reports for clients who are In progress, On hold or Cancelled."} className="client-reports-table" data={rows} columns={columns} loading={loading} disableRowModal matchAllSearchTerms filtersSlot={loadError && <div className="client-report-error"><p role="alert">{tUi(loadError)}</p><ModalButton icon="clock" onClick={() => setLoadVersion((version) => version + 1)} data-log-title="Retry loading report clients"><UiText text="Retry" /></ModalButton></div>} />
-    {modal && <ClientReportModal client={modal.client} mode={modal.mode} onClose={close} onSaved={saved} />}
+    {modal && <ClientReportModal client={modal.client} mode={modal.mode} isManager={isManager} onClose={close} onSaved={saved} />}
   </>;
 }

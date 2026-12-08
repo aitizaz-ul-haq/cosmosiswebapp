@@ -54,13 +54,20 @@ async function open({ width = 1600, height = 900 } = {}) {
         return json(route, { report, serverTime: fx.NOW.toISOString() });
       }
       if (state.reportLoadFailure) return json(route, { error: "Unable to load client reports. Please try again." }, 503);
-      const clients = reportClients(state.clients, state.reports);
+      const clients = reportClients(state.clients, state.reports).map((client) => ({
+        ...client,
+        assignedToEmail: fx.managers.find((manager) => manager.id === client.assignedToUserId)?.email || "",
+      }));
       const profileId = url.searchParams.get("profileId");
       if (!profileId) return json(route, { clients, serverTime: fx.NOW.toISOString() });
       const client = clients.find((item) => item.profileId === profileId);
       if (!client) return json(route, { error: "This client is unavailable." }, 404);
       const reports = state.reports.filter((report) => report.profileId === profileId).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-      return json(route, { client, reports: url.searchParams.get("latest") === "true" ? reports.slice(0, 1) : reports, serverTime: fx.NOW.toISOString() });
+      return json(route, {
+        client, reports: url.searchParams.get("latest") === "true" ? reports.slice(0, 1) : reports,
+        ...(guideUser.role === "rm" ? { complianceOfficerEmails: [fx.me.email] } : {}),
+        serverTime: fx.NOW.toISOString(),
+      });
     }
     if (path === "/api/companies") return process.env.ROLE === "rm" ? json(route, { error: "Forbidden" }, 403) : json(route, { company: fx.company, companies: [fx.company] });
     if (path === "/api/clients/scheduled") {

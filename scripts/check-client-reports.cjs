@@ -117,7 +117,7 @@ function reset() {
   state.writes = 0;
   state.raceDuplicate = false;
   state.users = [
-    { _id: ids.rm, fullName: "Morgan Hale", username: "m.hale", role: "rm", companyId: ids.company },
+    { _id: ids.rm, fullName: "Morgan Hale", username: "m.hale", email: "morgan@example.test", role: "rm", companyId: ids.company },
     { _id: ids.officer, fullName: "Alex Reed", username: "a.reed", role: "supervisor", companyId: ids.company },
   ];
   state.profiles = ["approval_pending", "under_review", "register", "scheduled", "ongoing", "on_hold", "cancelled"].map((status, index) => ({
@@ -198,6 +198,55 @@ async function main() {
     assert.deepEqual([...new Set(response.body.clients.map((client) => client.status))].sort(), ["ongoing", "on_hold", "cancelled"].sort());
     for (const profileId of [oid(100), oid(101), oid(102), oid(103)]) assert(!bodyIds(response).includes(profileId));
   });
+  await check("client lists and report details expose only a current same-company active manager's email", async () => {
+    state.users.find((user) => user._id === oid(204)).email = "client@example.test";
+    const assertContacts = async (expected) => {
+      const list = await get();
+      const client = list.body.clients.find((item) => item.profileId === own);
+      assert.equal(client.email, "client@example.test");
+      assert.equal(client.assignedToEmail, expected);
+      const detail = await get(`?profileId=${own}`);
+      assert.equal(detail.body.client.assignedToEmail, expected);
+    };
+    await assertContacts("morgan@example.test");
+    const original = clone(state.users.find((user) => user._id === ids.rm));
+    for (const changes of [null, { isActive: false }, { role: "client" }, { role: "supervisor" }, { companyId: ids.otherCompany }, { email: "" }]) {
+      state.users = state.users.filter((user) => user._id !== ids.rm);
+      if (changes) state.users.push({ ...original, ...changes });
+      await assertContacts("");
+    }
+  });
+  await check("RM report contact resolves every active same-company officer and deduplicates addresses", async () => {
+    state.users.find((user) => user._id === ids.officer).email = " alex@example.test ";
+    state.users.push(
+      { _id: oid(31), role: "supervisor", companyId: ids.company, email: "alex@EXAMPLE.test" },
+      { _id: oid(32), role: "supervisor", companyId: ids.company, email: "second@example.test", isActive: true },
+      { _id: oid(33), role: "supervisor", companyId: ids.company, email: "inactive@example.test", isActive: false },
+      { _id: oid(34), role: "supervisor", companyId: ids.otherCompany, email: "other.tenant@example.test" },
+      { _id: oid(35), role: "rm", companyId: ids.company, email: "unrelated.rm@example.test" },
+      { _id: oid(36), role: "client", companyId: ids.company, email: "unrelated.client@example.test" },
+      { _id: oid(37), role: "supervisor", companyId: ids.company },
+      { _id: oid(38), role: "supervisor", companyId: ids.company, email: "  " },
+    );
+    assert.equal((await get()).body.complianceOfficerEmails, undefined);
+    for (const suffix of ["", "&latest=true"]) {
+      const response = await get(`?profileId=${own}${suffix}`);
+      assert.equal(response.status, 200);
+      assert.deepEqual(response.body.complianceOfficerEmails.map((email) => email.toLowerCase()), ["alex@example.test", "second@example.test"]);
+      assert(response.body.complianceOfficerEmails.every((email) => email === email.trim()));
+    }
+    assert.equal((await get(`?profileId=${unrelated}`)).body.complianceOfficerEmails, undefined);
+    assert.equal((await get(`?profileId=${otherTenant}`)).body.complianceOfficerEmails, undefined);
+    session = actor("supervisor", { id: ids.officer });
+    assert.equal((await get(`?profileId=${own}`)).body.complianceOfficerEmails, undefined);
+  });
+  await check("RM report contact remains empty when no active officer has an email", async () => {
+    state.users.find((user) => user._id === ids.officer).isActive = false;
+    state.users.find((user) => user._id === ids.officer).email = "inactive@example.test";
+    const response = await get(`?profileId=${own}`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.complianceOfficerEmails, []);
+  });
   await check("both roles reject excluded clients' history and latest even when reports exist", async () => {
     await post();
     const previous = state.reports[0];
@@ -267,6 +316,7 @@ async function main() {
     assert.equal(report.profileId, own);
     assert.equal(report.remarks, "Reviewed remaining steps.\nNext review on Friday.");
     assert.equal(report.authorName, "Morgan Hale");
+    assert.equal(report.authorEmail, "morgan@example.test");
     assert.equal(report.clientName, "Client 5");
     assert.equal(report.progress, 35);
     assert.deepEqual(report.phases.map((phase) => phase.completed), [true, true, false, false, false, false]);
@@ -328,6 +378,49 @@ async function main() {
     assert.equal(next.progress, 100);
     assert.equal(next.authorName, "Updated RM name");
     assert.equal(saved.progress, 35);
+  });
+  await check("history and latest contact each report's author rather than the assigned manager", async () => {
+    const first = (await post(valid({ profileId: shared }))).body.report;
+    state.users.push({ _id: ids.otherRm, companyId: ids.company, role: "rm", fullName: "Other manager", email: "other.manager@example.test" });
+    session = actor("rm", { id: ids.otherRm });
+    const second = (await post(valid({ profileId: shared, requestId: uuid(2) }))).body.report;
+    session = actor("supervisor", { id: ids.officer });
+    for (const suffix of ["", "&latest=true"]) {
+      const response = await get(`?profileId=${shared}${suffix}`);
+      assert.equal(response.status, 200);
+      assert.equal(response.body.reports[0].id, second.id);
+      assert.equal(response.body.reports[0].authorEmail, "other.manager@example.test");
+      assert.equal(response.body.reports[0].authorId, undefined);
+      if (!suffix) assert.equal(response.body.reports.find((report) => report.id === first.id).authorEmail, "morgan@example.test");
+    }
+    state.users.find((user) => user._id === ids.rm).email = "updated.manager@example.test";
+    const history = await get(`?profileId=${shared}`);
+    assert.equal(history.body.reports.find((report) => report.id === first.id).authorEmail, "updated.manager@example.test");
+    assert.equal(history.body.reports.find((report) => report.id === first.id).authorName, "Morgan Hale");
+  });
+  await check("unavailable, inactive, changed-role or other-tenant report authors have no contact email", async () => {
+    await post();
+    const original = clone(state.users.find((user) => user._id === ids.rm));
+    session = actor("supervisor", { id: ids.officer });
+    for (const changes of [null, { isActive: false }, { role: "client" }, { role: "supervisor" }, { companyId: ids.otherCompany }, { email: "" }]) {
+      state.users = state.users.filter((user) => user._id !== ids.rm);
+      if (changes) state.users.push({ ...original, ...changes });
+      for (const suffix of ["", "&latest=true"]) {
+        const response = await get(`?profileId=${own}${suffix}`);
+        assert.equal(response.status, 200);
+        assert.equal(response.body.reports[0].authorEmail, "");
+        assert.equal(response.body.reports[0].authorName, "Morgan Hale");
+      }
+    }
+  });
+  await check("save retries resolve the author's current email without changing the stored snapshot", async () => {
+    const first = (await post()).body.report;
+    state.users.find((user) => user._id === ids.rm).email = "new.address@example.test";
+    const retry = await post();
+    assert.equal(retry.status, 200);
+    assert.deepEqual(retry.body.report, { ...first, authorEmail: "new.address@example.test" });
+    assert.equal(state.writes, 1);
+    assert.equal(state.reports[0].authorEmail, undefined);
   });
   await check("identical retries return the same report without another write", async () => {
     const first = await post(valid({ remarks: "  Same report.  " }));

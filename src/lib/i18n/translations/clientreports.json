@@ -988,5 +988,126 @@
     "Consulte os relatórios de integração dos clientes com o estado Em curso, Em espera ou Cancelado.",
     "Granska onboardingrapporter för kunder med status Pågår, Pausad eller Avbrutet.",
     "Durumu Devam ediyor, Beklemede veya İptal edildi olan müşterilerin kabul raporlarını inceleyin."
+  ],
+  "Contact Compliance Officer": [
+    "Compliance-Beauftragten kontaktieren",
+    "Contacter le responsable de la conformité",
+    "Contactar al responsable de cumplimiento",
+    "Contatta il responsabile della conformità",
+    "Skontaktuj się z inspektorem ds. zgodności",
+    "Compliancefunctionaris contacteren",
+    "Contactar o responsável pela conformidade",
+    "Kontakta den regelefterlevnadsansvariga",
+    "Uyum görevlisiyle iletişime geç"
+  ],
+  "How to email your Compliance Officer about a report": [
+    "So senden Sie Ihrem Compliance-Beauftragten eine E-Mail zu einem Bericht",
+    "Comment envoyer un e-mail à votre responsable de la conformité au sujet d'un rapport",
+    "Cómo enviar un correo a su responsable de cumplimiento sobre un informe",
+    "Come inviare un'e-mail al responsabile della conformità su un report",
+    "Jak wysłać do inspektora ds. zgodności e-mail dotyczący raportu",
+    "Hoe u uw compliancefunctionaris een e-mail over een rapport stuurt",
+    "Como enviar um e-mail ao responsável pela conformidade sobre um relatório",
+    "Så mejlar du din regelefterlevnadsansvariga om en rapport",
+    "Bir rapor hakkında uyum görevlisine e-posta gönderme"
+  ],
+  "How to email an Investment Manager about a report": [
+    "So senden Sie einem Investmentmanager eine E-Mail zu einem Bericht",
+    "Comment envoyer un e-mail à un gestionnaire d'investissement au sujet d'un rapport",
+    "Cómo enviar un correo a un gestor de inversiones sobre un informe",
+    "Come inviare un'e-mail a un gestore degli investimenti su un report",
+    "Jak wysłać do zarządzającego inwestycjami e-mail dotyczący raportu",
+    "Hoe u een beleggingsbeheerder een e-mail over een rapport stuurt",
+    "Como enviar um e-mail a um gestor de investimento sobre um relatório",
+    "Så mejlar du en investeringsförvaltare om en rapport",
+    "Bir rapor hakkında yatırım yöneticisine e-posta gönderme"
+  ],
+  "Click Contact Compliance Officer at the bottom right to open your email app.": [
+    "Klicken Sie unten rechts auf Compliance-Beauftragten kontaktieren, um Ihr E-Mail-Programm zu öffnen.",
+    "Cliquez sur Contacter le responsable de la conformité en bas à droite pour ouvrir votre application de messagerie.",
+    "Haga clic en Contactar al responsable de cumplimiento abajo a la derecha para abrir su aplicación de correo.",
+    "Fai clic su Contatta il responsabile della conformità in basso a destra per aprire l'app e-mail.",
+    "Kliknij Skontaktuj się z inspektorem ds. zgodności w prawym dolnym rogu, aby otworzyć aplikację pocztową.",
+    "Klik rechtsonder op Compliancefunctionaris contacteren om uw e-mailapp te openen.",
+    "Clique em Contactar o responsável pela conformidade no canto inferior direito para abrir a aplicação de e-mail.",
+    "Klicka på Kontakta den regelefterlevnadsansvariga längst ned till höger för att öppna din e-postapp.",
+    "E-posta uygulamanızı açmak için sağ alttaki Uyum görevlisiyle iletişime geç'e tıklayın."
+  ],
+  "Click Contact Investment Manager at the bottom right to open your email app.": [
+    "Klicken Sie unten rechts auf Investmentmanager kontaktieren, um Ihr E-Mail-Programm zu öffnen.",
+    "Cliquez sur Contacter le gestionnaire d'investissement en bas à droite pour ouvrir votre application de messagerie.",
+    "Haga clic en Contactar al gestor de inversiones abajo a la derecha para abrir su aplicación de correo.",
+    "Fai clic su Contatta il gestore degli investimenti in basso a destra per aprire l'app e-mail.",
+    "Kliknij Skontaktuj się z zarządzającym inwestycjami w prawym dolnym rogu, aby otworzyć aplikację pocztową.",
+    "Klik rechtsonder op Beleggingsbeheerder contacteren om uw e-mailapp te openen.",
+    "Clique em Contactar o gestor de investimento no canto inferior direito para abrir a aplicação de e-mail.",
+    "Klicka på Kontakta investeringsförvaltaren längst ned till höger för att öppna din e-postapp.",
+    "E-posta uygulamanızı açmak için sağ alttaki Yatırım yöneticisiyle iletişime geç'e tıklayın."
+  ],
+  "All active Compliance Officers in your company are addressed, with a client report subject.": [
+    "Alle aktiven Compliance-Beauftragten Ihrer Firma werden als Empfänger eingetragen; der Betreff bezieht sich auf den Kundenbericht.",
+    "Tous les responsables de la conformité actifs de votre société sont destinataires, avec un objet de rapport client.",
+    "Se incluyen todos los responsables de cumplimiento activos de su empresa como destinatarios, con un asunto de informe de cliente.",
+    "Tutti i responsabili della conformità attivi della tua società sono destinatari, con un oggetto relativo al report cliente.",
+    "Adresatami są wszyscy aktywni inspektorzy ds. zgodności w Twojej firmie, a temat dotyczy raportu klienta.",
+    "Alle actieve compliancefunctionarissen van uw bedrijf worden geadresseerd, met een onderwerp over het cliëntrapport.",
+    "Todos os responsáveis pela conformidade ativos da sua empresa são destinatários, com um assunto de relatório de cliente.",
+    "Alla aktiva regelefterlevnadsansvariga i ditt företag anges som mottagare, med ett ämne om kundrapporten.",
+    "Şirketinizdeki tüm etkin uyum görevlileri alıcı olarak eklenir ve müşteri raporuyla ilgili bir konu doldurulur."
+  ],
+  "History contacts the assigned manager; report details contact the report's author. The client report subject is filled in.": [
+    "Im Verlauf wird der zugewiesene Manager kontaktiert, in den Berichtsdetails der Verfasser des Berichts. Der Betreff zum Kundenbericht wird ausgefüllt.",
+    "L'historique permet de contacter le gestionnaire attribué ; les détails du rapport permettent de contacter son auteur. L'objet du rapport client est prérempli.",
+    "El historial contacta al gestor asignado; los detalles del informe contactan a su autor. El asunto del informe de cliente se rellena.",
+    "La cronologia contatta il gestore assegnato; i dettagli del report contattano l'autore del report. L'oggetto relativo al report cliente è precompilato.",
+    "Historia umożliwia kontakt z przypisanym zarządzającym, a szczegóły raportu z jego autorem. Temat raportu klienta jest wypełniony.",
+    "Vanuit de geschiedenis neemt u contact op met de toegewezen beheerder; vanuit rapportdetails met de auteur van het rapport. Het onderwerp van het cliëntrapport is ingevuld.",
+    "O histórico contacta o gestor atribuído; os detalhes do relatório contactam o autor do relatório. O assunto do relatório de cliente é preenchido.",
+    "Historiken kontaktar den tilldelade förvaltaren; rapportdetaljer kontaktar rapportens författare. Ämnet för kundrapporten är ifyllt.",
+    "Geçmişten atanan yöneticiyle, rapor ayrıntılarından raporun yazarıyla iletişime geçilir. Müşteri raporunun konusu doldurulur."
+  ],
+  "Contact is available in report history, saved details and Latest report.": [
+    "Die Kontaktfunktion ist im Berichtsverlauf, in gespeicherten Details und unter Neuester Bericht verfügbar.",
+    "Le contact est disponible dans l'historique des rapports, les détails enregistrés et Dernier rapport.",
+    "El contacto está disponible en el historial de informes, los detalles guardados y Último informe.",
+    "Il contatto è disponibile nella cronologia dei report, nei dettagli salvati e in Ultimo report.",
+    "Kontakt jest dostępny w historii raportów, zapisanych szczegółach i opcji Najnowszy raport.",
+    "Contact is beschikbaar in de rapportgeschiedenis, opgeslagen details en Laatste rapport.",
+    "O contacto está disponível no histórico de relatórios, nos detalhes guardados e em Último relatório.",
+    "Kontakt finns i rapporthistoriken, sparade detaljer och Senaste rapport.",
+    "İletişim seçeneği rapor geçmişinde, kayıtlı ayrıntılarda ve Son rapor'da kullanılabilir."
+  ],
+  "Write and send the email in your email app; it is not sent automatically. No email on file means the contact button is disabled.": [
+    "Schreiben und senden Sie die E-Mail in Ihrem E-Mail-Programm; sie wird nicht automatisch gesendet. Keine E-Mail-Adresse hinterlegt bedeutet, dass die Kontaktschaltfläche deaktiviert ist.",
+    "Rédigez et envoyez l'e-mail dans votre application de messagerie ; il n'est pas envoyé automatiquement. Aucune adresse e-mail enregistrée signifie que le bouton de contact est désactivé.",
+    "Redacte y envíe el correo en su aplicación de correo; no se envía automáticamente. No hay correo registrado significa que el botón de contacto está desactivado.",
+    "Scrivi e invia l'e-mail nella tua app e-mail; non viene inviata automaticamente. Nessuna e-mail registrata significa che il pulsante di contatto è disabilitato.",
+    "Napisz i wyślij wiadomość w aplikacji pocztowej; nie jest wysyłana automatycznie. Brak zapisanego adresu e-mail oznacza, że przycisk kontaktu jest wyłączony.",
+    "Schrijf en verstuur de e-mail in uw e-mailapp; deze wordt niet automatisch verzonden. Geen e-mailadres geregistreerd betekent dat de contactknop is uitgeschakeld.",
+    "Escreva e envie o e-mail na sua aplicação de e-mail; não é enviado automaticamente. Sem e-mail registado significa que o botão de contacto está desativado.",
+    "Skriv och skicka mejlet i din e-postapp; det skickas inte automatiskt. Ingen e-postadress registrerad betyder att kontaktknappen är inaktiverad.",
+    "E-postayı e-posta uygulamanızda yazıp gönderin; otomatik olarak gönderilmez. Kayıtlı e-posta yok ifadesi, iletişim düğmesinin devre dışı olduğu anlamına gelir."
+  ],
+  "Generate report creates a client report. View reports opens that client's saved history. Latest report opens their newest report directly.": [
+    "Bericht erstellen erstellt einen Kundenbericht. Berichte anzeigen öffnet den gespeicherten Verlauf dieses Kunden. Neuester Bericht öffnet direkt seinen neuesten Bericht.",
+    "Générer un rapport crée un rapport client. Voir les rapports ouvre l'historique enregistré de ce client. Dernier rapport ouvre directement son rapport le plus récent.",
+    "Generar informe crea un informe de cliente. Ver informes abre el historial guardado de ese cliente. Último informe abre directamente su informe más reciente.",
+    "Genera report crea un report cliente. Visualizza report apre la cronologia salvata di quel cliente. Ultimo report apre direttamente il suo report più recente.",
+    "Wygeneruj raport tworzy raport klienta. Wyświetl raporty otwiera zapisaną historię tego klienta. Najnowszy raport otwiera bezpośrednio jego ostatni raport.",
+    "Rapport genereren maakt een cliëntrapport. Rapporten bekijken opent de opgeslagen geschiedenis van die cliënt. Laatste rapport opent direct het nieuwste rapport.",
+    "Gerar relatório cria um relatório de cliente. Ver relatórios abre o histórico guardado desse cliente. Último relatório abre diretamente o seu relatório mais recente.",
+    "Skapa rapport skapar en kundrapport. Visa rapporter öppnar kundens sparade historik. Senaste rapport öppnar kundens nyaste rapport direkt.",
+    "Rapor oluştur bir müşteri raporu oluşturur. Raporları görüntüle, müşterinin kayıtlı geçmişini açar. En son rapor, en yeni raporunu doğrudan açar."
+  ],
+  "Report lists your assigned or shared clients who are In progress, On hold or Cancelled. Generate report creates a client report. View reports opens that client's saved history. Latest report opens their newest report directly.": [
+    "Bericht zeigt Ihre zugewiesenen oder geteilten Kunden mit dem Status In Bearbeitung, Pausiert oder Storniert. Bericht erstellen erstellt einen Kundenbericht. Berichte anzeigen öffnet den gespeicherten Verlauf dieses Kunden. Neuester Bericht öffnet direkt seinen neuesten Bericht.",
+    "Rapport répertorie vos clients attribués ou partagés dont le statut est En cours, En attente ou Annulé. Générer un rapport crée un rapport client. Voir les rapports ouvre l'historique enregistré de ce client. Dernier rapport ouvre directement son rapport le plus récent.",
+    "Informe muestra sus clientes asignados o compartidos con estado En curso, En pausa o Cancelado. Generar informe crea un informe de cliente. Ver informes abre el historial guardado de ese cliente. Último informe abre directamente su informe más reciente.",
+    "Report elenca i clienti assegnati a te o condivisi con te con stato In corso, In sospeso o Annullato. Genera report crea un report cliente. Visualizza report apre la cronologia salvata di quel cliente. Ultimo report apre direttamente il suo report più recente.",
+    "Raport zawiera klientów przypisanych lub udostępnionych Tobie o statusie W toku, Wstrzymane lub Anulowano. Wygeneruj raport tworzy raport klienta. Wyświetl raporty otwiera zapisaną historię tego klienta. Najnowszy raport otwiera bezpośrednio jego ostatni raport.",
+    "Rapport toont uw toegewezen of gedeelde cliënten met de status In uitvoering, In de wacht of Geannuleerd. Rapport genereren maakt een cliëntrapport. Rapporten bekijken opent de opgeslagen geschiedenis van die cliënt. Laatste rapport opent direct het nieuwste rapport.",
+    "Relatório lista os clientes atribuídos a si ou partilhados consigo com o estado Em curso, Em espera ou Cancelado. Gerar relatório cria um relatório de cliente. Ver relatórios abre o histórico guardado desse cliente. Último relatório abre diretamente o seu relatório mais recente.",
+    "Rapport visar dina tilldelade eller delade kunder med status Pågår, Pausad eller Avbrutet. Skapa rapport skapar en kundrapport. Visa rapporter öppnar kundens sparade historik. Senaste rapport öppnar kundens nyaste rapport direkt.",
+    "Rapor, durumu Devam ediyor, Beklemede veya İptal edildi olan size atanmış ya da sizinle paylaşılan müşterileri listeler. Rapor oluştur bir müşteri raporu oluşturur. Raporları görüntüle, müşterinin kayıtlı geçmişini açar. En son rapor, en yeni raporunu doğrudan açar."
   ]
 }
