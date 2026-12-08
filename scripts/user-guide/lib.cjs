@@ -1,6 +1,7 @@
 const { chromium } = require("playwright-core");
 const fx = process.env.ROLE === "rm" ? require("./rm-fixtures.cjs") : require("./fixtures.cjs");
 const { reportFixture, initialReports, reportClients } = require("./client-report-fixtures.cjs");
+const { assessmentGuideTeams, assessmentFixture, initialTeamAssessments } = require("./team-assessment-fixtures.cjs");
 
 // A plain grey page-like image used as the "uploaded document" in the Document Viewer screenshot.
 const SAMPLE_PNG = require("node:fs").readFileSync(require("node:path").join(__dirname, "sample-document.png"));
@@ -19,6 +20,12 @@ async function open({ width = 1600, height = 900 } = {}) {
   const page = await context.newPage();
   if (!process.env.NOCLOCK) await page.clock.setFixedTime(fx.NOW);
   const state = { clients: fx.clients.map((c) => ({ ...c })), defaultKeys: { information: false, documents: false }, previewFailure: false, documentsFailure: false, teams: fx.teams, notificationReads: new Map(), notificationReadFailure: false, notificationLoadFailure: false };
+  if (process.env.TEAM_ASSESSMENT_GUIDE && guideUser.role === "rm") state.teams = assessmentGuideTeams(state.teams, fx.managers, guideUser);
+  state.assessments = initialTeamAssessments(state.teams, fx.NOW);
+  state.assessmentRequests = new Map();
+  state.complianceRemarkRequests = new Map();
+  state.assessmentLoadFailure = false;
+  state.assessmentSaveFailure = false;
   state.reports = initialReports(state.clients, fx.rmMe, fx.NOW);
   state.reportRequests = new Map();
   state.reportLoadFailure = false;
@@ -33,6 +40,43 @@ async function open({ width = 1600, height = 900 } = {}) {
     if (path === "/api/me") return json(route, { success: true, user: process.env.ROLE === "rm" ? fx.rmMe : fx.me });
     if (path === "/api/users") return method === "GET" ? json(route, url.searchParams.get("count") ? { count: fx.managers.length } : { users: fx.managers }) : json(route, { success: true, user: fx.managers[0] });
     if (path === "/api/teams") return method === "GET" ? json(route, { teams: state.teams }) : json(route, { team: fx.teams[0] });
+    if (path === "/api/team-assessments") {
+      if (method === "GET") {
+        if (state.assessmentLoadFailure) return json(route, { error: "Unable to load assessments. Please try again." }, 503);
+        return json(route, { assessments: state.assessments.filter((assessment) =>
+          (!url.searchParams.has("teamId") || assessment.teamId === url.searchParams.get("teamId"))
+          && (!url.searchParams.has("memberId") || assessment.memberId === url.searchParams.get("memberId"))
+          && (guideUser.role === "supervisor" || assessment.leaderId === guideUser.id))
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)) });
+      }
+      if (state.assessmentSaveFailure) return json(route, { error: "Unable to save the assessment. Please try again." }, 503);
+      const body = JSON.parse(route.request().postData() || "{}");
+      if (method === "POST") {
+        const team = state.teams.find((item) => item._id === body.teamId);
+        const member = team?.members.find((item) => item._id === body.memberId);
+        if (guideUser.role !== "rm" || team?.leaderUserId !== guideUser.id || !member) return json(route, { error: "Forbidden" }, 403);
+        let assessment = state.assessmentRequests.get(body.requestId);
+        if (!assessment) {
+          assessment = assessmentFixture(team, member, guideUser, fx.NOW, `64d${String(state.assessments.length + 1).padStart(21, "0")}`,
+            { rating: body.rating, remarks: body.remarks.trim(), complianceRemarks: [] });
+          state.assessments.unshift(assessment);
+          state.assessmentRequests.set(body.requestId, assessment);
+        }
+        return json(route, { assessment }, 201);
+      }
+      if (method === "PATCH") {
+        if (guideUser.role !== "supervisor") return json(route, { error: "Forbidden" }, 403);
+        const assessment = state.assessments.find((item) => item.id === url.searchParams.get("id"));
+        if (!assessment) return json(route, { error: "Assessment not found." }, 404);
+        const key = `${assessment.id}:${body.requestId}`;
+        if (!state.complianceRemarkRequests.has(key)) {
+          assessment.complianceRemarks.push({ officerName: guideUser.fullName, remarks: body.remarks.trim(), createdAt: fx.NOW.toISOString() });
+          state.complianceRemarkRequests.set(key, true);
+        }
+        return json(route, { assessment });
+      }
+      return json(route, { error: "Forbidden" }, 403);
+    }
     if (path === "/api/clients") {
       const status = url.searchParams.get("status");
       return json(route, { clients: status ? state.clients.filter((c) => c.status === status) : state.clients });

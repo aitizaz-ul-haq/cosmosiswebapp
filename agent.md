@@ -13,6 +13,53 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 8 Dec 2026
 
+- **Member evaluation actions stay on one line:** `styles/teamevaluations.css` sets the
+  Evaluate/Team Leader Assessment action group to `flex-wrap: nowrap` and keeps both buttons from
+  shrinking or wrapping their labels. Existing button sizes and the eight-pixel gap are retained;
+  narrow screens use the table's existing horizontal scroll area.
+  Browser checks pass for all 12 button pairs at 1366/768/390px in light/dark mode: same row, no
+  overlap, clipping or page overflow, and zero runtime errors. The affected `team-evaluate-members.webp`
+  guide screenshot was refreshed. Results: `/tmp/cosmosis-team-buttons-browser-results.json`.
+  The isolated preview was stopped and removed; the user's development server remains running.
+
+- **Team leader evaluations:** Investment Manager Team now has a **Details** action. Team Details
+  shows the leader and members; only the current leader gets **Evaluate team members** beside Close.
+  The member table offers **Evaluate** and **Team Leader Assessment**. The starter form requires an
+  overall rating (1–5) and team leader remarks (up to 5,000 characters). Submission creates a dated
+  member record; existing assessments remain unchanged. The separate history action lets the leader
+  read saved evaluations and Compliance Officer remarks without submitting a new evaluation.
+- Compliance Officer **Investment Managers → Details** now has a **Team Leader Assessment** section.
+  Each assessment opens its rating, original remarks, team, author and date. **Compliance Officer Remarks**
+  accepts additional dated notes, saved with officer identity and visible to the original team leader.
+  Notes append rather than replace earlier remarks. Both dialogs use the existing ModalKit and table
+  pagination, trap focus, keep Close visible, retain failed-save drafts and guard duplicate submits.
+- Persistence: `TeamAssessment`, `lib/teamAssessments.js`, and GET/POST/PATCH `/api/team-assessments`.
+  New evaluations require an active same-company current team leader and current active member;
+  leaders cannot evaluate themselves. Officers read company records and append notes; managers read
+  only their own authored assessments. Original snapshots and histories survive team changes/deletion.
+  UUIDs make evaluation and note retries idempotent, including concurrent attempts. Middleware admits
+  this route only for RM/CO. No evaluation edit/delete endpoint or migration of existing users/teams.
+- UI: `RMTeamsPage.js`, `TeamEvaluationModal.js`, `TeamAssessmentHistory.js`,
+  `InvestmentManagerDetailsModal.js`, `RMsPage.js`, and scoped evaluation/assessment CSS.
+  Account keys and effect-local guards discard stale loads; team changes reset the RM dialog.
+  CO details selection is captured with the opening account key and company to avoid stale identity data.
+- The 25 isolated team assessment API/helper/model checks pass; existing 33 report checks pass.
+  Full-source lint has zero errors and the existing Profile hook warning.
+- All **17 browser cases** pass, including the full leader submission → officer review/remarks →
+  leader reading remarks flow, failed/lost-response retries, duplicate submits, role/author filtering,
+  10-row pagination, membership/account changes and 1366/390px light/dark layouts. Zero runtime errors;
+  synthetic API fixtures only, no live database writes. Results:
+  `/tmp/cosmosis-team-assessment-browser-results.json`. An isolated production build passes with the
+  existing `/api/logs` dynamic-render diagnostic.
+- Both Help/User Guides explain evaluations and officer remarks; 61 new phrases (including validation
+  errors) are translated into nine languages. Localization passes **2072 phrases × nine**.
+- Guide integrity passes: RM **109 topics / 525 steps / 226 screenshots** and CO **85 topics /
+  342 steps / 197 screenshots**. All three new tutorials pass browser traversal of their 15 steps,
+  checking every displayed instruction and decoded image with zero runtime errors. Eight new captures
+  and affected RM Team/CO manager action screenshots were generated with synthetic data.
+  Results: `/tmp/cosmosis-team-assessment-guide-results-{rm,supervisor}.json`.
+  The isolated preview is stopped after verification; the user's original dev server is retained.
+
 - **Report email contacts:** the bottom-right report footer now has **Contact Compliance Officer**
   for Investment Managers and **Contact Investment Manager** for Compliance Officers. Both history
   and saved/latest details use the existing system email application (`mailto:`), prefill the recipient
@@ -1221,6 +1268,11 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
 - **Team** — `companyId`, `name`, normalized `nameKey`, exactly one `leaderUserId`, distinct
   nonempty `memberUserIds` (excluding leader), `createdByUserId`, timestamps. Unique index on
   `{companyId, nameKey}`; all assigned users must be active Investment Managers in that tenant.
+- **TeamAssessment** — immutable company/team/member/leader IDs and name snapshots, request UUID,
+  overall rating (integer 1–5), required remarks (5,000 characters), and server date. Unique
+  `{companyId,leaderId,requestId}` supports retry-safe creation; member/leader history indexes support
+  records review. `complianceRemarks` contains appended officer identity/name, remarks, server date
+  and an officer+UUID retry key. Team deletion does not remove assessments.
 - **NotificationRead** — immutable `companyId`, reader `userId`, `profileId`, event kind
   (`created|submitted|approved`), source `eventDate`, canonical `key` and first `readAt`.
   Unique `{companyId,userId,key}` index isolates read state; another index supports latest reads.
@@ -1251,8 +1303,8 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 - Everything else under `/dashboard/*` and `/api/*` needs a valid `token`; missing/invalid → redirect to `/login`.
 - `ROLE_RULES` = allowed **path prefixes per role** (non-matching → JSON 403):
   - superadmin: `/dashboard, /api/companies, /api/users, /api/clients, /api/log, /api/logs, /api/demo-requests, /api/demo-users, /api/me, /api/logout, /api/verify-password`
-  - supervisor: `/dashboard, /api/users, /api/companies, /api/clients, /api/teams, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
-  - rm: `/dashboard, /api/users, /api/clients, /api/teams, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
+  - supervisor: `/dashboard, /api/users, /api/companies, /api/clients, /api/teams, /api/team-assessments, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
+  - rm: `/dashboard, /api/users, /api/clients, /api/teams, /api/team-assessments, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
   - client: `/dashboard, /api/me, /api/clients/me, /api/client-documents/mine, /api/client-documents/upload, /api/client-documents/file, /api/logout, /api/log`
 - **When you add an API route, add its prefix to `ROLE_RULES` or it will 403.** Handlers must still do their own fine-grained role/tenant checks.
 
@@ -1267,6 +1319,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `me/preferences` | PATCH | Authenticated account only; strict language/theme allowlists, atomic dot-path writes, no-store response. |
 | `users` | POST GET PATCH DELETE | Manage Compliance Officers/Investment Managers/users within tenant rules (superadmin→Compliance Officers, Compliance Officer→Investment Managers…) |
 | `teams` | GET POST PATCH DELETE | Compliance Officer manages teams; Investment Manager GET is limited to led/member teams; scoped to JWT tenant; create/edit name, leader and members; `?id=` for PATCH/DELETE; safe manager contact projections; duplicate company name409 |
+| `team-assessments` | GET POST PATCH | Active RM/CO only. GET requires teamId and/or memberId, company-scoped; RM sees only own authored assessments. RM POST `{teamId,memberId,rating,remarks,requestId}` requires current leadership/member and saves immutable snapshots. CO PATCH `?id=` with `{remarks,requestId}` appends dated remarks. Both writes are retry-safe; historical reads survive team changes. No edit/delete of original assessments. |
 | `notification-reads` | GET PATCH | Compliance Officer/Investment Manager account+company-scoped receipts. PATCH validates `{profileId,eventType,eventDate}` against the accessible current source event and idempotently records first read time; stale timestamps409. |
 | `client-reports` | GET POST | Only ongoing/on_hold/cancelled clients: RM assigned/shared, CO company clients. GET list+counts/latest dates, `?profileId=` history and `&latest=true` newest only. Current contact fields: client `assignedToEmail`, report `authorEmail`, RM detail-only `complianceOfficerEmails` (active same-company officers). RM-only POST `{profileId,remarks,requestId}` stores immutable server-derived snapshot with idempotent UUID retry. No-store responses; no edit/delete. |
 | `companies`, `companies/[id]/users` | POST GET PATCH DELETE / GET DELETE | superadmin only |
@@ -1351,6 +1404,16 @@ to team** opens one group email with unique leader/member addresses. Missing/dea
 accounts or missing/invalid email addresses disable incomplete email actions and are shown
 for repair. No automatic messages are sent. Teams are grouping records, not new user roles.
 
+Investment Manager Team → Details displays team contacts for current members. Current leaders alone
+can choose Evaluate team members, then Evaluate beside a member. The starter form saves rating 1–5
+and required remarks as a permanent Team Leader Assessment on that member's record. The member table's
+Team Leader Assessment action opens the leader's own dated histories and officer notes. Compliance
+Officer Investment Managers → Details → Team Leader Assessment opens all company evaluations for the
+selected manager; Details reads an evaluation and Save remarks appends Compliance Officer Remarks.
+Original author/name/date/remarks remain unchanged. Officers' notes are visible to the assessment's
+original leader; other managers cannot read peer-authored evaluations. New assessments require current
+leadership/membership; historical records remain stored when teams or memberships change.
+
 ### Client onboarding form (individual only)
 Client sidebar → **Onboarding** (`OnboardingPage`): a timeline of Phase 0–6. Clicking phases 1–6 toggles an inline accordion; clicking the open phase closes it, and selecting another shows that phase's own sections.
 - **Phase 0** (Prerequisites, `PrerequisitesModal` + `onboarding/legal/*`): read-only legal documents. The overlay portals to `document.body` above the full dashboard, centered with the same 6px backdrop blur as the phase forms. Internal reader styling and two-document scroll gates retain their rules. **Do not restyle without being asked.**
@@ -1414,6 +1477,8 @@ badge color overrides.
 `ModalKit.js` (read its header comment for the design rules), `modalkit.css`, `Icon.js` (stroke icon set — add icons here). Components: `ModalShell` (props `icon|avatar, title, badges, subtitle, onClose, footer, size sm|md|lg, as/wrapperProps` for forms, `iconTone`, `headerActions`, `overlayClassName`), `ModalSection`, `ModalGrid`, `DetailList/DetailRow`, `Stat`, `StatusPill` + `STATUS_TONES`, `ModalButton`, `ModalField/ModalInput/ModalSelect/ModalTextarea/ModalPasswordInput` (these now forward `required` to the native element), `CopyButton`, `initialsOf`. Escape closes, body scroll is locked, backdrop is blurred.
 Design references: `public/images/example_modal_1..5.png` (1 scheduled details, 2/3 client info, 4 edit Investment Manager form, 5 add client form).
 Converted to the kit: `ClientInfoModal`, `ScheduledDetailsModal`, `DeleteConfirmModal`, Add/Edit/Info modals in `ClientsPage`, `RegistryPage` modals, `ScheduleOnboardingModal` (+`SearchableSelect`), `RMsPage` Add/Edit, `ApprovalsPage`/`UnderReviewPage` footers, `ProfilePage` edit modals, `PassKeyGate` (replaced `PasswordGate`), `SubmissionViewModal`, and superadmin Add/Edit Company, Add/Edit User and Edit Compliance Officer (`superadmin/SuperadminForms.js`, `CompaniesPage`, `UserPage`, `SupervisorPage`).
+Team Details/member evaluation uses `TeamEvaluationModal`; CO manager details uses
+`InvestmentManagerDetailsModal` with shared `TeamAssessmentHistory`, all body-portaled ModalKit dialogs.
 Pending Approvals and Under Review opt into `ClientInfoModal wideDetails`: 1280px maximum,
 body-portaled overlay, intrinsic minimum label columns in the two information cards, and
 stacking at 1100px. Remarks styling and other ClientInfoModal callers retain their defaults.
@@ -1439,6 +1504,27 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 8 Dec 2026 — Align member evaluation action buttons
+- Keep Evaluate and Team Leader Assessment on the same row with unchanged sizes and spacing in
+  `styles/teamevaluations.css`; the existing table scroll region handles narrow viewports.
+- All 12 button pairs pass browser geometry checks at 1366/768/390px in light/dark mode, with no
+  runtime errors, clipping, overlap or page overflow. Refreshed the affected guide screenshot;
+  `git diff --check` passes. The isolated preview was removed and the user's server retained.
+
+### 8 Dec 2026 — Team leader assessments and Compliance Officer remarks
+- Added IM Team Details, leader-only Evaluate team members, member Evaluate/Team Leader Assessment
+  actions, starter rating/remarks form and saved history. Added CO Investment Manager Details with
+  assessment review and appended Compliance Officer Remarks visible to the original team leader.
+- Added immutable TeamAssessment storage, scoped GET/POST/PATCH, current actor/team/member checks,
+  server-derived snapshots and duplicate/concurrent retry recovery; no original-record edit/delete.
+- The 25 isolated assessment checks and existing 33 report checks pass. Full-source lint passes with
+  only the existing Profile hook warning. Test data uses isolated doubles; no live database writes.
+- All 17 cross-role browser cases pass with zero runtime errors, including save/remark retry behavior,
+  author isolation, account/membership cleanup and desktop/mobile light/dark layouts. Isolated production
+  build passes (existing `/api/logs` diagnostic); localization passes 2072 phrases × nine languages.
+- Both guide resource/translation checks and all 15 new tutorial steps pass; eight new screenshots
+  and affected existing captures were refreshed. The isolated preview was stopped; no user-server restart.
 
 ### 8 Dec 2026 — Report modal email contacts
 - Added bottom-right Contact Compliance Officer for RM and Contact Investment Manager for CO in report
@@ -2400,6 +2486,13 @@ treating historical work as uncommitted.
   `GUIDE_JWT_SECRET`, then run `node scripts/user-guide/generate-client-report-screenshots.cjs`
   with external Playwright/sharp `NODE_PATH`. Report endpoint regression checks:
   `node scripts/check-client-reports.cjs` (entirely mocked DB/auth plus in-memory Mongoose schema).
+- Team assessment backend checks: `node scripts/check-team-assessments.cjs` exercises real handlers,
+  validation and schema against isolated DB/auth doubles, including leadership/tenant restrictions,
+  retained history and concurrent retry-safe assessment/note writes. No live DB or network access.
+- Team assessment screenshots: `ROLE=rm` or `ROLE=supervisor`, isolated preview `BASE`, external
+  Playwright/sharp `NODE_PATH`, then `node scripts/user-guide/generate-team-assessment-screenshots.cjs`.
+  It enables `TEAM_ASSESSMENT_GUIDE=1` to render a fictitious led team and saved assessments; the default
+  guide fixtures preserve the existing member persona. Every API call is intercepted.
 - The Google Fonts request can fail in sandboxes (build retries and still passes).
 - Before restyling any phase modal, measure `.onb-modal` width/height, header and footer at 1920×1080, 1440×900 and 1104×792 and compare after.
 - Keep `data-log-title` attributes when moving buttons; keep inputs' `required`/handlers when restyling forms.

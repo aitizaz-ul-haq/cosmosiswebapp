@@ -24,7 +24,8 @@ export const complianceHelpSections = [
     key: "rms", title: "Investment Managers", icon: "briefcase",
     description: "Manage Investment Manager accounts within your company.",
     functions: [
-      { title: "Browse, search and paginate Investment Managers", action: tableSearch, data: "Name, email, phone and company. Row actions are Email, Edit and Delete." },
+      { title: "Browse, search and paginate Investment Managers", action: tableSearch, data: "Name, email, phone and company. Row actions are Details, Email, Edit and Delete." },
+      { title: "Team Leader Assessment", action: "Click Details on the Investment Manager's row, then open an assessment under Team Leader Assessment.", data: "Enter Compliance Officer remarks and save them. The team leader can read your remarks on the assessment." },
       { title: "Add Investment Manager window", action: "Choose Add Investment Manager, complete the form and choose Save. Cancel or Close dismisses the form.", data: "Required username, full name, email, phone and password. The username is used to log in; the account is created as an Investment Manager in your company." },
       { title: "Edit Investment Manager window", action: "Choose Edit for the account, update its details and choose Save Changes. Leave New Password blank to keep the existing password.", data: "Username, full name, email, phone and optional new password. Password fields have a show/hide control." },
       { title: "Email an Investment Manager", action: "Choose Email to open your email application addressed to the manager. Compose and send the message there.", data: "The selected Investment Manager’s email address." },

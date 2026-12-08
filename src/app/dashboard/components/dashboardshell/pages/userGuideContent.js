@@ -140,6 +140,20 @@ export const userGuideTopics = [
     steps: [managerSidebar, chooseField("im-filter"), managerSearch],
   },
 
+  {
+    id: "review-team-leader-assessment",
+    title: "How to review a Team Leader Assessment",
+    section: SECTIONS.managers,
+    tone: TONES.edit,
+    keywords: ["assessment", "evaluate", "rating", "team leader", "remarks", "feedback", "review", "record"],
+    steps: [
+      managerSidebar,
+      step("im-details", "Click Details on the Investment Manager's row, then open an assessment under Team Leader Assessment."),
+      step("im-assessment-details", "Read the saved rating, Team leader remarks and dated Compliance Officer remarks."),
+      step("im-assessment-remarks", "Enter Compliance Officer remarks and save them. The team leader can read your remarks on the assessment."),
+      step("im-assessment-details", "Submitted assessments cannot be edited or deleted. Compliance Officer remarks are added to the saved assessment."),
+    ],
+  },
   // ---- Teams
   {
     id: "add-team",

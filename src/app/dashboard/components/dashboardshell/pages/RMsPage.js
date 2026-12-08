@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
 import GenericTable from "./GenericTable";
 import DeleteConfirmModal from "./DeleteConfirmModal";
+import InvestmentManagerDetailsModal from "./InvestmentManagerDetailsModal";
 import { logUIAction } from "@/lib/logUIAction";
 import { Icon, ModalButton, ModalGrid, ModalInput, ModalPasswordInput, ModalShell } from "./modalkit/ModalKit";
 
@@ -106,6 +107,9 @@ export default function RMsPage() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editUserId, setEditUserId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [detailsSelection, setDetailsSelection] = useState(null);
+  const detailsAccountKey = `${user?.id || user?._id}:${user?.companyId}:${user?.role}`;
+  const detailsManager = detailsSelection?.accountKey === detailsAccountKey && String(detailsSelection.manager.companyId) === String(user?.companyId) ? detailsSelection.manager : null;
   const [addForm, setAddForm] = useState({
     username: "",
     fullName: "",
@@ -124,6 +128,8 @@ export default function RMsPage() {
     companyId: "",
     password: "",
   });
+
+  useEffect(() => { setDetailsSelection(null); }, [detailsAccountKey]);
 
   const handleDelete = (id) => {
     if (!id) return;
@@ -328,6 +334,7 @@ export default function RMsPage() {
       header: "Actions",
       cell: ({ row }) => (
         <div className="management-row-actions">
+          <button type="button" onClick={() => setDetailsSelection({ manager: row.original, accountKey: detailsAccountKey })} data-manager-details={row.original._id || row.original.id} data-log-title={`View Investment Manager details: ${row.original._id || row.original.id}`} className="management-row-action is-info"><Icon name="file" size={16} /><UiText text="Details" /></button>
           <button
             type="button"
             onClick={() => handleEmail(row?.original?.email)}
@@ -407,6 +414,8 @@ export default function RMsPage() {
           onClose={closeAddModal}
         />
       )}
+
+      {detailsManager && user?.role === "supervisor" && <InvestmentManagerDetailsModal key={`${detailsAccountKey}:${detailsManager._id || detailsManager.id}`} manager={detailsManager} onClose={() => setDetailsSelection(null)} />}
 
       {showEditModal && (
         <RMFormModal

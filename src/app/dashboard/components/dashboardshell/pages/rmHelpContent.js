@@ -78,7 +78,9 @@ export const rmHelpSections = [
     key: "teams", title: "Team", icon: "users",
     description: "Team appears only when you belong to a team created by your Compliance Officer.",
     functions: [
-      { title: "Browse, search and paginate Teams", action: tableSearch, data: "Team name, team leader, team members and team size for the teams you lead or belong to.", note: "Teams are read-only here. Your Compliance Officer creates teams and manages their leaders and members." },
+      { title: "Browse, search and paginate Teams", action: tableSearch, data: "Team name, team leader, team members and team size for the teams you lead or belong to.", note: "Team membership is managed by your Compliance Officer." },
+      { title: "Team Leader Assessment", action: "Click Details on the team's row. Only the team leader can choose Evaluate team members.", data: "Choose an Overall rating from 1 to 5 and enter Team leader remarks.", note: "Click Submit assessment to save the assessment to the member's record." },
+      { title: "Compliance Officer remarks", action: "Open Team Leader Assessment for a member to read your saved assessments and Compliance Officer remarks.", data: "Submitted assessments cannot be edited or deleted. Compliance Officer remarks are added to the saved assessment." },
     ],
   },
   {

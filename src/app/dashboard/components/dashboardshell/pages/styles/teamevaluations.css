@@ -1,0 +1,19 @@
+.rm-teams-page .management-row-action { white-space: nowrap; }
+.team-evaluation-overlay .mk-card { width: min(1050px, calc(100vw - 32px)); max-width: 1050px; max-height: calc(100dvh - 40px); }
+.team-evaluation-overlay .mk-body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.team-evaluation-overlay .mk-footer { flex-shrink: 0; flex-wrap: wrap; }
+.team-evaluation-overlay .mk-footer .mk-btn { white-space: normal; }
+.team-evaluation-overlay .mk-section + .mk-section { margin-top: 16px; }
+.team-evaluation-overlay .mk-detail-value { overflow-wrap: anywhere; }
+.team-evaluation-overlay .mk-field textarea { width: 100%; min-height: 130px; resize: vertical; font: inherit; color: inherit; }
+.team-evaluation-overlay #team-evaluation-form .mk-field + .mk-field { margin-top: 18px; }
+.team-evaluation-members .management-table-heading h1 { font-size: 22px; }
+.team-evaluation-row-actions { flex-wrap: nowrap; gap: 8px; }
+.team-evaluation-row-actions .management-row-action { flex-shrink: 0; white-space: nowrap; }
+.team-evaluation-row-actions .management-row-action:disabled { opacity: .55; cursor: not-allowed; }
+.team-evaluation-submitted { display: flex; align-items: center; gap: 8px; color: #14896c; font-size: 14px; }
+html[data-dashboard-theme="dark"] .team-evaluation-submitted { color: #6ce4bb; }
+@media (max-width: 640px) {
+  .team-evaluation-overlay .mk-card { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
+  .team-evaluation-overlay .mk-body { padding: 14px; }
+}
