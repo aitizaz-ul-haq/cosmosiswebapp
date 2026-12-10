@@ -17,7 +17,7 @@ const SECTIONS = {
   teams: "Team",
   information: "Client Information",
   documents: "Client Documents",
-  attachments: "Attachments",
+  attachments: "Add Attachments",
   notifications: "Notifications",
   settings: "Settings",
   guide: "User Guide",
@@ -38,7 +38,7 @@ const reportsSidebar = step("reports-sidebar", "Select Report in the sidebar.");
 const teamSidebar = step("teams-sidebar", "Select Team in the sidebar.");
 const informationSidebar = step("info-sidebar", "Select Client Information in the sidebar.");
 const documentsSidebar = step("docs-sidebar", "Select Client Documents in the sidebar.");
-const attachmentsSidebar = step("attach-sidebar", "Select Attachments in the sidebar.");
+const attachmentsSidebar = step("attach-sidebar", "Select Add Attachments in the sidebar.");
 const notificationsSidebar = step("notif-sidebar", "Select Notifications in the sidebar.");
 const settingsSidebar = step("settings-sidebar", "Select Settings in the sidebar.");
 const helpSidebar = step("help-sidebar", "Select Help in the sidebar.");
@@ -685,10 +685,10 @@ export const rmUserGuideTopics = [
       step("docs-back", "Click Back to Documents to return to the client's document list."),
     ],
   },
-  // ---- Attachments
+  // ---- Add Attachments
   {
     id: "open-attachments",
-    title: "How to open Attachments",
+    title: "How to open Add Attachments",
     section: SECTIONS.attachments,
     tone: TONES.info,
     keywords: ["extra", "additional", "notes", "compliance officer", "attach", "files"],

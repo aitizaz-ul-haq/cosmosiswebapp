@@ -99,10 +99,10 @@ export const rmHelpSections = [
     functions: compliance("documents").functions,
   },
   {
-    key: "imattachments", title: "Attachments", icon: "imattachments",
-    description: "Attach additional client information for your Compliance Officer.",
+    key: "imattachments", title: "Add Attachments", icon: "imattachments",
+    description: "Attach additional information to a client’s record for your Compliance Officer.",
     functions: [
-      { title: "Attachments placeholder", action: "Open Attachments from the Submissions dropdown to see the section.", data: "Nothing yet: the page currently shows an empty state.", note: "Adding attachments is not available yet. Attachments you add here will be visible to your Compliance Officer only." },
+      { title: "Add Attachments placeholder", action: "Open Add Attachments from the Submissions dropdown to see the section.", data: "Nothing yet: the page currently shows an empty state.", note: "Adding attachments is not available yet. Attachments you add here will be visible to your Compliance Officer only." },
     ],
   },
   {
@@ -123,7 +123,7 @@ export const rmHelpSections = [
     description: "Find dashboard functions, actions, window contents and current availability.",
     functions: [
       { title: "Search functions, actions, modals and data", action: "Type a section name, function, button, window or data field in Search Help. Matching functions appear under their sidebar section. Use Clear search to restore the complete guide.", data: "Documentation for every Investment Manager sidebar section, including dialog windows (modals), their fields, actions and unavailable features. Search checks headings and descriptions; it does not search private client records." },
-      { title: "Browse sidebar sections and open a page", action: "Use the section list to jump to its functions in this guide. Choose Open section on a section card to navigate to that dashboard page.", data: "Dashboard, Clients, Awaiting Registry, Scheduled, Onboarding Status, Reports, Teams, Client Information, Client Documents, Attachments, Notifications, Settings and Help. Opening a protected section still requires its pass key check." },
+      { title: "Browse sidebar sections and open a page", action: "Use the section list to jump to its functions in this guide. Choose Open section on a section card to navigate to that dashboard page.", data: "Dashboard, Clients, Awaiting Registry, Scheduled, Onboarding Status, Reports, Teams, Client Information, Client Documents, Add Attachments, Notifications, Settings and Help. Opening a protected section still requires its pass key check." },
       complianceFunction("help", "Back to top"),
       complianceFunction("help", "Text magnifier"),
     ],

@@ -99,7 +99,7 @@ export const dashboardConfigs = {
         { key: "onboardingstatus", label: "Onboarding Status", group: "onboarding", iconlink: "/images/OnboardingStatus.png" },
         { key: "submissions", label: "Client Information", group: "submissions", iconlink: "/images/file.png" },
         { key: "documents", label: "Client Documents", group: "submissions", iconlink: "/images/file.png" },
-        { key: "imattachments", label: "Attachments", group: "submissions", icon: "imattachments" },
+        { key: "imattachments", label: "Add Attachments", group: "submissions", icon: "imattachments" },
         { key: "notifications", label: "Notifications", iconlink: "/images/bell-filled-white.svg" },
         { key: "profile", label: "Settings", icon: "settings", iconlink: "/images/profile-user.png" },
         { key: "userguide", label: "User Guide", icon: "userguide" },

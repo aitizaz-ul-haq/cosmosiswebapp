@@ -98,7 +98,7 @@ const getPageMap = (userRole, setActiveMenu, rmTeams) => {
       reports: <ReportsPage title="Report" description="Client reports for your Compliance Officer." />,
       teams: <RMTeamsPage teams={rmTeams} />,
       documents: <SubmittedDocumentsPage onCancel={() => setActiveMenu("dashboard")} />,
-      imattachments: <IMAttachmentsPage title="Attachments" description="Attach additional client information for your Compliance Officer." emptyText="Attachments you add for your clients will appear here." />,
+      imattachments: <IMAttachmentsPage title="Add Attachments" description="Attach additional information to a client’s record for your Compliance Officer." emptyText="Attachments you add for your clients will appear here." />,
       userguide: <UserGuidePage sections={rmUserGuideSections} topics={rmUserGuideTopics} description="Step-by-step guides with screenshots for everything you can do as an Investment Manager." searchExample="Search for a topic, e.g. add client" />,
       help: <HelpPage onNavigate={setActiveMenu} sections={rmHelpSections} description="Explore every Investment Manager section, its functions, actions and window contents." />,
       dashboard: <RMDashboard />,

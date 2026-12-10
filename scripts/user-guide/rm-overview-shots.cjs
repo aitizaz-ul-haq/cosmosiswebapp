@@ -142,8 +142,8 @@ module.exports = async (h) => {
 
   await section("attachments", async () => {
     await goHome();
-    await sidebarShot(page, "attach-sidebar", "Attachments");
-    await menu(page, "Attachments");
+    await sidebarShot(page, "attach-sidebar", "Add Attachments");
+    await menu(page, "Add Attachments");
     const empty = page.locator(".im-attachments-empty");
     await shot(page, "attach-page", { highlight: [empty], include: [page.locator(".management-table-heading"), empty], pad: 40, aspect: 2 });
   });

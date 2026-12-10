@@ -1,25 +1,25 @@
 {
-  "Attachments": [
-    "Anhänge",
-    "Pièces jointes",
-    "Adjuntos",
-    "Allegati",
-    "Załączniki",
-    "Bijlagen",
-    "Anexos",
-    "Bilagor",
-    "Ekler"
+  "Add Attachments": [
+    "Anhänge hinzufügen",
+    "Ajouter des pièces jointes",
+    "Añadir adjuntos",
+    "Aggiungi allegati",
+    "Dodaj załączniki",
+    "Bijlagen toevoegen",
+    "Adicionar anexos",
+    "Lägg till bilagor",
+    "Ek ekle"
   ],
-  "Attach additional client information for your Compliance Officer.": [
-    "Fügen Sie zusätzliche Kundeninformationen für Ihren Compliance-Beauftragten hinzu.",
-    "Joignez des informations clients supplémentaires pour votre responsable de conformité.",
-    "Adjunte información adicional de clientes para su responsable de cumplimiento.",
-    "Allega informazioni aggiuntive sui clienti per il responsabile della conformità.",
-    "Dołącz dodatkowe informacje o klientach dla inspektora zgodności.",
-    "Voeg extra cliëntinformatie toe voor uw compliancefunctionaris.",
-    "Anexe informações adicionais de clientes para o seu responsável de conformidade.",
-    "Bifoga ytterligare klientinformation för din regelefterlevnadsansvariga.",
-    "Uyum sorumlunuz için ek müşteri bilgileri ekleyin."
+  "Attach additional information to a client’s record for your Compliance Officer.": [
+    "Fügen Sie dem Kundendatensatz zusätzliche Informationen für Ihren Compliance-Beauftragten hinzu.",
+    "Joignez des informations supplémentaires au dossier d’un client pour votre responsable de conformité.",
+    "Adjunte información adicional al expediente de un cliente para su responsable de cumplimiento.",
+    "Allega informazioni aggiuntive alla scheda di un cliente per il responsabile della conformità.",
+    "Dołącz dodatkowe informacje do rekordu klienta dla inspektora zgodności.",
+    "Voeg extra informatie toe aan het dossier van een cliënt voor uw compliancefunctionaris.",
+    "Anexe informações adicionais ao registo de um cliente para o seu responsável de conformidade.",
+    "Bifoga ytterligare information till en klients post för din regelefterlevnadsansvariga.",
+    "Uyum sorumlunuz için bir müşteri kaydına ek bilgiler ekleyin."
   ],
   "Attachments you add for your clients will appear here.": [
     "Anhänge, die Sie für Ihre Kunden hinzufügen, werden hier angezeigt.",
@@ -54,27 +54,27 @@
     "Att lägga till bilagor är inte tillgängligt ännu. Bilagor du lägger till här är bara synliga för din regelefterlevnadsansvariga.",
     "Ek ekleme henüz kullanılamıyor. Buraya eklediğiniz ekleri yalnızca uyum sorumlunuz görebilir."
   ],
-  "Attachments placeholder": [
-    "Anhänge-Platzhalter",
-    "Espace réservé des pièces jointes",
-    "Marcador de posición de adjuntos",
-    "Segnaposto degli allegati",
-    "Sekcja zastępcza załączników",
-    "Tijdelijke bijlagenweergave",
-    "Marcador de posição de anexos",
-    "Platshållare för bilagor",
-    "Ekler yer tutucusu"
+  "Add Attachments placeholder": [
+    "Platzhalter für Anhänge hinzufügen",
+    "Espace réservé à Ajouter des pièces jointes",
+    "Marcador de posición de Añadir adjuntos",
+    "Segnaposto di Aggiungi allegati",
+    "Sekcja zastępcza Dodaj załączniki",
+    "Tijdelijke weergave van Bijlagen toevoegen",
+    "Marcador de posição de Adicionar anexos",
+    "Platshållare för Lägg till bilagor",
+    "Ek ekle yer tutucusu"
   ],
-  "Open Attachments from the Submissions dropdown to see the section.": [
-    "Öffnen Sie Anhänge über das Dropdown Einreichungen, um den Bereich zu sehen.",
-    "Ouvrez Pièces jointes depuis le menu déroulant Soumissions pour voir la section.",
-    "Abra Adjuntos desde el desplegable Envíos para ver la sección.",
-    "Apri Allegati dal menu a discesa Invii per vedere la sezione.",
-    "Otwórz Załączniki z listy rozwijanej Zgłoszenia, aby zobaczyć sekcję.",
-    "Open Bijlagen via het dropdownmenu Inzendingen om de sectie te bekijken.",
-    "Abra Anexos no menu pendente Submissões para ver a secção.",
-    "Öppna Bilagor från rullgardinsmenyn Inlämningar för att se avsnittet.",
-    "Bölümü görmek için Gönderimler açılır menüsünden Ekler'i açın."
+  "Open Add Attachments from the Submissions dropdown to see the section.": [
+    "Öffnen Sie Anhänge hinzufügen über das Dropdown Einreichungen, um den Bereich zu sehen.",
+    "Ouvrez Ajouter des pièces jointes depuis le menu déroulant Soumissions pour voir la section.",
+    "Abra Añadir adjuntos desde el desplegable Envíos para ver la sección.",
+    "Apri Aggiungi allegati dal menu a discesa Invii per vedere la sezione.",
+    "Otwórz Dodaj załączniki z listy rozwijanej Zgłoszenia, aby zobaczyć sekcję.",
+    "Open Bijlagen toevoegen via het dropdownmenu Inzendingen om de sectie te bekijken.",
+    "Abra Adicionar anexos no menu pendente Submissões para ver a secção.",
+    "Öppna Lägg till bilagor från rullgardinsmenyn Inlämningar för att se avsnittet.",
+    "Bölümü görmek için Gönderimler açılır menüsünden Ek ekle’yi açın."
   ],
   "Nothing yet: the page currently shows an empty state.": [
     "Noch nichts: Die Seite zeigt derzeit einen leeren Zustand.",
@@ -87,27 +87,27 @@
     "Inget ännu: sidan visar för närvarande ett tomt läge.",
     "Henüz bir şey yok: sayfa şu anda boş bir durum gösteriyor."
   ],
-  "How to open Attachments": [
-    "So öffnen Sie Anhänge",
-    "Comment ouvrir les pièces jointes",
-    "Cómo abrir Adjuntos",
-    "Come aprire gli allegati",
-    "Jak otworzyć Załączniki",
-    "Bijlagen openen",
-    "Como abrir Anexos",
-    "Så öppnar du Bilagor",
-    "Ekler nasıl açılır"
+  "How to open Add Attachments": [
+    "So öffnen Sie Anhänge hinzufügen",
+    "Comment ouvrir Ajouter des pièces jointes",
+    "Cómo abrir Añadir adjuntos",
+    "Come aprire Aggiungi allegati",
+    "Jak otworzyć Dodaj załączniki",
+    "Bijlagen toevoegen openen",
+    "Como abrir Adicionar anexos",
+    "Så öppnar du Lägg till bilagor",
+    "Ek ekle nasıl açılır"
   ],
-  "Select Attachments in the sidebar.": [
-    "Wählen Sie Anhänge in der Seitenleiste.",
-    "Sélectionnez Pièces jointes dans la barre latérale.",
-    "Seleccione Adjuntos en la barra lateral.",
-    "Seleziona Allegati nella barra laterale.",
-    "Wybierz Załączniki na pasku bocznym.",
-    "Selecteer Bijlagen in de zijbalk.",
-    "Selecione Anexos na barra lateral.",
-    "Välj Bilagor i sidofältet.",
-    "Kenar çubuğunda Ekler'i seçin."
+  "Select Add Attachments in the sidebar.": [
+    "Wählen Sie Anhänge hinzufügen in der Seitenleiste.",
+    "Sélectionnez Ajouter des pièces jointes dans la barre latérale.",
+    "Seleccione Añadir adjuntos en la barra lateral.",
+    "Seleziona Aggiungi allegati nella barra laterale.",
+    "Wybierz Dodaj załączniki na pasku bocznym.",
+    "Selecteer Bijlagen toevoegen in de zijbalk.",
+    "Selecione Adicionar anexos na barra lateral.",
+    "Välj Lägg till bilagor i sidofältet.",
+    "Kenar çubuğunda Ek ekle’yi seçin."
   ],
   "Select Awaiting Registry in the sidebar.": [
     "Wählen Sie Warten auf Registrierung in der Seitenleiste.",
@@ -1176,16 +1176,16 @@
     "Dokumentation för varje sidofältsavsnitt för investeringsförvaltare, inklusive dialogfönster (modaler), deras fält, åtgärder och otillgängliga funktioner. Sökningen kontrollerar rubriker och beskrivningar; den söker inte i privata klientposter.",
     "Her yatırım yöneticisi kenar çubuğu bölümü için iletişim pencereleri (modallar), alanları, eylemleri ve kullanılamayan özellikler dahil belgeler. Arama, başlıkları ve açıklamaları kontrol eder; özel müşteri kayıtlarında arama yapmaz."
   ],
-  "Dashboard, Clients, Awaiting Registry, Scheduled, Onboarding Status, Reports, Teams, Client Information, Client Documents, Attachments, Notifications, Settings and Help. Opening a protected section still requires its pass key check.": [
-    "Dashboard, Kunden, Warten auf Registrierung, Geplant, Onboarding-Status, Berichte, Teams, Kundeninformationen, Kundendokumente, Anhänge, Benachrichtigungen, Einstellungen und Hilfe. Das Öffnen eines geschützten Bereichs erfordert weiterhin die Pass-Key-Prüfung.",
-    "Tableau de bord, Clients, En attente d'enregistrement, Planifié, Statut d'entrée en relation, Rapports, Équipes, Informations clients, Documents des clients, Pièces jointes, Notifications, Paramètres et Aide. L'ouverture d'une section protégée nécessite toujours la vérification de sa clé d'accès.",
-    "Panel, Clientes, Pendiente de registro, Programado, Estado de incorporación, Informes, Equipos, Información de clientes, Documentos de clientes, Adjuntos, Notificaciones, Configuración y Ayuda. Abrir una sección protegida sigue requiriendo la comprobación de su clave de acceso.",
-    "Dashboard, Clienti, In attesa di registrazione, Programmato, Stato di attivazione, Report, Team, Informazioni sui clienti, Documenti dei clienti, Allegati, Notifiche, Impostazioni e Aiuto. L'apertura di una sezione protetta richiede comunque la verifica della chiave di accesso.",
-    "Pulpit, Klienci, Oczekuje na rejestrację, Zaplanowane, Status wdrożenia, Raporty, Zespoły, Informacje o klientach, Dokumenty klientów, Załączniki, Powiadomienia, Ustawienia i Pomoc. Otwarcie chronionej sekcji nadal wymaga sprawdzenia klucza dostępu.",
-    "Dashboard, Cliënten, Wacht op registratie, Gepland, Onboardingstatus, Rapporten, Teams, Cliëntinformatie, Cliëntdocumenten, Bijlagen, Meldingen, Instellingen en Help. Het openen van een beveiligde sectie vereist nog steeds de controle van de toegangssleutel.",
-    "Painel, Clientes, A aguardar registo, Agendado, Estado de integração, Relatórios, Equipas, Informações de clientes, Documentos de clientes, Anexos, Notificações, Definições e Ajuda. Abrir uma secção protegida continua a exigir a verificação da sua chave de acesso.",
-    "Instrumentpanel, Klienter, Väntar på registrering, Schemalagt, Introduktionsstatus, Rapporter, Team, Klientinformation, Klientdokument, Bilagor, Aviseringar, Inställningar och Hjälp. Att öppna ett skyddat avsnitt kräver fortfarande dess åtkomstnyckelkontroll.",
-    "Pano, Müşteriler, Kayıt bekleniyor, Planlandı, Müşteri kabul durumu, Raporlar, Ekipler, Müşteri bilgileri, Müşteri belgeleri, Ekler, Bildirimler, Ayarlar ve Yardım. Korumalı bir bölümü açmak yine de geçiş anahtarı kontrolü gerektirir."
+  "Dashboard, Clients, Awaiting Registry, Scheduled, Onboarding Status, Reports, Teams, Client Information, Client Documents, Add Attachments, Notifications, Settings and Help. Opening a protected section still requires its pass key check.": [
+    "Dashboard, Kunden, Warten auf Registrierung, Geplant, Onboarding-Status, Berichte, Teams, Kundeninformationen, Kundendokumente, Anhänge hinzufügen, Benachrichtigungen, Einstellungen und Hilfe. Das Öffnen eines geschützten Bereichs erfordert weiterhin die Pass-Key-Prüfung.",
+    "Tableau de bord, Clients, En attente d'enregistrement, Planifié, Statut d'entrée en relation, Rapports, Équipes, Informations clients, Documents des clients, Ajouter des pièces jointes, Notifications, Paramètres et Aide. L'ouverture d'une section protégée nécessite toujours la vérification de sa clé d'accès.",
+    "Panel, Clientes, Pendiente de registro, Programado, Estado de incorporación, Informes, Equipos, Información de clientes, Documentos de clientes, Añadir adjuntos, Notificaciones, Configuración y Ayuda. Abrir una sección protegida sigue requiriendo la comprobación de su clave de acceso.",
+    "Dashboard, Clienti, In attesa di registrazione, Programmato, Stato di attivazione, Report, Team, Informazioni sui clienti, Documenti dei clienti, Aggiungi allegati, Notifiche, Impostazioni e Aiuto. L'apertura di una sezione protetta richiede comunque la verifica della chiave di accesso.",
+    "Pulpit, Klienci, Oczekuje na rejestrację, Zaplanowane, Status wdrożenia, Raporty, Zespoły, Informacje o klientach, Dokumenty klientów, Dodaj załączniki, Powiadomienia, Ustawienia i Pomoc. Otwarcie chronionej sekcji nadal wymaga sprawdzenia klucza dostępu.",
+    "Dashboard, Cliënten, Wacht op registratie, Gepland, Onboardingstatus, Rapporten, Teams, Cliëntinformatie, Cliëntdocumenten, Bijlagen toevoegen, Meldingen, Instellingen en Help. Het openen van een beveiligde sectie vereist nog steeds de controle van de toegangssleutel.",
+    "Painel, Clientes, A aguardar registo, Agendado, Estado de integração, Relatórios, Equipas, Informações de clientes, Documentos de clientes, Adicionar anexos, Notificações, Definições e Ajuda. Abrir uma secção protegida continua a exigir a verificação da sua chave de acesso.",
+    "Instrumentpanel, Klienter, Väntar på registrering, Schemalagt, Introduktionsstatus, Rapporter, Team, Klientinformation, Klientdokument, Lägg till bilagor, Aviseringar, Inställningar och Hjälp. Att öppna ett skyddat avsnitt kräver fortfarande dess åtkomstnyckelkontroll.",
+    "Pano, Müşteriler, Kayıt bekleniyor, Planlandı, Müşteri kabul durumu, Raporlar, Ekipler, Müşteri bilgileri, Müşteri belgeleri, Ek ekle, Bildirimler, Ayarlar ve Yardım. Korumalı bir bölümü açmak yine de geçiş anahtarı kontrolü gerektirir."
   ],
   "Choose Info for a client that is not scheduled. Scroll inside the window to read all sections and choose Close to return.": [
     "Wählen Sie Info für einen Kunden, der nicht geplant ist. Scrollen Sie im Fenster, um alle Abschnitte zu lesen, und wählen Sie Schließen, um zurückzukehren.",

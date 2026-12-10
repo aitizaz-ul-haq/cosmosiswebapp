@@ -4,14 +4,30 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-08. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-10. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 8 Dec 2026
+## Latest handoff for GitHub Copilot — 10 Dec 2026
+
+- **Investment Manager Add Attachments:** Submissions now labels `imattachments` **Add Attachments**
+  in the sidebar and page heading. The description explains that additional information belongs to
+  a client's record for Compliance Officer review. Help, User Guide, nine-language translations and
+  the attachment screenshot generator follow the same label. The section remains a placeholder;
+  attachment uploads and storage are not implemented. The officer's **IM Attachments** remains unchanged.
+- Relevant files: `dashboard/config.js`, `dashboard/page.js`, `pages/rmHelpContent.js`,
+  `pages/rmUserGuideContent.js`, `translations/rmguide.json` and `scripts/user-guide/rm-overview-shots.cjs`.
+  Full-source ESLint passes with the existing Profile hook warning; localization (2072 phrases × nine)
+  and RM guide integrity (109 topics / 525 steps / 226 screenshots) pass. Refreshed only
+  `public/images/user-guide/rm/attach-{sidebar,page}.webp`. Fixture-only browser checks confirm the RM
+  label/description/Help and retained officer view without runtime errors. Results:
+  `/tmp/cosmosis-attachment-browser-{rm,supervisor}.json`. The isolated preview was stopped and
+  removed; the user's development server was retained and no live records were changed.
+
+## Previous handoff — 8 Dec 2026
 
 - **Member evaluation actions stay on one line:** `styles/teamevaluations.css` sets the
   Evaluate/Team Leader Assessment action group to `flex-wrap: nowrap` and keeps both buttons from
@@ -1341,7 +1357,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 - **`config.js`** sidebar per role:
   - superadmin: dashboard, companies, supervisors, users, logs, reports, profile
   - supervisor: dashboard, rms, teams, clients, onboardingstatus, approvals, underreview, reports, notifications, submissions, documents, imattachments, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
-  - rm: dashboard, reports (Report), teams (Team, only when membership is confirmed), clients, registry, scheduled, onboardingstatus, submissions, documents, imattachments, notifications, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
+  - rm: dashboard, reports (Report), teams (Team, only when membership is confirmed), clients, registry, scheduled, onboardingstatus, submissions, documents, imattachments (Add Attachments), notifications, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
   - client: **dashboard, onboarding, submissions, profile**
 - **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable officer guide), `UserGuidePage` (step-by-step screenshot tutorials; Compliance Officer content in `userGuideContent.js`, complete RM content in `rmUserGuideContent.js`), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
 - **Shared logic**: `clientStatusShared.js` — `STATUS_LABELS`, `STATUS_COLORS`, `PHASE_CONFIG` (6 phases → 20/35/50/65/80/100 %), `PHASE_SECTIONS`, `getPhaseConfig`, `actionBtnStyle`, `ClientStatusBadge`, legacy modal style objects. `modalkit/` — see §9a.
@@ -1504,6 +1520,16 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 10 Dec 2026 — Clarify Investment Manager Add Attachments section
+- Renamed the RM Submissions attachment destination and page to **Add Attachments** and clarified
+  that managers attach additional information to a client's record for their Compliance Officer.
+- Matched the RM Help/User Guide labels, translated wording and screenshot generator selectors.
+  The internal `imattachments` destination and officer **IM Attachments** label remain unchanged.
+- This is a naming/copy correction; the existing placeholder still has no attachment upload or storage.
+  Full-source lint passes with the existing Profile hook warning, localization and RM guide integrity
+  pass, and both attachment guide screenshots were refreshed. Fixture-only RM/CO browser checks pass
+  without runtime errors; no live client records were changed.
 
 ### 8 Dec 2026 — Align member evaluation action buttons
 - Keep Evaluate and Team Leader Assessment on the same row with unchanged sizes and spacing in
