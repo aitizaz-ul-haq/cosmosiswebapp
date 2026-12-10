@@ -273,8 +273,12 @@ export default function ClientsPage() {
     { phase: 6, pct: 100, name: "Documentation Checklist" },
   ];
 
-  // Resolve the phase config for a client (individual onboarding only)
+  // Phase progress is available only after the client's individual onboarding has begun.
   const getPhaseConfig = (client) => {
+    if (
+      isWorkflowStatus(client?.status) ||
+      (client?.onboardingType || "individual") !== "individual"
+    ) return null;
     const step = Number(client?.onboarding?.currentStep) || 1;
     const clamped = Math.min(Math.max(step, 1), 6);
     return PHASE_CONFIG[clamped - 1];
@@ -308,12 +312,11 @@ export default function ClientsPage() {
 
   // Progress oval: neutral, light-bordered pill showing percentage + phase
   const ProgressOval = ({ client }) => {
-  const { t: tUi } = useTranslation();
-    // Progress oval only applies to individual onboarding type
-    if ((client?.onboardingType || "individual") !== "individual") {
+    const { t: tUi } = useTranslation();
+    const cfg = getPhaseConfig(client);
+    if (!cfg) {
       return <span>—</span>;
     }
-    const cfg = getPhaseConfig(client);
     return (
       <span
         title={tUi("Progress is {value0}% — the client is at Phase {value1} of 6: {value2}", { value0: cfg.pct, value1: cfg.phase, value2: cfg.name })}
@@ -628,8 +631,8 @@ export default function ClientsPage() {
       id: "progress",
       header: "Progress",
       accessorFn: (row) => {
-        if ((row.onboardingType || "individual") !== "individual") return "—";
         const cfg = getPhaseConfig(row);
+        if (!cfg) return "—";
         return isSupervisor ? `${cfg.pct}% · Phase ${cfg.phase}` : `${cfg.pct}%`;
       },
       cell: ({ row }) => <ProgressOval client={row.original} />,
@@ -712,8 +715,7 @@ export default function ClientsPage() {
 
   const infoStatusKey = infoClient?.status || "ongoing";
   const infoName = infoClient?.fullName || infoClient?.username || "Client details";
-  const infoIsIndividual = (infoClient?.onboardingType || "individual") === "individual";
-  const infoPhase = infoClient && infoIsIndividual ? getPhaseConfig(infoClient) : null;
+  const infoPhase = infoClient ? getPhaseConfig(infoClient) : null;
   const infoStatusPill = (
     <StatusPill tone={STATUS_TONES[infoStatusKey] || "slate"}>
       {labelFor(STATUS_LABEL_OPTIONS, infoClient?.status)}

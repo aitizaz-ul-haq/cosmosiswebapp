@@ -1,14 +1,14 @@
 {
-  "After scrolling down, choose the circular Back to top button in the bottom-right corner to smoothly return to the Help heading. If your device requests reduced motion, the page returns immediately.": [
-    "Nach dem Herunterscrollen gelangen Sie mit der runden Schaltfläche Nach oben rechts unten sanft zur Hilfeüberschrift zurück. Bei aktivierter Bewegungsreduktion erfolgt der Sprung sofort.",
-    "Après avoir fait défiler la page, utilisez le bouton rond Retour en haut, en bas à droite, pour revenir progressivement au titre Aide. Si votre appareil demande des animations réduites, le retour est immédiat.",
-    "Tras desplazarte hacia abajo, pulsa el botón circular Volver arriba de la esquina inferior derecha para regresar suavemente al título Ayuda. Si el dispositivo solicita reducir el movimiento, el regreso es inmediato.",
-    "Dopo aver scorso verso il basso, usa il pulsante circolare Torna su nell’angolo inferiore destro per tornare gradualmente al titolo Guida. Se il dispositivo richiede movimento ridotto, il ritorno è immediato.",
-    "Po przewinięciu w dół wybierz okrągły przycisk Na górę w prawym dolnym rogu, aby płynnie wrócić do nagłówka Pomoc. Przy włączonym ograniczeniu ruchu powrót następuje natychmiast.",
-    "Gebruik na het omlaag scrollen de ronde knop Naar boven rechtsonder om vloeiend terug te keren naar de Help-kop. Als uw apparaat verminderde beweging vraagt, gebeurt dit direct.",
-    "Após deslocar a página para baixo, use o botão circular Voltar ao topo, no canto inferior direito, para regressar suavemente ao título Ajuda. Se o dispositivo pedir movimento reduzido, o regresso é imediato.",
-    "Efter att ha rullat ned väljer du den runda knappen Till toppen längst ned till höger för att mjukt återgå till hjälprubriken. Om enheten begär minskad rörelse sker återgången direkt.",
-    "Aşağı kaydırdıktan sonra sağ alt köşedeki yuvarlak Başa dön düğmesini seçerek Yardım başlığına yumuşak biçimde dönün. Cihazınız azaltılmış hareket istiyorsa dönüş anında gerçekleşir."
+  "After scrolling down, choose the circular Back to top button in the bottom-right corner to smoothly return to the start of the information panel. If your device requests reduced motion, scrolling is immediate.": [
+    "Wählen Sie nach dem Herunterscrollen die runde Schaltfläche Nach oben rechts unten, um sanft zum Anfang des Informationsbereichs zurückzukehren. Bei aktivierter Bewegungsreduktion erfolgt das Scrollen sofort.",
+    "Après avoir fait défiler le contenu, choisissez le bouton rond Retour en haut, en bas à droite, pour revenir progressivement au début du panneau d’informations. Si votre appareil demande des animations réduites, le défilement est immédiat.",
+    "Tras desplazarse hacia abajo, elija el botón circular Volver arriba de la esquina inferior derecha para regresar suavemente al inicio del panel de información. Si el dispositivo solicita reducir el movimiento, el desplazamiento es inmediato.",
+    "Dopo aver scorso verso il basso, scegli il pulsante circolare Torna su nell’angolo inferiore destro per tornare gradualmente all’inizio del pannello delle informazioni. Se il dispositivo richiede movimento ridotto, lo scorrimento è immediato.",
+    "Po przewinięciu w dół wybierz okrągły przycisk Na górę w prawym dolnym rogu, aby płynnie wrócić do początku panelu informacji. Przy włączonym ograniczeniu ruchu przewijanie następuje natychmiast.",
+    "Kies na het omlaag scrollen de ronde knop Naar boven rechtsonder om vloeiend terug te keren naar het begin van het informatiepaneel. Als uw apparaat verminderde beweging vraagt, gebeurt het scrollen direct.",
+    "Após deslocar o conteúdo para baixo, escolha o botão circular Voltar ao topo, no canto inferior direito, para regressar suavemente ao início do painel de informações. Se o dispositivo pedir movimento reduzido, a deslocação é imediata.",
+    "Efter att ha rullat ned väljer du den runda knappen Till toppen längst ned till höger för att mjukt återgå till informationspanelens början. Om enheten begär minskad rörelse sker rullningen direkt.",
+    "Aşağı kaydırdıktan sonra bilgi panelinin başlangıcına yumuşakça dönmek için sağ alt köşedeki yuvarlak Başa dön düğmesini seçin. Cihazınız azaltılmış hareket istiyorsa kaydırma anında gerçekleşir."
   ],
   "All Time": [
     "Gesamter Zeitraum",
@@ -516,16 +516,16 @@
     "Valda mottagare och ett ämne med teamnamnet. Åtgärderna är inaktiverade om nödvändiga e-postadresser saknas; rätta först den berörda förvaltarens konto.",
     "Seçilen alıcılar ve ekip adını içeren konu. Gerekli e-posta adresleri yoksa işlemler devre dışıdır; önce ilgili yatırım yöneticisinin hesabını düzeltin."
   ],
-  "The top of the Help page, including its search bar and section list. Keyboard focus returns to the Help heading.": [
-    "Der obere Teil der Hilfeseite mit Suchleiste und Bereichsliste. Der Tastaturfokus kehrt zur Hilfeüberschrift zurück.",
-    "Le haut de la page Aide, avec la barre de recherche et la liste des rubriques. Le focus clavier revient au titre Aide.",
-    "La parte superior de Ayuda, con su buscador y lista de secciones. El foco del teclado vuelve al título Ayuda.",
-    "La parte superiore della Guida, con barra di ricerca ed elenco sezioni. Il focus della tastiera torna al titolo Guida.",
-    "Góra strony Pomoc, w tym pasek wyszukiwania i lista sekcji. Fokus klawiatury wraca do nagłówka Pomoc.",
-    "De bovenkant van de Help-pagina, inclusief zoekbalk en sectielijst. De toetsenbordfocus keert terug naar de Help-kop.",
-    "O topo da página Ajuda, com barra de pesquisa e lista de secções. O foco do teclado regressa ao título Ajuda.",
-    "Överst på hjälpsidan, inklusive sökfält och avsnittslista. Tangentbordsfokus återgår till hjälprubriken.",
-    "Arama çubuğu ve bölüm listesi dahil Yardım sayfasının üst kısmı. Klavye odağı Yardım başlığına döner."
+  "The top of the Help information panel. Search and the section list stay in place. Keyboard focus returns to the information panel.": [
+    "Der Anfang des Hilfe-Informationsbereichs. Suche und Bereichsliste bleiben an Ort und Stelle. Der Tastaturfokus kehrt zum Informationsbereich zurück.",
+    "Le début du panneau d’informations de l’aide. La recherche et la liste des sections restent en place. Le focus clavier revient au panneau d’informations.",
+    "El inicio del panel de información de Ayuda. La búsqueda y la lista de secciones permanecen en su sitio. El foco del teclado vuelve al panel de información.",
+    "L’inizio del pannello delle informazioni della Guida. La ricerca e l’elenco delle sezioni restano fermi. Il focus della tastiera torna al pannello delle informazioni.",
+    "Początek panelu informacji Pomocy. Wyszukiwanie i lista sekcji pozostają na miejscu. Fokus klawiatury wraca do panelu informacji.",
+    "Het begin van het informatiepaneel van Help. Zoeken en de sectielijst blijven op hun plaats. De toetsenbordfocus keert terug naar het informatiepaneel.",
+    "O início do painel de informações da Ajuda. A pesquisa e a lista de secções mantêm-se no lugar. O foco do teclado regressa ao painel de informações.",
+    "Början av hjälpens informationspanel. Sökningen och avsnittslistan stannar på plats. Tangentbordsfokus återgår till informationspanelen.",
+    "Yardım bilgi panelinin başlangıcı. Arama ve bölüm listesi yerinde kalır. Klavye odağı bilgi paneline döner."
   ],
   "Title, Description, Date, Read or Unread status, and Open. Notifications describe recorded New client added, Application submitted and Onboarding completed events across your company.": [
     "Titel, Beschreibung, Datum, Gelesen- oder Ungelesen-Status und Öffnen. Benachrichtigungen beschreiben aufgezeichnete Ereignisse wie Neuer Kunde hinzugefügt, Antrag eingereicht und Aufnahme abgeschlossen in Ihrem Unternehmen.",
@@ -549,16 +549,16 @@
     "Upp till fem senaste inskickade poster med datum och tid, kundnamn, företag, tilldelad förvaltare, steg och status.",
     "Tarih ve saat, müşteri adı, şirket, atanan yatırım yöneticisi, aşama ve durumla en fazla beş son gönderim kaydı."
   ],
-  "Use the section list to jump to its functions in this guide. Choose Open section on a section card to navigate to that dashboard page.": [
-    "Springen Sie über die Bereichsliste zu den Funktionen in dieser Anleitung. Mit Bereich öffnen auf einer Bereichskarte wechseln Sie zur entsprechenden Dashboard-Seite.",
-    "Utilisez la liste des rubriques pour accéder à leurs fonctions dans ce guide. Choisissez Ouvrir la rubrique sur une carte pour accéder à la page correspondante du tableau de bord.",
-    "Usa la lista de secciones para saltar a sus funciones en esta guía. Pulsa Abrir sección en una tarjeta para ir a esa página del panel.",
-    "Usa l’elenco sezioni per raggiungere le relative funzioni nella guida. Scegli Apri sezione su una scheda per passare alla pagina corrispondente della dashboard.",
-    "Użyj listy sekcji, aby przejść do ich funkcji w poradniku. Wybierz Otwórz sekcję na karcie, aby przejść do odpowiedniej strony pulpitu.",
-    "Gebruik de sectielijst om naar functies in deze gids te gaan. Kies Sectie openen op een kaart om naar de betreffende dashboardpagina te gaan.",
-    "Use a lista de secções para saltar para as funções neste guia. Escolha Abrir secção num cartão para navegar para essa página do painel.",
-    "Använd avsnittslistan för att hoppa till funktionerna i guiden. Välj Öppna avsnitt på ett kort för att gå till motsvarande sida i översikten.",
-    "Bu kılavuzdaki işlevlere atlamak için bölüm listesini kullanın. İlgili panel sayfasına gitmek için bölüm kartındaki Bölümü aç seçeneğini seçin."
+  "Choose a topic to smoothly scroll the information panel to its functions. Search and the section list stay in place. Choose Open section on a section card to navigate to that dashboard page.": [
+    "Wählen Sie ein Thema, um im Informationsbereich sanft zu seinen Funktionen zu scrollen. Suche und Bereichsliste bleiben an Ort und Stelle. Mit Bereich öffnen auf einer Bereichskarte wechseln Sie zur entsprechenden Dashboard-Seite.",
+    "Choisissez un sujet pour faire défiler progressivement le panneau d’informations jusqu’à ses fonctions. La recherche et la liste des sections restent en place. Choisissez Ouvrir la rubrique sur une carte pour accéder à la page correspondante du tableau de bord.",
+    "Elija un tema para desplazar suavemente el panel de información hasta sus funciones. La búsqueda y la lista de secciones permanecen en su sitio. Elija Abrir sección en una tarjeta para ir a esa página del panel.",
+    "Scegli un argomento per scorrere gradualmente il pannello delle informazioni fino alle sue funzioni. La ricerca e l’elenco delle sezioni restano fermi. Scegli Apri sezione su una scheda per passare alla pagina corrispondente della dashboard.",
+    "Wybierz temat, aby płynnie przewinąć panel informacji do jego funkcji. Wyszukiwanie i lista sekcji pozostają na miejscu. Wybierz Otwórz sekcję na karcie, aby przejść do odpowiedniej strony pulpitu.",
+    "Kies een onderwerp om het informatiepaneel vloeiend naar de bijbehorende functies te laten scrollen. Zoeken en de sectielijst blijven op hun plaats. Kies Sectie openen op een kaart om naar de betreffende dashboardpagina te gaan.",
+    "Escolha um tópico para deslocar suavemente o painel de informações até às suas funções. A pesquisa e a lista de secções mantêm-se no lugar. Escolha Abrir secção num cartão para navegar para essa página do painel.",
+    "Välj ett ämne för att mjukt rulla informationspanelen till dess funktioner. Sökningen och avsnittslistan stannar på plats. Välj Öppna avsnitt på ett kort för att gå till motsvarande sida i översikten.",
+    "Bilgi panelini konunun işlevlerine yumuşakça kaydırmak için bir konu seçin. Arama ve bölüm listesi yerinde kalır. İlgili panel sayfasına gitmek için bölüm kartındaki Bölümü aç seçeneğini seçin."
   ],
   "Username, full name, email, phone, status, onboarding type (Individual, Joint, Corporate or Trust), assigned Investment Manager, password and sharing selections. Required fields are marked in the form.": [
     "Benutzername, vollständiger Name, E-Mail, Telefon, Status, Aufnahmetyp (Einzelperson, Gemeinschaft, Unternehmen oder Trust), zugewiesener Anlageverwalter, Passwort und Freigabeauswahl. Pflichtfelder sind im Formular markiert.",

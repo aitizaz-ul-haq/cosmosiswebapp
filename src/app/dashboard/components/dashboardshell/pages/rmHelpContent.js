@@ -123,7 +123,7 @@ export const rmHelpSections = [
     description: "Find dashboard functions, actions, window contents and current availability.",
     functions: [
       { title: "Search functions, actions, modals and data", action: "Type a section name, function, button, window or data field in Search Help. Matching functions appear under their sidebar section. Use Clear search to restore the complete guide.", data: "Documentation for every Investment Manager sidebar section, including dialog windows (modals), their fields, actions and unavailable features. Search checks headings and descriptions; it does not search private client records." },
-      { title: "Browse sidebar sections and open a page", action: "Use the section list to jump to its functions in this guide. Choose Open section on a section card to navigate to that dashboard page.", data: "Dashboard, Clients, Awaiting Registry, Scheduled, Onboarding Status, Reports, Teams, Client Information, Client Documents, Add Attachments, Notifications, Settings and Help. Opening a protected section still requires its pass key check." },
+      { title: "Browse sidebar sections and open a page", action: "Choose a topic to smoothly scroll the information panel to its functions. Search and the section list stay in place. Choose Open section on a section card to navigate to that dashboard page.", data: "Dashboard, Clients, Awaiting Registry, Scheduled, Onboarding Status, Reports, Teams, Client Information, Client Documents, Add Attachments, Notifications, Settings and Help. Opening a protected section still requires its pass key check." },
       complianceFunction("help", "Back to top"),
       complianceFunction("help", "Text magnifier"),
     ],

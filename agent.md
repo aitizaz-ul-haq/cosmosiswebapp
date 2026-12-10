@@ -13,6 +13,39 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 10 Dec 2026
 
+- **Help keeps search and navigation available:** shared RM/CO `HelpPage.js` now fills the dashboard
+  content area with a 30% control column (search above an independently scrollable topic list) and a
+  70% information column with its own vertical scroll. Topic links smoothly scroll only the information
+  panel and focus the topic heading without moving the controls; reduced-motion requests scroll immediately.
+  Search changes reset information to the top, and Back to top uses the same panel. Phones stack
+  the controls above the information with independent topic scrolling, keeping search visible.
+- `styles/help.css` owns the bounded flex/grid layout, responsive controls and scrollbars.
+  `HelpMagnifier.js` now synchronizes cloned nested scroll positions so the lens follows the actual
+  text. Topic labels are now 14px, icons 22px and counts 13px. The mobile minimum control height
+  accommodates the larger options. Enabled magnification closes on the next primary mouse/pen click;
+  the document capture listener ignores touch sampling and the toggle button's own pointerdown,
+  preserving its normal toggle and clicked controls' actions. Escape remains available.
+  Both roles' Help/guide instructions and nine-language translations describe dismissal; the CO guide
+  gains one off step using its existing screenshot. Targeted lint, localization and RM guide integrity
+  pass. Each role passes six fixture layout/query cases and nine magnifier interaction checks,
+  including desktop/tablet/mobile/short phones, exact 30/70 ratio, larger topic metrics, fixed controls,
+  click/Escape/toggle dismissal, right/middle clicks, touch sampling and unmount cleanup. Zero runtime
+  errors, nav clipping or outer overflow. Regenerated all 16 Help captures and visually checked
+  representative desktop/short-phone and guide images. Results: `/tmp/cosmosis-help30-results-{rm,supervisor}.json`.
+  Isolated preview stopped/removed; the user's server and previous changes were retained.
+
+- **Clients Progress hides pre-onboarding phases:** `ClientsPage.js` now returns no phase config
+  for Approval pending, Under review, Awaiting registry and Scheduled clients, even when phase data
+  exists. Both roles' Progress cells and search accessors display `—`; Client Info uses the same rule
+  and omits its phase/progress bar. In progress, On hold and Cancelled individual clients retain
+  their existing phase display; non-individual clients retain `—`. Shared helpers and APIs are unchanged.
+  Targeted ESLint, whitespace and RM guide integrity checks pass. Both roles pass 11 mixed-client
+  browser cases each, including stale phase data, active phases, non-individual types and Info;
+  three CO Progress searches also pass, with zero runtime errors. Refreshed only the affected
+  `public/images/user-guide/client-pager.webp`; the RM pagination capture contains no affected rows.
+  Results: `/tmp/cosmosis-progress-browser-{rm,supervisor}.json`. The isolated preview was removed;
+  the user's development server and live client records were untouched.
+
 - **Awaiting Registry Info matches Clients Info size:** `RegistryPage.js` opts RM accounts into
   `ClientInfoModal clientPageLayout`, reusing `mk-client-info-overlay` and `mk-client-info-grid`.
   Both dialogs share the existing 1200px maximum width, fixed 640px height with viewport caps,
@@ -1383,6 +1416,12 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   creation, application submission and onboarding approval timestamps, not a separate inbox
   delivery system. Opening details marks that event read after server confirmation. RM events are
   restricted to assigned/shared clients by the existing API scope.
+- **Help**: both staff roles share a bounded 30% search/topic control column and 70% scrollable
+  information column. Topic clicks and Back to top scroll information only, honoring reduced motion;
+  mobile stacks the fixed controls above the scrollable information. The topic list has independent
+  scrolling when necessary. HelpMagnifier copies nested scroll positions into its inert reading clone.
+  Topics use 14px labels, 22px icons and 13px counts. Once enabled, the magnifier dismisses on the
+  next primary mouse/pen click, its toggle button or Escape; touch gestures remain available for sampling.
 - **Data fetching pattern**: each page `fetch("/api/...", { credentials: "include" })` in `useEffect`; global account state is in `UserContext`/`PreferencesContext`; `LanguageContext` supplies explicit UI translation. Pagination/filtering is client-side. `getDashboardPageSize` (`lib/dashboardPagination.js`) sets Compliance Officer (`supervisor`) and Investment Manager (`rm`) pages to 10 records and other paginated roles to 8. Both roles paginate Notifications at 10 records/events per page.
 - **Page loading**: `loading/DashboardPageLoading.js` wraps the keyed destination in the content
   stage; `useDashboardPageLoading` registers pending page data. The logo stays visible for at
@@ -1459,6 +1498,10 @@ Client sidebar → **Onboarding** (`OnboardingPage`): a timeline of Phase 0–6.
 `SubmissionsPage` (Investment Manager + Compliance Officer): pass key gate (`PassKeyGate` with `section="information"` → `/api/me/passkeys/verify`, 4-digit keypad, Pass Key 1, default `0000` must be changed first, asked on every open; **client-side gate only**) → paginated accordion of engaged clients (ongoing/on_hold/cancelled) → per-phase rows (`PhaseRow`) → `SubmissionViewModal`.
 `ClientSubmissionsPage` (client): only the client's own phase rows (no accordion/filters/gate) with **Notify Investment Manager** and **Edit** placeholder buttons in the modal (no behaviour yet).
 **All submission data is generated by `submissions/dummySubmissions.js`** (phases below the client's `currentStep` = completed; the current phase = partial). Replace with real data once the form persists.
+
+The separate Clients table/Info progress display is limited to individual clients after the
+approval/registration workflow. Approval pending, Under review, Awaiting registry and Scheduled show
+`—` without a phase tooltip or progress bar; the Progress search accessor follows the same rule.
 
 ### Submitted Documents (persisted uploads)
 `SubmittedDocumentsPage` serves Compliance Officer and Investment Manager roles: fresh page-scoped pass key gate (`PassKeyGate`, `section="documents"`, Pass Key 2) →
@@ -1537,6 +1580,45 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 10 Dec 2026 — Refine Help proportions, topic sizing and magnifier dismissal
+- Changed desktop/tablet Help to 30% search/topic controls and 70% information. Increased topic
+  labels from 12px to 14px, icons from 18px to 22px and counts from 11px to 13px; phone control
+  minimum heights were adjusted for the larger options without changing independent scrolling.
+- Added enabled-only capture pointerdown dismissal for primary mouse/pen clicks. The activation
+  click stays active; clicking the magnifier button still toggles off, right/middle clicks do not
+  dismiss, and touch sampling is preserved. Normal clicked targets still perform their action.
+- Updated Help, both guides and nine-language instructions, adding the missing officer dismissal
+  step with the existing screenshot. Targeted lint, localization and RM guide integrity pass;
+  each role's six layout/query and nine magnifier behavior checks pass with zero runtime errors.
+  Refreshed all 16 Help guide captures and visually checked representative desktop/short-phone images.
+  Isolated preview stopped/removed; no backend or live data changes.
+
+### 10 Dec 2026 — Keep Help controls fixed beside scrolling information
+- Reworked shared Help into 40% search/topic controls and 60% independently scrolling information,
+  with a responsive stacked layout on phones. The outer Help page stays within the dashboard stage.
+- Topic navigation and Back to top scroll only the information panel smoothly, or immediately with
+  reduced motion; query changes reset results to the start. Topic headings receive keyboard focus
+  without moving search/navigation. Topic lists scroll independently so all destinations stay reachable.
+- Preserved the text magnifier by syncing cloned nested scroll offsets. Updated both roles' Help,
+  guides, nine-language instructions and screenshot scripts to match the new scroller.
+- An article spacer reserves room for reading controls without forcing a short pane beyond its
+  container. Short phones compact the reading buttons and keep a complete horizontal topic row;
+  long result counts ellipsize visually while their full live text remains available to screen readers.
+- Full lint passes with the existing Profile hook warning; localization and RM guide integrity pass.
+  Both roles' 14 viewport/interaction cases and six final containment checks pass without runtime
+  errors, including short phones and long/no-result queries. Refreshed all 16 Help screenshots and
+  visually checked representative captures. Preview removed; no backend or live data changes.
+
+### 10 Dec 2026 — Hide Clients progress before onboarding starts
+- Gated `ClientsPage.js`'s local phase config with the existing approval/registration status helper.
+  Approval pending, Under review, Awaiting registry and Scheduled now display `—` in the Progress
+  column and Client Info instead of a default Phase 1 / 20%; stale phase data does not bypass the rule.
+- Kept the column accessor consistent for Progress filtering/search. Started individual clients retain
+  their current phase percentages, and non-individual clients retain their unavailable dash.
+  Targeted lint, whitespace and RM guide checks pass. Both roles' 22 mixed-client browser cases
+  and three CO Progress searches pass with zero runtime errors. Refreshed the affected officer
+  pagination guide screenshot. Fixture-only preview removed; no live data or backend changes.
 
 ### 10 Dec 2026 — Match Awaiting Registry and Clients Info dimensions
 - Added `ClientInfoModal clientPageLayout` and enabled it for RM Awaiting Registry Info. It reuses

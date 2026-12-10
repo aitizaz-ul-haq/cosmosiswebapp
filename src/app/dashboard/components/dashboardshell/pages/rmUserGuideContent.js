@@ -873,7 +873,7 @@ export const rmUserGuideTopics = [
     steps: [
       helpSidebar,
       step("help-magnifier", "Click the magnifier button at the bottom right, then move your pointer over the text to read it enlarged."),
-      step("help-magnifier", "Click Text magnifier again or press Escape to turn it off."),
+      step("help-magnifier", "Left-click anywhere, choose Text magnifier again or press Escape to turn it off."),
     ],
   },
 
@@ -1469,7 +1469,7 @@ export const rmUserGuideTopics = [
     keywords: ["scroll", "up", "top", "jump", "long page"],
     steps: [
       helpSidebar,
-      step("help-back-to-top", "After scrolling down, click the Back to top button to return to the search and section list."),
+      step("help-back-to-top", "After scrolling down, click the Back to top button to return to the start of the information panel."),
     ],
   },
   {

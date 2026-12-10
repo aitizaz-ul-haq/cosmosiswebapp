@@ -16,11 +16,11 @@ export default function HelpPage({ onNavigate, sections: helpSections = complian
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [magnifierEnabled, setMagnifierEnabled] = useState(false);
   const pageRef = useRef(null);
-  const headingRef = useRef(null);
+  const articlesRef = useRef(null);
   const searchRef = useRef(null);
 
   useEffect(() => {
-    const scroller = pageRef.current?.closest(".dashboard-menus-section");
+    const scroller = articlesRef.current;
     if (!scroller) return undefined;
     const updateButton = () => setShowBackToTop(scroller.scrollTop > 240);
     updateButton();
@@ -29,21 +29,37 @@ export default function HelpPage({ onNavigate, sections: helpSections = complian
   }, []);
 
   useEffect(() => {
+    articlesRef.current?.scrollTo({ top: 0, behavior: "auto" });
+    setShowBackToTop(false);
+  }, [query, helpSections, tUi]);
+
+  useEffect(() => {
     if (!magnifierEnabled) return undefined;
     const disableOnEscape = (event) => {
       if (event.key === "Escape") setMagnifierEnabled(false);
     };
+    const disableOnLeftClick = (event) => {
+      if (event.button !== 0 || event.pointerType === "touch") return;
+      // The button handles its own toggle; dismissing on its pointerdown would re-enable on click.
+      if (event.target?.closest?.(".compliance-help-magnifier")) return;
+      setMagnifierEnabled(false);
+    };
     document.addEventListener("keydown", disableOnEscape);
-    return () => document.removeEventListener("keydown", disableOnEscape);
+    document.addEventListener("pointerdown", disableOnLeftClick, true);
+    return () => {
+      document.removeEventListener("keydown", disableOnEscape);
+      document.removeEventListener("pointerdown", disableOnLeftClick, true);
+    };
   }, [magnifierEnabled]);
 
   const backToTop = () => {
+    const scroller = articlesRef.current;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    pageRef.current?.closest(".dashboard-menus-section")?.scrollTo({
+    scroller?.scrollTo({
       top: 0,
       behavior: reducedMotion ? "auto" : "smooth",
     });
-    headingRef.current?.focus({ preventScroll: true });
+    (scroller?.querySelector("h2[tabindex]") || scroller)?.focus({ preventScroll: true });
   };
   const sections = useMemo(() => {
     const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
@@ -61,41 +77,50 @@ export default function HelpPage({ onNavigate, sections: helpSections = complian
   const clearSearch = () => { setQuery(""); searchRef.current?.focus(); };
   const jumpToSection = (event, sectionKey) => {
     event.preventDefault();
+    const scroller = articlesRef.current;
     const target = document.getElementById(`help-section-${sectionKey}`);
-    target?.scrollIntoView({ block: "start" });
+    const section = target?.closest(".compliance-help-section");
+    if (!scroller || !section || !scroller.contains(section)) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scroller.scrollTo({
+      top: scroller.scrollTop + section.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 4,
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
     target?.focus({ preventScroll: true });
   };
 
   return (
     <div ref={pageRef} className="management-table-page compliance-help-page">
       <header className="management-table-heading">
-        <h1 ref={headingRef} tabIndex={-1}><UiText text={"Help"} /></h1>
+        <h1><UiText text={"Help"} /></h1>
         <p><UiText text={description} /></p>
       </header>
 
-      <div className="compliance-help-search-panel" role="search" aria-label={tUi("Help guide")}>
-        <label htmlFor="compliance-help-search"><UiText text={"Search Help"} /></label>
-        <div className="compliance-help-search-row">
-          <div className="compliance-help-search-field">
-            <Icon name="search" size={20} />
-            <input ref={searchRef} id="compliance-help-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tUi("Search functions, actions, modals or data…")} aria-describedby="compliance-help-search-hint" aria-controls="compliance-help-results" />
+      <div className="compliance-help-layout">
+        <div className="compliance-help-controls">
+          <div className="compliance-help-search-panel" role="search" aria-label={tUi("Help guide")}>
+            <label htmlFor="compliance-help-search"><UiText text={"Search Help"} /></label>
+            <div className="compliance-help-search-row">
+              <div className="compliance-help-search-field">
+                <Icon name="search" size={20} />
+                <input ref={searchRef} id="compliance-help-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tUi("Search functions, actions, modals or data…")} aria-describedby="compliance-help-search-hint" aria-controls="compliance-help-results" />
+              </div>
+              {query && <button type="button" className="compliance-help-clear" onClick={clearSearch} data-log-title="Clear Help search"><Icon name="x" size={16} /><UiText text={"Clear search"} /></button>}
+            </div>
+            <p id="compliance-help-search-hint"><UiText text={"Try “password”, “team members”, “document viewer” or “approve”."} /></p>
+            <p className="compliance-help-result-count" role="status" aria-live="polite" aria-atomic="true">{tUi("{value0} functions in {value1} sections", { value0: functionCount, value1: sections.length })}{query.trim() ? tUi(" matching “{value0}”", { value0: query.trim() }) : ""}.</p>
           </div>
-          {query && <button type="button" className="compliance-help-clear" onClick={clearSearch} data-log-title="Clear Help search"><Icon name="x" size={16} /><UiText text={"Clear search"} /></button>}
+
+          <nav className="compliance-help-index" aria-label={tUi("Help sections")}>
+            <h2><UiText text={"Sidebar sections"} /></h2>
+            <ol>
+              {sections.map((section) => <li key={section.key}><a href={`#help-section-${section.key}`} onClick={(event) => jumpToSection(event, section.key)} data-log-title={`Help: jump to ${section.title}`}><Icon name={section.icon} size={22} /><span><UiText text={section.title} /></span><span className="compliance-help-index-count" aria-label={tUi("{value0} functions", { value0: section.functions.length })}>{section.functions.length}</span></a></li>)}
+            </ol>
+            {!sections.length && <p><UiText text={"No matching sections."} /></p>}
+          </nav>
         </div>
-        <p id="compliance-help-search-hint"><UiText text={"Try “password”, “team members”, “document viewer” or “approve”."} /></p>
-        <p className="compliance-help-result-count" role="status" aria-live="polite" aria-atomic="true">{tUi("{value0} functions in {value1} sections", { value0: functionCount, value1: sections.length })}{query.trim() ? tUi(" matching “{value0}”", { value0: query.trim() }) : ""}.</p>
-      </div>
 
-      <div className="compliance-help-layout" id="compliance-help-results">
-        <nav className="compliance-help-index" aria-label={tUi("Help sections")}>
-          <h2><UiText text={"Sidebar sections"} /></h2>
-          <ol>
-            {sections.map((section) => <li key={section.key}><a href={`#help-section-${section.key}`} onClick={(event) => jumpToSection(event, section.key)} data-log-title={`Help: jump to ${section.title}`}><Icon name={section.icon} size={18} /><span><UiText text={section.title} /></span><span className="compliance-help-index-count" aria-label={tUi("{value0} functions", { value0: section.functions.length })}>{section.functions.length}</span></a></li>)}
-          </ol>
-          {!sections.length && <p><UiText text={"No matching sections."} /></p>}
-        </nav>
-
-        <div className="compliance-help-articles">
+        <div ref={articlesRef} id="compliance-help-results" className="compliance-help-articles" role="region" aria-label={tUi("Help guide")} tabIndex={0}>
           {!sections.length && <div className="compliance-help-empty"><Icon name="search" size={28} /><h2><UiText text={"No functions found"} /></h2><p><UiText text={"Try a section name, action or field such as “email”, “client details” or “file size”."} /></p><button type="button" className="compliance-help-clear" onClick={clearSearch} data-log-title="Reset Help search"><UiText text={"Clear search"} /></button></div>}
           {sections.map((section) => <section key={section.key} className="compliance-help-section" aria-labelledby={`help-section-${section.key}`}>
             <header className="compliance-help-section-header">

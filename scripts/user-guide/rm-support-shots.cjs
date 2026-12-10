@@ -155,7 +155,7 @@ module.exports = async (h) => {
     await page.locator(".help-reading-lens").waitFor({ state: "visible" });
     await capture("help-magnifier", { highlight: [magnifier], include: [text, page.locator(".help-reading-lens"), magnifier], pad: 30 });
     await page.keyboard.press("Escape");
-    await page.locator(".dashboard-menus-section").evaluate((element) => { element.scrollTop = 650; });
+    await page.locator(".compliance-help-articles").evaluate((element) => { element.scrollTop = 650; });
     await wait();
     const backToTop = page.locator(".compliance-help-back-to-top");
     await backToTop.waitFor({ state: "visible" });

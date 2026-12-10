@@ -11,6 +11,16 @@ const OMIT_FROM_COPY = ".compliance-help-floating-actions, .help-reading-lens, [
 
 function copyForReading(source) {
   const copy = source.cloneNode(true);
+  const originals = [source, ...source.querySelectorAll("*")];
+  const copies = [copy, ...copy.querySelectorAll("*")];
+  // Build these pairs before removing ignored nodes so DOM order still matches.
+  // cloneNode preserves markup, but nested scrolling positions need copying separately.
+  const scrollCopies = originals.flatMap((element, index) => {
+    const style = getComputedStyle(element);
+    return /auto|scroll/.test(`${style.overflowX} ${style.overflowY}`)
+      ? [{ source: element, copy: copies[index] }]
+      : [];
+  });
   copy.querySelectorAll(OMIT_FROM_COPY).forEach((element) => element.remove());
   // The copy is visual only: it must not introduce duplicate labels, targets,
   // live announcements, form groups or keyboard stops into the real page.
@@ -25,7 +35,9 @@ function copyForReading(source) {
   copy.classList.add("help-reading-lens-source");
   copy.setAttribute("aria-hidden", "true");
   copy.setAttribute("inert", "");
-  return copy;
+  const retainedScrollCopies = scrollCopies.filter((pair) => copy.contains(pair.copy));
+  for (const pair of retainedScrollCopies) pair.copy.style.scrollBehavior = "auto";
+  return { copy, scrollCopies: retainedScrollCopies };
 }
 
 function backgroundBehind(source) {
@@ -67,12 +79,20 @@ export default function HelpMagnifier({ enabled, sourceRef, contentVersion }) {
     let needsCopy = true;
     let copiedWidth = 0;
     let copiedHeight = 0;
+    let scrollCopies = [];
     const hide = () => { lens.style.visibility = "hidden"; };
+    const syncScrollCopies = () => {
+      for (const pair of scrollCopies) {
+        if (pair.copy.scrollTop !== pair.source.scrollTop) pair.copy.scrollTop = pair.source.scrollTop;
+        if (pair.copy.scrollLeft !== pair.source.scrollLeft) pair.copy.scrollLeft = pair.source.scrollLeft;
+      }
+    };
 
     const refreshCopy = () => {
       const bounds = source.getBoundingClientRect();
       const style = getComputedStyle(source);
-      const copy = copyForReading(source);
+      const readingCopy = copyForReading(source);
+      const { copy } = readingCopy;
       // The body portal lives outside the dashboard's inherited typography and
       // custom properties. Copy these explicitly, including heading/theme tokens.
       for (const property of [...style]) {
@@ -86,6 +106,7 @@ export default function HelpMagnifier({ enabled, sourceRef, contentVersion }) {
       });
       lens.style.backgroundColor = backgroundBehind(source);
       content.replaceChildren(copy);
+      scrollCopies = readingCopy.scrollCopies;
       copiedWidth = bounds.width;
       copiedHeight = bounds.height;
       needsCopy = false;
@@ -95,6 +116,7 @@ export default function HelpMagnifier({ enabled, sourceRef, contentVersion }) {
       frame = 0;
       if (disposed) return;
       if (needsCopy) refreshCopy();
+      syncScrollCopies();
       if (!pointer || !source.isConnected) { hide(); return; }
       const target = document.elementFromPoint(pointer.x, pointer.y);
       if (!target || !source.contains(target) || target.closest(IGNORED_TARGETS) || source.closest("[inert]")) { hide(); return; }
@@ -170,6 +192,7 @@ export default function HelpMagnifier({ enabled, sourceRef, contentVersion }) {
       window.visualViewport?.removeEventListener("resize", refresh);
       window.visualViewport?.removeEventListener("scroll", schedule);
       content.replaceChildren();
+      scrollCopies = [];
       hide();
     };
   }, [enabled, sourceRef, contentVersion]);
