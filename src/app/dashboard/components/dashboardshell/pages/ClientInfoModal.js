@@ -19,7 +19,15 @@ import {
 
 // Read-only client details (example_modal_3). Callers can pass their own footer buttons
 // (built with ModalButton) and extra rows that appear in an "Additional details" card.
-export default function ClientInfoModal({ client, onClose, footerActions, extraRows = [], wideDetails = false }) {
+// clientPageLayout shares the Clients page's fixed dimensions inside the dashboard content stage.
+export default function ClientInfoModal({
+  client,
+  onClose,
+  footerActions,
+  extraRows = [],
+  wideDetails = false,
+  clientPageLayout = false,
+}) {
   if (!client) return null;
 
   const name = client.fullName || client.username || "Client details";
@@ -39,8 +47,8 @@ export default function ClientInfoModal({ client, onClose, footerActions, extraR
       subtitle="Client details and current status."
       onClose={onClose}
       closeLogTitle={`Close Client Info modal: ${logName}`}
-      size="md"
-      overlayClassName={wideDetails ? "mk-approval-details-overlay" : ""}
+      size={clientPageLayout ? "lg" : "md"}
+      overlayClassName={wideDetails ? "mk-approval-details-overlay" : clientPageLayout ? "mk-client-info-overlay" : ""}
       footer={
         footerActions || (
           <ModalButton
@@ -52,7 +60,7 @@ export default function ClientInfoModal({ client, onClose, footerActions, extraR
         )
       }
     >
-      <ModalGrid className={wideDetails ? "mk-approval-details-grid" : ""}>
+      <ModalGrid className={wideDetails ? "mk-approval-details-grid" : clientPageLayout ? "mk-client-info-grid mk-client-info-details-grid" : ""}>
         <ModalSection>
           <DetailList>
             <DetailRow tile tone="blue" icon="user" label="Full name" value={client.fullName} />

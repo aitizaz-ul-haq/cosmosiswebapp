@@ -313,7 +313,11 @@ export default function RegistryPage() {
         disableRowModal
       />
 
-      <ClientInfoModal client={infoClient} onClose={() => setInfoClient(null)} />
+      <ClientInfoModal
+        client={infoClient}
+        onClose={() => setInfoClient(null)}
+        clientPageLayout={user?.role === "rm"}
+      />
 
       {choiceTarget && (
         <ModalShell

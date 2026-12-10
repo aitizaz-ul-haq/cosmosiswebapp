@@ -13,6 +13,22 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 10 Dec 2026
 
+- **Awaiting Registry Info matches Clients Info size:** `RegistryPage.js` opts RM accounts into
+  `ClientInfoModal clientPageLayout`, reusing `mk-client-info-overlay` and `mk-client-info-grid`.
+  Both dialogs share the existing 1200px maximum width, fixed 640px height with viewport caps,
+  content-stage position, compact rows, responsive stacking and scrollable body. No duplicated
+  dimensions were added; the officer approval/review `wideDetails` layout retains its separate portal.
+  The new Registry grid also uses intrinsic label-column widths from the existing approval rule so
+  long labels such as Investment Manager name keep clear of their values; Clients Info is unaffected.
+  Targeted ESLint and RM guide integrity pass. Eight fixture-only browser cases confirm identical
+  Clients/Registry x/y/width/height at 1366×900, 768×900, 390×844 and 1366×500 in light/dark themes;
+  long remarks scroll internally, header/footer remain visible and Close/Escape work without runtime
+  errors or page overflow. Label/value clearance checks pass at every size/theme (at least 12px
+  between side-by-side columns). CO approval/review still use body-portaled 1280px Details dialogs.
+  Refreshed `public/images/user-guide/rm/registry-info-modal.webp`; results:
+  `/tmp/cosmosis-registry-browser-{rm,supervisor}.json`. Isolated preview stopped and removed;
+  the user's original dev server still serves `/login` (HTTP 200) without restart.
+
 - **Investment Manager Add Attachments:** Submissions now labels `imattachments` **Add Attachments**
   in the sidebar and page heading. The description explains that additional information belongs to
   a client's record for Compliance Officer review. Help, User Guide, nine-language translations and
@@ -1502,8 +1518,9 @@ Company Add/Edit uses `overlayClassName="mk-company-overlay"` and `mk-company-fi
 content stage beneath the top bar. Scheduled details uses `mk-scheduled-details-overlay`,
 sharing the 1200px width/positioning while capping height at 640px (company remains 760px).
 Both keep their header/footer visible and scroll the body; other modal sizes retain their rules.
-Clients-page Info uses `mk-client-info-overlay` with a fixed 640px height (viewport capped),
+Clients-page Info and RM Awaiting Registry Info use `mk-client-info-overlay` with a fixed 640px height (viewport capped),
 1200px maximum width, compact rows and a scrollable body, so remarks never determine card size.
+Registry opts in via `ClientInfoModal clientPageLayout`; approval/review `wideDetails` retains its layout.
 **Not yet converted** (still old inline-style modals): the generic row-details modal (`pagecomponents/tablemodal.js`) and `LogsPage` filters.
 
 ### 9b. Client onboarding phase modals (1–6) — hard constraint
@@ -1520,6 +1537,18 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 10 Dec 2026 — Match Awaiting Registry and Clients Info dimensions
+- Added `ClientInfoModal clientPageLayout` and enabled it for RM Awaiting Registry Info. It reuses
+  the Clients page's existing overlay/grid classes for the same width, fixed height, viewport caps
+  and responsive body layout. Other callers retain their current layout.
+- Scoped `mk-client-info-details-grid` to the new variant and reused the existing intrinsic label
+  column rule in `modalkit.css` to prevent long Registry labels from crowding their values.
+- Targeted lint and RM guide integrity pass. All eight desktop/tablet/mobile/short-viewport light/dark
+  geometry cases match Clients Info exactly; long remarks, visible header/footer, Close/Escape and
+  overflow checks pass without runtime errors. Label/value clearance and officer approval/review
+  portal checks also pass. Refreshed the Registry Info guide screenshot. The isolated preview was
+  removed and the original dev server verified healthy; no backend or live client record changes.
 
 ### 10 Dec 2026 — Clarify Investment Manager Add Attachments section
 - Renamed the RM Submissions attachment destination and page to **Add Attachments** and clarified

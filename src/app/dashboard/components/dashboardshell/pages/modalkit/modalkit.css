@@ -78,7 +78,8 @@
 }
 
 @media (min-width: 721px) {
-  .mk-approval-details-grid .mk-detail-row {
+  .mk-approval-details-grid .mk-detail-row,
+  .mk-client-info-details-grid .mk-detail-row {
     grid-template-columns: minmax(max-content, 0.85fr) minmax(0, 1.15fr);
   }
 }
