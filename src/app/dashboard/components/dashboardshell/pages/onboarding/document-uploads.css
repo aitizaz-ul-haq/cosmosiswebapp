@@ -1,3 +1,6 @@
+.onb-documentation-fields { width: 50%; max-width: 100%; }
+.onb-documentation-fields .onb-notes-field .onb-field textarea { width: 100%; }
+@media (max-width: 820px) { .onb-documentation-fields { width: 100%; } }
 .onb-document-uploads { margin: 1.5rem 0; padding: 1.25rem; border: 1px solid #e6e9f1; border-radius: 14px; background: #fff; color: #56638c; }
 .onb-upload-heading { display: flex; align-items: flex-start; gap: .8rem; margin-bottom: 1rem; }
 .onb-upload-icon { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: 10px; color: #17b89b; background: #e3f8f2; }

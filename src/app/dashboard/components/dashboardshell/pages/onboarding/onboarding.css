@@ -1510,6 +1510,22 @@
   margin-bottom: 0;
 }
 
+/* Phase 1: space complete label/control units without changing their internal gap. */
+.onb-phase1-personal-details .onb-holder-col > .onb-field {
+  margin-block: 0.5rem;
+}
+
+.onb-phase1-service-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding-block: 0.75rem;
+}
+
+.onb-phase1-service-fields > .onb-field > .onb-choice-group {
+  margin-bottom: 0;
+}
+
 /* Purpose of the Portfolio: boxed radio group matching the holder columns.
    The gray box only spans as wide as its longest option text. */
 .onb-purpose-col {

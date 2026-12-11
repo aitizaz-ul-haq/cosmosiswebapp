@@ -256,7 +256,7 @@ function AdviserBlock({ prefix, title, companyName }) {
 export default function Phase1PersonalDetails({ companyName }) {
   const firm = companyName || "the Firm";
   return (
-    <div>
+    <div className="onb-phase1-personal-details">
       <SectionTitle icon="user"><UiText text={"Account Holders"} /></SectionTitle>
       <div className="onb-grid-2">
         <HolderPersonalDetails prefix="holder1" title="Account Holder 1" companyName={firm} />
@@ -354,29 +354,31 @@ export default function Phase1PersonalDetails({ companyName }) {
           },
         ]}
       />
-      <ChoiceGroup
-        label="Base currency of your account(s)"
-        name="investmentService.baseCurrency"
-        options={["GBP", "USD", "EURO", "Other"]}
-      />
-      <TextArea
-        label="Additional sub-accounts (please provide relevant information)"
-        name="investmentService.subAccounts"
-        rows={5}
-        half
-        placeholder="List any additional sub-accounts and relevant details"
-      />
-      <YesNo
-        label="Do you have any specific income requirements?"
-        name="investmentService.hasIncome"
-      />
-      <TextArea
-        label="If yes, what frequency would you like your withdrawal?"
-        name="investmentService.withdrawalFrequency"
-        rows={5}
-        half
-        placeholder="e.g. Monthly, Quarterly, Annually and the amount"
-      />
+      <div className="onb-phase1-service-fields">
+        <ChoiceGroup
+          label="Base currency of your account(s)"
+          name="investmentService.baseCurrency"
+          options={["GBP", "USD", "EURO", "Other"]}
+        />
+        <TextArea
+          label="Additional sub-accounts (please provide relevant information)"
+          name="investmentService.subAccounts"
+          rows={5}
+          half
+          placeholder="List any additional sub-accounts and relevant details"
+        />
+        <YesNo
+          label="Do you have any specific income requirements?"
+          name="investmentService.hasIncome"
+        />
+        <TextArea
+          label="If yes, what frequency would you like your withdrawal?"
+          name="investmentService.withdrawalFrequency"
+          rows={5}
+          half
+          placeholder="e.g. Monthly, Quarterly, Annually and the amount"
+        />
+      </div>
 
       <SectionTitle icon="users"><UiText text={"External Advisers"} /></SectionTitle>
       <Note><UiText text={"If you have any external advisers (financial advisers, accountants, or solicitors) involved in your affairs, please provide their details below."} /></Note>

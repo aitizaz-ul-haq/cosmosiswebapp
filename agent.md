@@ -13,6 +13,17 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 11 Dec 2026
 
+- **Phase 1 form spacing / Phase 6 upload width:** `Phase1PersonalDetails.js` has a scoped
+  `.onb-phase1-personal-details` root. Holder 1/2 and Adviser 1/2 fields receive 0.5rem top/bottom
+  margins, increasing separation between complete label/control units from about 17.6px to 33.6px.
+  The four Investment Services units have a dedicated vertical stack with 2rem gaps and 0.75rem
+  outer padding. Only its choice-group bottom margin is removed; label/control spacing is unchanged.
+  Phase 6 wraps uploads and Notes in `.onb-documentation-fields`: 50% desktop, 100% at ≤820px,
+  with Notes filling that shared width. Upload card and Notes textarea align exactly.
+  Before/after checks across 1920×1080, 1440×900, 1104×792 and 390×844 preserve modal/header/footer
+  sizes and Phase 2 layout, with no added overflow or runtime errors. Targeted lint and client-guide
+  integrity pass; six affected captures refreshed and mocked upload success verified.
+
 - **Client Settings icon:** `dashboardConfigs.client` explicitly uses `icon: "settings"` for
   its Settings entry, so the sidebar shows the shared gear while retaining the `profile` destination.
   Targeted lint and configuration/render-path checks pass.
@@ -1628,6 +1639,25 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 11 Dec 2026 — Phase 1 field-unit spacing and narrower Phase 6 upload section
+- Scoped extra top/bottom margins to Account Holder 1/2 and Adviser 1/2 `.onb-field` units in
+  Phase 1. The label and control remain grouped with their existing inner gap. Investment Services'
+  base-currency/options, additional-subaccounts textarea, income question/options and withdrawal
+  textarea share a new stack with 32px gaps; the old currency-options trailing margin is removed
+  to keep the spacing consistent. Other phases' shared field/card styles are unchanged.
+- Phase 6 uploads and Notes share a 50%-width desktop wrapper and full width at ≤820px. Notes'
+  textarea fills the wrapper, giving both sections identical outer widths and left alignment.
+  Upload handlers, validation, labels, input names and modal chrome remain unchanged.
+- Verification: targeted ESLint and whitespace checks pass. Twelve fixture cases compare Phases
+  1, 2 and 6 before/after at 1920×1080, 1440×900, 1104×792 and 390×844: modal/header/footer dimensions
+  and label/control gaps stay equal; holder/adviser unit gaps increase16px; service-unit gaps are
+  32px; upload/Notes widths match; Phase 2 is unchanged. No new page/body overflow or runtime errors.
+  Phase 6 body overflow at390px existed in the baseline and is retained; the outer page has none.
+  Results: `/tmp/cosmosis-form-spacing-{before,after}.json`. Refreshed only `phase-1-form`,
+  `phase-navigation`, `phase-6-form`, `documents-upload`, `documents-selected`, `documents-uploaded`
+  guide captures. Mocked file selection/upload succeeds, the saved list grows1→2 and storage becomes
+  3KB. Client guide integrity passes. Isolated preview removed; original development server retained.
 
 ### 11 Dec 2026 — Client Settings sidebar gear
 - Set the client Settings item’s icon to the existing shared `settings` gear in `config.js`.

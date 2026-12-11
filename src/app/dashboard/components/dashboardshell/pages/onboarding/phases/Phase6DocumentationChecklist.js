@@ -22,14 +22,16 @@ export default function Phase6DocumentationChecklist() {
         />
       </div>
 
-      <ClientDocumentUploads />
+      <div className="onb-documentation-fields">
+        <ClientDocumentUploads />
 
-      <div className="onb-notes-field">
-        <TextArea
-          label="Notes (any additional documentation)"
-          name="docs.notes"
-          rows={6}
-        />
+        <div className="onb-notes-field">
+          <TextArea
+            label="Notes (any additional documentation)"
+            name="docs.notes"
+            rows={6}
+          />
+        </div>
       </div>
     </div>
   );
