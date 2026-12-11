@@ -134,6 +134,7 @@ export const dashboardConfigs = {
         { 
           key: "profile", 
           label: "Settings",
+          icon: "settings",
           iconlink: "/images/profile-user.png",
         },
         { key: "userguide", label: "User Guide", icon: "userguide" },

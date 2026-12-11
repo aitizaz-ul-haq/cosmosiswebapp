@@ -13,6 +13,10 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 11 Dec 2026
 
+- **Client Settings icon:** `dashboardConfigs.client` explicitly uses `icon: "settings"` for
+  its Settings entry, so the sidebar shows the shared gear while retaining the `profile` destination.
+  Targeted lint and configuration/render-path checks pass.
+
 - **Client Submissions dropdown:** the client sidebar now groups Submitted Information (`submissions`)
   and Submitted Documents (`documents`) under Submissions. Submitted Information retains the existing
   client phase rows/detail windows, with its heading and toolbar renamed. Submitted Documents reuses
@@ -1624,6 +1628,11 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 11 Dec 2026 — Client Settings sidebar gear
+- Set the client Settings item’s icon to the existing shared `settings` gear in `config.js`.
+  Navigation continues to use the `profile` menu key. Targeted lint and configuration/render-path
+  verification pass; no new assets or translations are required.
 
 ### 11 Dec 2026 — Client Submissions dropdown and own-document review
 - Client Submissions now expands into Submitted Information and Submitted Documents. The existing
