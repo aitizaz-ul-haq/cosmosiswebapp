@@ -84,7 +84,7 @@ function StepReel({ steps, stepIndex, onSelect }) {
   );
 }
 
-// The Compliance Officer guide is the default; the Investment Manager dashboard passes its own sections/topics.
+// Each dashboard supplies its role-specific sections/topics; Compliance Officer content is the default.
 export default function UserGuidePage({ sections = userGuideSections, topics = userGuideTopics, description = "Step-by-step guides with screenshots for everything you can do as a Compliance Officer.", searchExample = "Search for a topic, e.g. add investment manager" }) {
   const { t: tUi } = useTranslation();
   const listId = useId();

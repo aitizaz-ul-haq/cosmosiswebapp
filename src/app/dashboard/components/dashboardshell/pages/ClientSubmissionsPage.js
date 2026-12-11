@@ -75,13 +75,13 @@ export default function ClientSubmissionsPage() {
 
   return (
     <TablePageLayout
-      title="Submissions"
+      title="Submitted Information"
       description="Here you can view all the phases you have submitted."
       className="client-submissions-table-page"
       loading={loading}
     >
       <ManagementTableToolbar
-        title="Submissions"
+        title="Submitted Information"
         columns={FILTER_COLUMNS}
         filterableFields={FILTERABLE_FIELDS}
         filterField={filterField}

@@ -4,14 +4,53 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-10. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-11. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 10 Dec 2026
+## Latest handoff for GitHub Copilot — 11 Dec 2026
+
+- **Client Submissions dropdown:** the client sidebar now groups Submitted Information (`submissions`)
+  and Submitted Documents (`documents`) under Submissions. Submitted Information retains the existing
+  client phase rows/detail windows, with its heading and toolbar renamed. Submitted Documents reuses
+  the staff storage table, Review Documents and Document Viewer for one own-account row loaded only
+  from `/api/client-documents/mine`, without a staff pass key. Staff endpoints/gates remain intact.
+  Data/error/modal visibility is keyed to role/company/account identity. Ordinary phase details still
+  use generated sample data, while documents are persisted Phase 6 uploads.
+
+- **Client Settings:** Company Information is omitted for client accounts in `SettingsSections.js`.
+  Password, Appearance, Language and Personal Information remain available; the company name remains
+  in the account summary/personal fields. Other roles retain their existing Company Information section.
+  Client Help, guide steps, translations and capture script match the change; the obsolete company
+  screenshot was removed and eight Settings / three Help captures refreshed. Targeted lint,
+  documentation/localization integrity and client/staff browser checks pass.
+
+- **Client Help and User Guide:** the client sidebar now includes User Guide and Help after
+  Settings. Both use the existing shared layouts with client-only content, top-bar search and
+  `?menu=help` / `?menu=userguide` support. Help has seven sections and 34 functions covering
+  Dashboard, Onboarding, Submitted Information, Submitted Documents, Settings and both documentation pages. Its hints and
+  empty-search examples describe client tasks; staff defaults are preserved through optional props.
+- `clientUserGuideContent.js` provides 36 searchable topics across eight sections, with 125 steps
+  and 71 real browser screenshots under `public/images/user-guide/client/`. Topics cover prerequisites,
+  all six forms, uploads, contact, submissions, personal/password/preferences and navigation.
+  Content distinguishes saved Phase 6 uploads from unfinished form saving, generated submission
+  samples, placeholder Notify/Edit actions and the unavailable client notification inbox.
+  Client guides do not advertise staff pass keys or disabled font-size controls.
+- `clientguide.json` / `clienthelp.json` localize new documentation in all nine supported non-English
+  languages. Screenshot examples use invented data. `scripts/user-guide/client-fixtures.cjs` and
+  `generate-client-screenshots.cjs` provide an isolated capture harness that intercepts every API call,
+  including document tabs, and serves generated guide images from its output directory.
+  `scripts/check-client-user-guide.cjs` checks client menu coverage, topics, screenshot resources and
+  translations. Run it with the existing localization and Investment Manager guide checks.
+- Verification: production build and full lint pass with the existing ProfilePage hook warning.
+  Client documentation, localization and Investment Manager guide integrity checks also pass.
+  Browser checks cover guide resources, Help controls, mobile/dark layouts and nine languages;
+  both staff roles retain their own Help/guide content with no runtime errors. Details below.
+
+## Previous handoff — 10 Dec 2026
 
 - **Help keeps search and navigation available:** shared RM/CO `HelpPage.js` now fills the dashboard
   content area with a 30% control column (search above an independently scrollable topic list) and a
@@ -1407,8 +1446,8 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   - superadmin: dashboard, companies, supervisors, users, logs, reports, profile
   - supervisor: dashboard, rms, teams, clients, onboardingstatus, approvals, underreview, reports, notifications, submissions, documents, imattachments, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
   - rm: dashboard, reports (Report), teams (Team, only when membership is confirmed), clients, registry, scheduled, onboardingstatus, submissions, documents, imattachments (Add Attachments), notifications, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
-  - client: **dashboard, onboarding, submissions, profile**
-- **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable officer guide), `UserGuidePage` (step-by-step screenshot tutorials; Compliance Officer content in `userGuideContent.js`, complete RM content in `rmUserGuideContent.js`), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
+  - client: **dashboard, onboarding, submissions (Submitted Information), documents (Submitted Documents), profile (Settings), userguide, help**; the two submitted pages form the Submissions group.
+- **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable role-specific reference; client content in `clientHelpContent.js`), `UserGuidePage` (step-by-step screenshot tutorials; Compliance Officer content in `userGuideContent.js`, RM content in `rmUserGuideContent.js`, client content in `clientUserGuideContent.js`), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
 - **Shared logic**: `clientStatusShared.js` — `STATUS_LABELS`, `STATUS_COLORS`, `PHASE_CONFIG` (6 phases → 20/35/50/65/80/100 %), `PHASE_SECTIONS`, `getPhaseConfig`, `actionBtnStyle`, `ClientStatusBadge`, legacy modal style objects. `modalkit/` — see §9a.
 - **Home dashboard UI**: `pages/dashboard/DashboardUI.js`, `dashboard-ui.css` and `data.js` — shared `dsh-` primitives and real client activity/phase aggregations; each role page still owns its API fetches. `NotificationsPage` reuses the activity derivation for Investment Manager and Compliance Officer menus.
 - **Notifications**: Compliance Officers and Investment Managers share the searchable standard table,
@@ -1416,7 +1455,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   creation, application submission and onboarding approval timestamps, not a separate inbox
   delivery system. Opening details marks that event read after server confirmation. RM events are
   restricted to assigned/shared clients by the existing API scope.
-- **Help**: both staff roles share a bounded 30% search/topic control column and 70% scrollable
+- **Help**: both staff roles and clients share a bounded 30% search/topic control column and 70% scrollable
   information column. Topic clicks and Back to top scroll information only, honoring reduced motion;
   mobile stacks the fixed controls above the scrollable information. The topic list has independent
   scrolling when necessary. HelpMagnifier copies nested scroll positions into its inert reading clone.
@@ -1496,7 +1535,7 @@ Client sidebar → **Onboarding** (`OnboardingPage`): a timeline of Phase 0–6.
 
 ### Submissions (UI-only for now)
 `SubmissionsPage` (Investment Manager + Compliance Officer): pass key gate (`PassKeyGate` with `section="information"` → `/api/me/passkeys/verify`, 4-digit keypad, Pass Key 1, default `0000` must be changed first, asked on every open; **client-side gate only**) → paginated accordion of engaged clients (ongoing/on_hold/cancelled) → per-phase rows (`PhaseRow`) → `SubmissionViewModal`.
-`ClientSubmissionsPage` (client): only the client's own phase rows (no accordion/filters/gate) with **Notify Investment Manager** and **Edit** placeholder buttons in the modal (no behaviour yet).
+`ClientSubmissionsPage` (client, Submissions → Submitted Information): only the client's own phase rows (no staff accordion or pass key gate), with All Fields / Phase number / Phase name / Status search with **Notify Investment Manager** and **Edit** placeholder buttons in the modal (no behaviour yet).
 **All submission data is generated by `submissions/dummySubmissions.js`** (phases below the client's `currentStep` = completed; the current phase = partial). Replace with real data once the form persists.
 
 The separate Clients table/Info progress display is limited to individual clients after the
@@ -1504,7 +1543,7 @@ approval/registration workflow. Approval pending, Under review, Awaiting registr
 `—` without a phase tooltip or progress bar; the Progress search accessor follows the same rule.
 
 ### Submitted Documents (persisted uploads)
-`SubmittedDocumentsPage` serves Compliance Officer and Investment Manager roles: fresh page-scoped pass key gate (`PassKeyGate`, `section="documents"`, Pass Key 2) →
+`SubmittedDocumentsPage` serves Compliance Officer and Investment Manager roles with a fresh page-scoped pass key gate (`PassKeyGate`, `section="documents"`, Pass Key 2) →
 company client table for officers, assigned/shared-client table for Investment Managers (Client Name, Documents Uploaded, Total Storage Used) → Review Documents
 selection → Document Viewer. Counts and byte totals come from persisted upload records;
 unknown legacy sizes are labelled rather than assumed zero. File metadata includes original
@@ -1512,7 +1551,12 @@ name, MIME type, bytes and uploaded time. Safe images, private PDFs and plain te
 Open Document handles other supported links/types. Viewer Close returns to the selection;
 Review Close returns to the table. These review views have no upload/edit/delete actions.
 Both roles can change Pass Key 1 and Pass Key 2 in Settings → Change Pass Key. RM default keys show the keypad with a setup notice; Compliance Officer default keys retain their standalone setup warning.
-Client uploads are available in Phase 6, separate from the unpersisted form fields above.
+Client sidebar → Submissions → Submitted Documents uses the same table/review/viewer without a
+pass key. It loads only `/api/client-documents/mine` and shows one row for the signed-in client,
+including zero-count/disabled Review for no uploads. It never requests the staff list. Rendered
+rows, errors and dialogs are tied to the current role/company/account identity, and inactive
+loads cannot replace a later account’s results. Client uploads remain available in Phase 6,
+separate from the unpersisted form fields above.
 
 ## 9. UI system and conventions (follow these for any new UI)
 
@@ -1580,6 +1624,69 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 11 Dec 2026 — Client Submissions dropdown and own-document review
+- Client Submissions now expands into Submitted Information and Submitted Documents. The existing
+  phase list/detail view is titled Submitted Information; the legacy `submissions` menu key and
+  dashboard shortcut remain compatible. The new `documents` destination also works by header
+  search and deep link, which opens the matching sidebar group.
+- Shared `SubmittedDocumentsPage.js` adds a client branch using only the own-documents API and one
+  signed-in client storage row, with no staff key prompt. Staff list/gate behavior is retained.
+  Both branches share review selection, PDF/image/text previews, Back to Documents and file links.
+  Client count/storage metadata handles unknown sizes; empty uploads disable Review. Identity guards
+  prevent stale rows/errors/modals across account changes. No API authorization rules were broadened.
+- Client Help/guide text and nine-language translations follow the grouped navigation and separate
+  real saved files from the existing generated phase samples. Client guide capture tooling supports
+  `ONLY=sidebars,submissions,documents,guide,help` and mocked private PDF/image/text responses.
+- Verification: full lint passes with the existing ProfilePage dependency warning. Fixture client
+  browser checks pass for dropdown children, phase modal, own row/storage, search/deep link, text/PDF/
+  image viewers, missing links, selection gating/retention, focus return, empty/error/retry, dark mode
+  and desktop/phone layouts with no overflow. Client requests never use the staff list or pass-key
+  endpoints. RM and CO regression checks retain their gates, staff lists and review controls, with
+  no runtime errors. Results: `/tmp/cosmosis-client-submissions-results.json`; staff script:
+  `/tmp/cosmosis-staff-documents-regression.cjs`. Production build passes; client documentation
+  integrity passes 7 sections, 36 topics, 125 steps, 71 screenshots and 250 phrases × nine languages.
+  Localization passes 2,267 phrases; the Investment Manager guide check passes. Regenerated affected
+  client sidebar/submission/guide/Help captures plus 13 new grouped-navigation/document captures and
+  visually inspected the own-row table and private PDF preview. All nine languages pass grouped
+  navigation, both page titles, own-documents description and viewer checks without runtime errors:
+  `/tmp/cosmosis-client-submissions-language-results.json`. Isolated preview/build removed after
+  verification; original development server retained.
+
+### 11 Dec 2026 — Remove Company Information from client Settings
+- `SettingsSections.js` omits the Company Information accordion for clients. The company name in
+  the account summary and Personal Information is retained; RM, CO and superadmin settings retain
+  the existing Company Information section and Edit action.
+- Removed the obsolete client Help function and guide step, updated the settings instruction and
+  all nine translations, and removed the company capture from the client screenshot generator.
+  Deleted the obsolete client company screenshot; refreshed eight Settings and three Help captures.
+  Current client documentation contains 30 functions, 32 topics, 101 steps and 58 screenshots.
+- Verification: targeted lint and documentation/localization checks pass. Fixture browser checks
+  confirm the client's four remaining settings accordions, personal edit, theme/language controls,
+  preserved summary and desktop/phone layouts without overflow. All three other roles retain an
+  expandable Company Information section. Updated client Help and the two-step Settings guide pass
+  with no runtime errors. Results: `/tmp/cosmosis-client-settings-results.json`; staff browser script:
+  `/tmp/cosmosis-staff-company-settings.cjs`. Isolated preview removed; original dev server retained.
+
+### 11 Dec 2026 — Add client Help and User Guide
+- Added client sidebar destinations, page-map entries and client-specific Help search/empty hints.
+  Shared Help and User Guide layouts, reading controls and staff content remain available.
+- Added six Help sections / 31 functions and 32 guide topics / 102 steps across seven sections,
+  with 59 screenshot assets, isolated client fixture/capture tooling and documentation integrity checks.
+- Documented current client functionality and limitations, including saved uploads, unsaved form
+  entries, sample phase summaries, placeholder Edit/Notify actions and client settings availability.
+- Added complete nine-language translations through dedicated client Help/guide catalogs.
+- Verification: final isolated production build and full lint passed (existing ProfilePage dependency
+  warning only). Client documentation integrity passes 221 phrases × nine languages and all 59
+  screenshot resources; localization passes 2,246 catalog phrases and the RM guide check passes.
+  Fixture-only browser checks exercised all 32 topics / 102 steps, keyboard search, Next/Back/dots/
+  Start over, Help filtering/reset/navigation/fixed controls/magnifier/Escape/Back to top, dark mode
+  and 768×900 / 390×844 / 390×560 layouts without outer overflow. All nine translated interfaces
+  passed Help content/search and guide title/instruction/Next/image checks. RM and CO Help/guide
+  regression checks passed with correct role content. No runtime errors or unexpected API calls.
+  Representative screenshots were inspected. Browser results: `/tmp/cosmosis-client-browser-results.json`,
+  `/tmp/cosmosis-client-language-results.json`; staff regression script: `/tmp/cosmosis-staff-guide-regression.cjs`.
+  The isolated preview/build were removed after verification; the original dev server was retained.
 
 ### 10 Dec 2026 — Refine Help proportions, topic sizing and magnifier dismissal
 - Changed desktop/tablet Help to 30% search/topic controls and 70% information. Increased topic
@@ -2619,6 +2726,11 @@ treating historical work as uncommitted.
   still comes from fixture interception. `ONLY=clients,registry,scheduled` (or other section names) limits
   regeneration; `OUT` changes the destination. Then run `node scripts/check-rm-user-guide.cjs` plus the
   existing localization checker. Do not use real accounts/credentials or live APIs for screenshot writes.
+- Client guide screenshots: isolated preview `BASE`, its dummy `GUIDE_JWT_SECRET`, external
+  Playwright/sharp `NODE_PATH`, then `node scripts/user-guide/generate-client-screenshots.cjs`.
+  Client fixtures intercept all API requests, including document tabs; generated client images are
+  served from `OUT` so guide screenshots can include earlier captures before copying to the preview.
+  Run `node scripts/check-client-user-guide.cjs` and `node scripts/check-localization.cjs` afterward.
 - Report-only screenshots: `ROLE=rm` or `ROLE=supervisor`, preview `BASE` and dummy
   `GUIDE_JWT_SECRET`, then run `node scripts/user-guide/generate-client-report-screenshots.cjs`
   with external Playwright/sharp `NODE_PATH`. Report endpoint regression checks:

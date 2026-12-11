@@ -19,6 +19,25 @@ const ACTIVE_EXTENSIONS = new Set(["htm", "html", "shtml", "svg", "svgz", "xhtml
 const TEXT_PREVIEW_LIMIT = 200000;
 const clientName = (client) => client?.fullName || client?.username || "Unavailable client";
 const clientId = (client) => String(client?.profileId || client?._id || "");
+const validSize = (value) => Number.isSafeInteger(value) && value >= 0;
+
+function ownDocumentsRow(data, userId, fullName, username) {
+  const documents = Array.isArray(data.documents) ? data.documents : [];
+  const sizes = documents.map((document) => validSize(document.sizeBytes) ? document.sizeBytes : null);
+  const derivedUnknownCount = sizes.filter((size) => size === null).length;
+  const sum = sizes.reduce((total, size) => total + (size ?? 0), 0);
+  const unknownSizeCount = Math.max(validSize(data.unknownSizeCount) ? data.unknownSizeCount : 0, derivedUnknownCount);
+  const knownSizeBytes = validSize(data.knownSizeBytes) ? data.knownSizeBytes : validSize(sum) ? sum : null;
+  // The own-documents response omits client details. Document IDs contain the
+  // profile ID when available; the account ID provides a stable empty-row key.
+  const profileId = /^([a-f\d]{24}):document:/i.exec(String(documents[0]?.id || ""))?.[1] || userId;
+  return {
+    _id: profileId, profileId, userId, fullName, username, documents,
+    documentCount: validSize(data.documentCount) ? data.documentCount : documents.length,
+    knownSizeBytes, unknownSizeCount,
+    totalSizeBytes: unknownSizeCount ? null : validSize(data.totalSizeBytes) ? data.totalSizeBytes : knownSizeBytes,
+  };
+}
 
 function storageLabel(client) {
   if (client.unknownSizeCount > 0) {
@@ -219,10 +238,15 @@ export default function SubmittedDocumentsPage({ onCancel }) {
   const { t: tUi } = useTranslation();
   const { user } = useUser();
   const identity = `${user?.role || ""}:${user?.companyId || ""}:${user?.id || user?._id || ""}`;
+  const ownUserId = String(user?.id || user?._id || "");
+  const ownFullName = user?.fullName || user?.username || "Unavailable client";
+  const ownUsername = user?.username || "";
+  const isClient = user?.role === "client";
   const [verifiedFor, setVerifiedFor] = useState(null);
-  const allowedRole = user?.role === "supervisor" || user?.role === "rm";
-  const unlocked = allowedRole && verifiedFor === identity;
+  const allowedRole = isClient || user?.role === "supervisor" || user?.role === "rm";
+  const unlocked = isClient || (allowedRole && verifiedFor === identity);
   const [clients, setClients] = useState([]);
+  const [loadedFor, setLoadedFor] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [loadVersion, setLoadVersion] = useState(0);
@@ -230,13 +254,15 @@ export default function SubmittedDocumentsPage({ onCancel }) {
   const [selectedId, setSelectedId] = useState(null);
   const [viewingId, setViewingId] = useState(null);
   const returnFocus = useRef(null);
-  const reviewClient = unlocked ? clients.find((client) => clientId(client) === reviewId) : null;
+  const visibleClients = unlocked && loadedFor === identity ? clients : [];
+  const reviewClient = visibleClients.find((client) => clientId(client) === reviewId);
   const viewedDocument = reviewClient?.documents?.find((document) => document.id === viewingId);
   const activeModal = reviewedModalKey(reviewClient, viewedDocument);
 
   useEffect(() => {
     setVerifiedFor(null);
     setClients([]);
+    setLoadedFor(null);
     setError("");
     setReviewId(null);
     setSelectedId(null);
@@ -249,24 +275,28 @@ export default function SubmittedDocumentsPage({ onCancel }) {
     setLoading(true);
     setError("");
     setClients([]);
+    setLoadedFor(null);
     setReviewId(null);
     setSelectedId(null);
     setViewingId(null);
     const load = async () => {
       try {
-        const response = await fetch("/api/client-documents", { credentials: "include", cache: "no-store" });
+        const response = await fetch(isClient ? "/api/client-documents/mine" : "/api/client-documents", { credentials: "include", cache: "no-store" });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Failed to load submitted documents");
-        if (active) setClients(Array.isArray(data.clients) ? data.clients : []);
+        if (active) {
+          setClients(isClient ? [ownDocumentsRow(data, ownUserId, ownFullName, ownUsername)] : Array.isArray(data.clients) ? data.clients : []);
+          setLoadedFor(identity);
+        }
       } catch (failure) {
-        if (active) { setClients([]); setError(failure?.message || "Failed to load submitted documents"); }
+        if (active) { setClients([]); setLoadedFor(identity); setError(failure?.message || "Failed to load submitted documents"); }
       } finally {
         if (active) setLoading(false);
       }
     };
     load();
     return () => { active = false; };
-  }, [unlocked, identity, loadVersion]);
+  }, [unlocked, identity, isClient, loadVersion, ownUserId, ownFullName, ownUsername]);
 
   useEffect(() => {
     if (!activeModal) return;
@@ -324,8 +354,8 @@ export default function SubmittedDocumentsPage({ onCancel }) {
   if (!allowedRole) return <p className="submitted-documents-notice"><UiText text={"Submitted documents are reviewed by your Compliance Officer."} /></p>;
   return <>
     <div className="submitted-documents-protected" aria-hidden={!unlocked} inert={!unlocked ? "" : undefined}>
-      {unlocked && error && <div className="submitted-documents-load-error"><p role="alert"><UiText text={error} /></p><ModalButton icon="clock" onClick={() => setLoadVersion((value) => value + 1)} data-log-title="Retry submitted documents"><UiText text={"Retry"} /></ModalButton></div>}
-      <GenericTable title="Submitted Documents" description="Review your clients’ uploaded documents and the storage they use." className="submitted-documents-page" data={unlocked ? clients : []} columns={columns} filterableFields={["clientName", "documentCount", "storage"]} loading={unlocked && loading} disableRowModal />
+      {unlocked && loadedFor === identity && error && <div className="submitted-documents-load-error"><p role="alert"><UiText text={error} /></p><ModalButton icon="clock" onClick={() => setLoadVersion((value) => value + 1)} data-log-title="Retry submitted documents"><UiText text={"Retry"} /></ModalButton></div>}
+      <GenericTable title="Submitted Documents" description={isClient ? "Review your uploaded documents and the storage they use." : "Review your clients’ uploaded documents and the storage they use."} className="submitted-documents-page" data={visibleClients} columns={columns} filterableFields={["clientName", "documentCount", "storage"]} loading={unlocked && (loading || loadedFor !== identity)} disableRowModal />
     </div>
     {!unlocked && <PassKeyGate key={identity} section="documents" showKeypadOnDefault={user?.role === "rm"} onVerified={() => setVerifiedFor(identity)} onCancel={onCancel} sectionLabel="Submitted Documents" />}
     {reviewClient && !viewedDocument && <DocumentReviewModal client={reviewClient} selectedId={selectedId} onSelect={setSelectedId} onView={openDocument} onClose={closeReview} />}

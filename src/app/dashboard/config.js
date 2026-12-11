@@ -110,6 +110,9 @@ export const dashboardConfigs = {
   client: {
     header: { logoText: "Client", searchPlaceholder: "Search onboarding tasks, documents, or help..." },
     sidebar: {
+      groups: {
+        submissions: { label: "Submissions", icon: "groupsubmissions" },
+      },
       menu: [
         {
           key: "dashboard",
@@ -123,14 +126,18 @@ export const dashboardConfigs = {
         },
         {
           key: "submissions",
-          label: "Submissions",
+          label: "Submitted Information",
+          group: "submissions",
           iconlink: "/images/file.png",
         },
+        { key: "documents", label: "Submitted Documents", group: "submissions", iconlink: "/images/file.png" },
         { 
           key: "profile", 
           label: "Settings",
           iconlink: "/images/profile-user.png",
         },
+        { key: "userguide", label: "User Guide", icon: "userguide" },
+        { key: "help", label: "Help", icon: "help" },
       ],
     },
   },

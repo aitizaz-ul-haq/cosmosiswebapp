@@ -41,6 +41,8 @@ import NotificationsPage from "./components/dashboardshell/pages/NotificationsPa
 import RMTeamsPage from "./components/dashboardshell/pages/RMTeamsPage";
 import { rmHelpSections } from "./components/dashboardshell/pages/rmHelpContent";
 import { rmUserGuideSections, rmUserGuideTopics } from "./components/dashboardshell/pages/rmUserGuideContent";
+import { clientHelpSections } from "./components/dashboardshell/pages/clientHelpContent";
+import { clientUserGuideSections, clientUserGuideTopics } from "./components/dashboardshell/pages/clientUserGuideContent";
 // import SettingsPage from "./components/dashboardshell/pages/SettingsPage";
 // import DemoUsers from "./components/dashboardshell/pages/DemoUsers";
 // import DemoRequests from "./components/dashboardshell/pages/DemoRequests";
@@ -110,6 +112,9 @@ const getPageMap = (userRole, setActiveMenu, rmTeams) => {
       ...baseMap,
       dashboard: <ClientDashboard />,
       submissions: <ClientSubmissionsPage />,
+      documents: <SubmittedDocumentsPage />,
+      userguide: <UserGuidePage sections={clientUserGuideSections} topics={clientUserGuideTopics} description="Step-by-step guides with screenshots for your client dashboard and onboarding." searchExample="Search for a topic, e.g. upload documents" />,
+      help: <HelpPage onNavigate={setActiveMenu} sections={clientHelpSections} description="Explore your client dashboard, onboarding, submissions and account settings." searchHint="Try “password”, “personal details”, “upload” or “submissions”." emptyHint="Try a section name, action or field such as “onboarding”, “signature” or “document size”." />,
     };
   }
 

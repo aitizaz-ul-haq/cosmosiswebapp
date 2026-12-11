@@ -9,8 +9,8 @@ import HelpMagnifier from "./HelpMagnifier";
 import "./styles/managementtable.css";
 import "./styles/help.css";
 
-// The Compliance Officer content is the default; the Investment Manager dashboard passes its own sections.
-export default function HelpPage({ onNavigate, sections: helpSections = complianceHelpSections, description = "Explore every Compliance Officer section, its functions, actions and window contents." }) {
+// Each dashboard supplies its role-specific content; Compliance Officer content is the default.
+export default function HelpPage({ onNavigate, sections: helpSections = complianceHelpSections, description = "Explore every Compliance Officer section, its functions, actions and window contents.", searchHint = "Try “password”, “team members”, “document viewer” or “approve”.", emptyHint = "Try a section name, action or field such as “email”, “client details” or “file size”." }) {
   const { t: tUi } = useTranslation();
   const [query, setQuery] = useState("");
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -107,7 +107,7 @@ export default function HelpPage({ onNavigate, sections: helpSections = complian
               </div>
               {query && <button type="button" className="compliance-help-clear" onClick={clearSearch} data-log-title="Clear Help search"><Icon name="x" size={16} /><UiText text={"Clear search"} /></button>}
             </div>
-            <p id="compliance-help-search-hint"><UiText text={"Try “password”, “team members”, “document viewer” or “approve”."} /></p>
+            <p id="compliance-help-search-hint"><UiText text={searchHint} /></p>
             <p className="compliance-help-result-count" role="status" aria-live="polite" aria-atomic="true">{tUi("{value0} functions in {value1} sections", { value0: functionCount, value1: sections.length })}{query.trim() ? tUi(" matching “{value0}”", { value0: query.trim() }) : ""}.</p>
           </div>
 
@@ -121,7 +121,7 @@ export default function HelpPage({ onNavigate, sections: helpSections = complian
         </div>
 
         <div ref={articlesRef} id="compliance-help-results" className="compliance-help-articles" role="region" aria-label={tUi("Help guide")} tabIndex={0}>
-          {!sections.length && <div className="compliance-help-empty"><Icon name="search" size={28} /><h2><UiText text={"No functions found"} /></h2><p><UiText text={"Try a section name, action or field such as “email”, “client details” or “file size”."} /></p><button type="button" className="compliance-help-clear" onClick={clearSearch} data-log-title="Reset Help search"><UiText text={"Clear search"} /></button></div>}
+          {!sections.length && <div className="compliance-help-empty"><Icon name="search" size={28} /><h2><UiText text={"No functions found"} /></h2><p><UiText text={emptyHint} /></p><button type="button" className="compliance-help-clear" onClick={clearSearch} data-log-title="Reset Help search"><UiText text={"Clear search"} /></button></div>}
           {sections.map((section) => <section key={section.key} className="compliance-help-section" aria-labelledby={`help-section-${section.key}`}>
             <header className="compliance-help-section-header">
               <span className="compliance-help-section-icon"><Icon name={section.icon} size={22} /></span>

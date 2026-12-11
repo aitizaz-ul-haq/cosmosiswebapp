@@ -205,12 +205,12 @@ export default function SettingsSections({ userDetails, companyDetails, formatDa
             ]} />
           </SettingsAccordion>
 
-          <SettingsAccordion {...accordionProps("company")} title="Company Information" description="Company details and primary contact" icon="building" editAction={{ onClick: onEditCompany, disabled: !companyDetails || !onEditCompany }}>
+          {user.role !== "client" && <SettingsAccordion {...accordionProps("company")} title="Company Information" description="Company details and primary contact" icon="building" editAction={{ onClick: onEditCompany, disabled: !companyDetails || !onEditCompany }}>
             {companyDetails ? <InformationFields fields={[
               ["Company Name", companyDetails.name], ["Legal Name", companyDetails.legalName], ["Website", companyDetails.website], ["Registration No.", companyDetails.registrationNumber],
               ["Tax ID", companyDetails.taxId], ["Status", companyDetails.status], ["Contact Name", companyDetails.primaryContact?.fullName], ["Contact Email", companyDetails.primaryContact?.email],
             ]} /> : <p className="settings-unavailable">{t("Company information is unavailable. Contact your administrator if your account needs a company assignment.")}</p>}
-          </SettingsAccordion>
+          </SettingsAccordion>}
         </div>
         </div>
       </section>
