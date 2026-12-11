@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
 import { formatBytes, safeDocumentUrl } from "@/lib/clientDocuments";
 import { DOCUMENT_FILE_ACCEPT, DOCUMENT_UPLOAD_HELP, MAX_DOCUMENT_BYTES } from "@/lib/documentUploadRules";
+import { uploadClientDocument } from "@/lib/clientDocumentUpload";
 import { logUIAction } from "@/lib/logUIAction";
 import Icon from "../modalkit/Icon";
 import "./document-uploads.css";
@@ -106,18 +107,17 @@ export default function ClientDocumentUploads() {
       for (let index = 0; index < files.length; index += 1) {
         if (!isCurrent()) return;
         setProgress(index + 1);
-        const body = new FormData();
-        body.append("file", files[index]);
         if (!uploadIds.current.has(files[index])) uploadIds.current.set(files[index], crypto.randomUUID());
-        body.append("uploadId", uploadIds.current.get(files[index]));
-        const response = await fetch("/api/client-documents/upload", { method: "POST", credentials: "include", body, signal: controller.signal });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || !Array.isArray(data.documents)) {
-          if (isCurrent() && response.status === 409 && data.code === "ONBOARDING_PAUSED") {
+        let data;
+        try {
+          data = await uploadClientDocument(files[index], { uploadId: uploadIds.current.get(files[index]), signal: controller.signal });
+        } catch (error) {
+          if (isCurrent() && error.status === 409 && error.code === "ONBOARDING_PAUSED") {
             setCanUpload(false);
-            setAvailabilityMessage(data.error || "Refresh to check your onboarding status.");
+            setAvailabilityMessage(error.message || "Refresh to check your onboarding status.");
           }
-          throw new Error(data.error || "Unable to upload this document. Please try again.");
+          if (error.code === "UPLOAD_SESSION_EXPIRED") uploadIds.current.delete(files[index]);
+          throw error;
         }
         remaining.shift();
         uploaded += 1;

@@ -88,8 +88,13 @@ export function normalizeClientDocuments(profile) {
   const userId = contact?._id ? String(contact._id) : user ? String(user) : null;
   const uploads = Array.isArray(profile?.documents?.uploads) ? profile.documents.uploads : [];
   const documents = uploads.flatMap((upload, index) => {
-    if (!upload || typeof upload.url !== "string" || !upload.url.trim()) return [];
-    const url = safeDocumentUrl(upload.url);
+    if (!upload) return [];
+    const storageId = upload.storageId ? String(upload.storageId) : "";
+    const privateUrl = /^[a-f\d]{24}$/i.test(storageId) ? `/api/client-documents/file/${storageId}` : null;
+    // Drive files are always served through the authenticated application API.
+    // Legacy external links remain unchanged; no raw provider IDs or tokens are returned.
+    const url = upload.storageProvider === "google-drive" ? privateUrl : safeDocumentUrl(upload.url);
+    if (!url && (typeof upload.url !== "string" || !upload.url.trim())) return [];
     const name = originalFilename(upload.originalName) || cleanText(upload.label) || filenameFromUrl(url) || `Document ${index + 1}`;
     const mimeType = cleanText(upload.mimeType).split(";", 1)[0].trim().toLowerCase();
     return [{

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DOCUMENT_CATEGORIES } from "@/lib/storage/documentCategories";
 
 /** ------------------------------
  * Reusable embedded schemas
@@ -107,6 +108,19 @@ const UploadSchema = new mongoose.Schema(
       validate: { validator: (value) => value === null || Number.isSafeInteger(value), message: "Document size must be a nonnegative whole number of bytes." },
     },
     storageId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    storageProvider: { type: String, enum: ["gridfs", "google-drive"], default: "gridfs" },
+    driveFileId: { type: String, trim: true, default: "" },
+    driveFolderId: { type: String, trim: true, default: "" },
+    companyId: { type: mongoose.Schema.Types.ObjectId, ref: "Company", default: null },
+    clientId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    category: { type: String, enum: DOCUMENT_CATEGORIES, default: "Other Documents" },
+    uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    status: { type: String, trim: true, default: "uploaded" },
+    version: { type: Number, min: 1, default: 1 },
+    approvalStatus: { type: String, trim: true, default: undefined },
+    complianceRemarks: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     uploadedAt: { type: Date, default: Date.now },
   },
   { _id: false }
@@ -338,6 +352,7 @@ const ClientProfileSchema = new mongoose.Schema(
       utilityBillUploaded: { type: Boolean, default: false },
       otherDocsNotes: { type: String, trim: true, default: "" },
       uploads: { type: [UploadSchema], default: [] },
+      history: { type: [UploadSchema], default: [] },
     },
 
     /**

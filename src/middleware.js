@@ -24,7 +24,8 @@ const ROLE_RULES = {
     "/api/demo-users",
     "/api/me",
     "/api/logout",
-    "/api/verify-password"
+    "/api/verify-password",
+    "/api/storage",
   ], // full access
   supervisor: [
     "/dashboard",
@@ -102,7 +103,7 @@ export async function middleware(req) {
 
   // ✅ role-based access check
   const allowedPaths = ROLE_RULES[user.role] || [];
-  const isAllowed = allowedPaths.some((allowed) => ["/api/client-reports", "/api/team-assessments"].includes(allowed)
+  const isAllowed = allowedPaths.some((allowed) => ["/api/client-reports", "/api/team-assessments", "/api/storage"].includes(allowed)
     ? pathname === allowed || pathname.startsWith(`${allowed}/`)
     : pathname.startsWith(allowed));
 
