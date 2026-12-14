@@ -8,6 +8,7 @@ const StorageReplicaSchema = new mongoose.Schema({
   driveFileId: { type: String, required: true, unique: true },
   driveFolderId: { type: String, required: true },
   companyId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
+  storageConnectionId: { type: mongoose.Schema.Types.ObjectId, ref: "StorageConnection", default: null, index: true },
   clientId: { type: mongoose.Schema.Types.ObjectId, required: true },
   profileId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
   storageId: { type: mongoose.Schema.Types.ObjectId, required: true },

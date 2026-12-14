@@ -13,6 +13,81 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 14 Dec 2026
 
+- **Company-specific Google Drive storage:** the supplied request is
+  `/home/mos/.codex/attachments/740077ef-9e50-40d4-85d0-882aaf406644/Pasted text.txt`.
+  Backend/configuration UI and runtime cutover are implemented. `StorageConnection` holds immutable
+  company/account/root IDs and hidden AES-256-GCM refresh-token ciphertext; Company stores a safe
+  summary. Global OAuth Client ID/Secret remain shared. Runtime `getDriveStorage({companyId,
+  storageConnectionId?})` is async and uses independently cached OAuth clients; no global token/root
+  fallback remains. Document/session/folder/replica/cleanup records pin their storage connection.
+- Nemesis (`6989cd6585f3277b00e85b89`, legal name Nemesis Asset Management) was migrated to
+  `6b1fbeade38bc904ba6d8d1b`. The supplied Google account, existing root, all four document IDs and
+  four manager copies were verified and preserved. No foreign-company documents or ownership
+  conflicts were found. `STORAGE_ENCRYPTION_KEY` was securely generated in ignored `.env.local`;
+  its value was never printed. Legacy token/root variables were removed after successful live
+  checks. A second migration using only the DB configuration reused the same connection/root.
+  Evidence: `/tmp/cosmosis-company-storage-{migration,migration-repeat}.json`; metadata-only
+  private backup paths are included there. Configuration and credential revisions match.
+- Super Admin company create/edit has Document Storage Configuration, masked blank replacement
+  token, Test/Update/Refresh/Reconnect/Disconnect and quota warnings. Ordinary company APIs return
+  explicit safe DTOs. Registration without Drive is allowed. A failed supplied configuration is
+  validated before company creation; rare post-create persistence failure returns a safe warning.
+  The existing public `/api/register` privilege-escalation path now requires an active persisted
+  Super Admin, and its public middleware bypass was removed.
+- Nemesis retains `manager-client-v2` named folders and shared copies. Future company connections
+  default to `client-category-v1`; their independent root holds client/category folders. Existing
+  single-company role access is preserved; storage routing uses the authorized document's company
+  and immutable connection, without inventing multi-company account grants.
+- Verification: **34 company-storage offline checks**, **67 document/routing checks**, **17 company
+  storage UI fixture cases**, **15 live Drive groups** and **6 localhost API groups** pass. The final
+  localhost check repeated successfully after removal of the legacy variables. All 16 tracked dummy
+  files, two invented manager subtrees and synthetic records were removed with zero failures.
+  All four existing documents passed provider metadata/ownership verification after migration.
+  Source lint has zero errors and the existing Profile hook warning; localization covers 2320
+  phrases × nine languages. An isolated production build passes with the non-fatal logs diagnostic.
+  See `docs/company-specific-google-drive-storage.md` for schema/API/UI details, migration,
+  evidence, required hosting secrets and remaining production/future-account tests. Preserve the
+  existing encryption key when deploying; do not generate another key for the same database.
+
+- **Document link wording:** the shared Submitted Documents viewer (enabled and disabled action,
+  covering all three roles) and Phase 6 upload list now say **Open Document in New Tab**. The new
+  label is translated into all nine supported languages. New-tab link behavior and audit labels
+  are retained. Relevant files: `SubmittedDocumentsPage.js`, `ClientDocumentUploads.js` and
+  `translations/rootextras.json`. Verification: targeted ESLint and localization integrity.
+
+- **Named Drive hierarchy and shared-manager copies:** implemented
+  `Cosmosis Documents / Company name [ID] / Investment Manager name [ID] / Client name [ID] / files`.
+  Categories remain metadata, without category subfolders for new uploads. Stable immutable keys
+  reuse folders and update labels when names change. The primary manager holds the canonical file;
+  other active same-company shared managers get durable, physical, server-side copies.
+- `storage/documentPlacement.js` resolves authoritative company/client/manager identities, moves
+  existing Drive files without changing their IDs/private URLs, retries allocated copy IDs, and
+  retires obsolete copies after unsharing/reassignment/replacement/deletion. Per-profile leases,
+  upload/assignment checks and observed/pending folder bindings protect concurrency and private reads.
+  `StorageReplica` retains unsettled copy state without TTL. `ClientProfile` gains placement state,
+  upload manager/pending folder and layout markers; `StorageFolder` gains manager ID.
+- Upload completion and client assignment PATCH synchronize placement immediately; reconciliation
+  also processes bounded placement batches and replica cleanup. `/api/clients/me` excludes internal
+  placement state. Existing document screens and their AbortError fixes are retained.
+- `scripts/reorganize-drive-documents.cjs` defaults to a read-only plan; `--apply` reorganizes only
+  persisted application Drive documents and creates the current shared-manager copies. Final apply:
+  two shared profiles, four existing documents; two originals moved and two new copies created,
+  with four current shared copies total. All four original file IDs were preserved. No originals
+  were deleted, and no profiles remain pending. It does not download real content
+  or change GridFS uploads; old empty category folders are retained.
+- Verification complete: **63 offline checks pass**, full source/integration-script lint has
+  zero errors and the existing Profile hook warning, isolated production build passes. The updated
+  live dummy integration passes all **14 groups**, including real application uploads, signed private
+  reads for both managers, sharing/reassignment, replacement/delete copies and resumable uploads.
+  All 16 tracked dummy files, test folders/accounts/company/profile/storage rows were removed with
+  zero failures. Existing-data verification checked names/ancestry, ownership, sizes and matching
+  source/copy MD5 metadata without reading real contents. The user's running dev server started
+  after the schema update and was retained. Isolated build copy removed after the passing build.
+  Evidence: `/tmp/cosmosis-layout-{offline-results.txt,live-results.json}` and
+  `/tmp/cosmosis-drive-layout-{applied,verified}.json`. Private original placement snapshot:
+  `/tmp/cosmosis-drive-layout-before-f1ee3cd6-401d-4944-81b9-554a818f5ed8.json` (mode 0600).
+  See `docs/google-drive-storage.md` for the current layout and operations.
+
 - **Submitted Documents preview cleanup:** `SubmittedDocumentsPage.js` text GET and private-PDF
   HEAD effects use local active guards instead of cleanup-triggered AbortController cancellation.
   This shared viewer serves client, Investment Manager and Compliance Officer dashboards. Late
@@ -1376,7 +1451,8 @@ also remain in the technical examples below.
 - MongoDB via **Mongoose 8**. Auth: **JWT in an HttpOnly cookie** (`jsonwebtoken` in API routes, `jose` in middleware), `bcrypt` for passwords.
 - Email: **nodemailer** (Gmail SMTP). Tables: `@tanstack/react-table`.
 - Styling: plain CSS files imported by components + inline styles. **No Tailwind, no CSS modules** (the default `page.module.css` is unused). Font: **Poppins** via `next/font` → CSS var `--font-poppins`.
-- No test suite. Verification is lint + production build + browser checks (see §12).
+- Verification uses scoped offline regression scripts, isolated browser fixtures, localhost/live
+  dummy integration checks, lint and production builds (see §12).
 - Scripts: `npm run dev | build | start | lint`. Package manager in `package.json` is yarn, but `package-lock.json` is present too.
 
 ### Environment variables (names only — never commit values)
@@ -1389,12 +1465,15 @@ also remain in the technical examples below.
 | `SMTP_USER`, `SMTP_PASS` | Gmail sender for credentials/registration emails (`SMTP_PASS` must be a Google App Password) |
 | `APP_URL` | public base URL for email links (login link, logo); falls back to the request origin |
 | `CRON_SECRET` | Bearer token required by `/api/cron/dispatch-scheduled` and `/api/cron/reconcile-documents` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` | Server-only Google OAuth credentials for private Drive storage (`drive.file` scope) |
-| `GOOGLE_DRIVE_FOLDER_ID` | Private `Cosmosis Documents` root folder ID; `node scripts/setup-google-drive.cjs` creates/reuses and configures it |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Shared server-only Google OAuth application credentials (`drive.file` scope) |
+| `STORAGE_ENCRYPTION_KEY` | Existing private 32-byte base64/hex AES-GCM key protecting company refresh tokens; preserve across servers/deployments |
 | `EMAIL_USER`, `EMAIL_PASS` | contact-form mailer (`api/contact`) |
 | `SUPERADMIN_EMAIL` | recipient of demo-request emails (`api/requestdemo`) |
 
 `.env.local` is git-ignored. **`db_credentials.txt` and `cookies.txt` at the repo root ARE tracked by git** — see §11.
+Company refresh tokens and root folder IDs are stored in protected MongoDB connections. Runtime
+does not read `GOOGLE_REFRESH_TOKEN` or `GOOGLE_DRIVE_FOLDER_ID`; both legacy variables were removed
+locally after the verified Nemesis migration.
 
 ## 3. Repository map
 
@@ -1437,7 +1516,11 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
   `isActive` (default true), `createdBy`, `passKeyHashes.{information,documents}` and `passKeyGuard`
   (4-digit pass key bcrypt hashes + lockout counters, all `select:false`; absent hash = default `0000`), and per-account `preferences.language`/`preferences.theme` (en/light defaults) and `preferences.headingSize`/`preferences.textSize` (`small|default|medium|big`, default `default`). Timestamps.
 - **Company** — `name`, `legalName`, `tenantKey` (unique slug), `status` (active/suspended), contact,
-  address, registration/tax/website, branding (`logoUrl`…).
+  address, registration/tax/website, branding (`logoUrl`…), safe `documentStorage` status/account/root,
+  quota/current-document usage and check dates; internal configuration revision is hidden.
+- **StorageConnection** — immutable company/account/root/layout identity, hidden AES-GCM encrypted
+  refresh token and credential revision; status/quota/check dates. Unique Google account ownership
+  and one current connection per company; historical pins remain addressable by ID.
 - **ClientProfile** — one per client user (`userId` unique). Key fields:
   - Tenancy/ownership: `companyId`, `companyName`, `createdByUserId`, `assignedToUserId` (the Investment Manager), `isShared`, `sharedWithUserIds`, `createdByNameSnapshot`.
   - `status` (workflow, see §8): `approval_pending → under_review → register → scheduled → ongoing | on_hold | cancelled` (default `ongoing`).
@@ -1446,13 +1529,20 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
   - `onboarding`: `{ status (not_started|in_progress|submitted|approved|rejected), currentStep (1–6), completedSteps[], progress 0–100, submittedAt, approvedAt, rejectedAt, rejectionReason }`.
   - Large sub-documents for the form data (`accountHolders`, `investmentServices`, `externalAdvisers`, `sourceOfWealth`, `financialProfile`, `riskProfile`, signature, documents…). **Ordinary form fields are not written yet** (§11); Phase 6 uploads persist under `documents.uploads`.
   - `rmRemarks`.
+  - Drive uploads/history, folder claims, upload sessions (including replaced connection), replicas
+    and cleanup tasks all pin `storageConnectionId`. Private reads resolve the authorized profile's
+    company plus this immutable pin, never the currently selected account alone.
 - **StorageFolder** — unique folder claim key, Drive folder ID, parent/company/client/category and
-  readiness. Preallocated IDs and unique claims prevent duplicate folders across processes.
+  manager ID/readable name/readiness. Preallocated IDs and unique claims prevent duplicate folders
+  across processes; names update while immutable company/manager/client keys remain stable.
 - **DocumentUploadSession** — company/client/profile, UUID, storage ID, expected hash/size/type,
   Drive references, private resumable URL, lease/progress/status and replacement references.
   Unique `{companyId,userId,uploadId}` and storage ID; TTL applies only after settlement.
 - **StorageCleanup** — unique durable Drive deletion intent with ownership references, status,
   attempts and safe error code. Pending tasks have no TTL; settled tasks expire later.
+- **StorageReplica** — unique canonical-file/manager claim and preallocated copy ID, with private
+  company/client/profile/storage/folder bindings, source version, copy/cleanup state, lease and
+  attempts. Unsettled replicas have no TTL. Current canonical IDs remain in `documents.uploads`.
 - **Team** — `companyId`, `name`, normalized `nameKey`, exactly one `leaderUserId`, distinct
   nonempty `memberUserIds` (excluding leader), `createdByUserId`, timestamps. Unique index on
   `{companyId, nameKey}`; all assigned users must be active Investment Managers in that tenant.
@@ -1486,11 +1576,11 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 4. API handlers call `verifyToken(req)` (`lib/auth.js`; reads cookie, falls back to `Authorization: Bearer`).
 
 ### `middleware.js` (first line of defence)
-- `PUBLIC_PATHS` (prefix match): `/login`, `/api/login`, `/api/register`, `/api/requestdemo`, `/api/cron`.
+- `PUBLIC_PATHS` (prefix match): `/login`, `/api/login`, `/api/requestdemo`, `/api/cron`.
 - `/api/logout` is also public by exact path match, for idempotent session cleanup.
 - Everything else under `/dashboard/*` and `/api/*` needs a valid `token`; missing/invalid → redirect to `/login`.
 - `ROLE_RULES` = allowed **path prefixes per role** (non-matching → JSON 403):
-  - superadmin: `/dashboard, /api/companies, /api/users, /api/clients, /api/log, /api/logs, /api/demo-requests, /api/demo-users, /api/me, /api/logout, /api/verify-password, /api/storage`
+  - superadmin: `/dashboard, /api/companies, /api/users, /api/register, /api/clients, /api/log, /api/logs, /api/demo-requests, /api/demo-users, /api/me, /api/logout, /api/verify-password, /api/storage`
   - supervisor: `/dashboard, /api/users, /api/companies, /api/clients, /api/teams, /api/team-assessments, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
   - rm: `/dashboard, /api/users, /api/clients, /api/teams, /api/team-assessments, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
   - client: `/dashboard, /api/me, /api/clients/me, /api/client-documents/mine, /api/client-documents/upload, /api/client-documents/file, /api/logout, /api/log`
@@ -1503,21 +1593,22 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `login`, `logout`, `me` (GET/PATCH profile), `me/change-password`, `verify-password` | | `verify-password` checks the logged-in user's password (used by delete confirmations; the Submitted Information/Documents gates now use pass keys instead) |
 | `me/passkeys` | GET, PATCH | Pass key status per section for the user's role / change a pass key (needs account password; new key must be 4 digits, not `0000`, different). See §8 |
 | `me/passkeys/verify` | POST | Verifies a 4-digit pass key for `information` or `documents`; 409 if still default, 429 when locked (5 failures → 5 min), 401 if wrong |
-| `register` | POST | **Public + takes `role` from the body — see §11 (critical)** |
+| `register` | POST | Active persisted Super Admin required; former public privilege-escalation path closed |
 | `me/preferences` | PATCH | Authenticated account only; strict language/theme allowlists, atomic dot-path writes, no-store response. |
 | `users` | POST GET PATCH DELETE | Manage Compliance Officers/Investment Managers/users within tenant rules (superadmin→Compliance Officers, Compliance Officer→Investment Managers…) |
 | `teams` | GET POST PATCH DELETE | Compliance Officer manages teams; Investment Manager GET is limited to led/member teams; scoped to JWT tenant; create/edit name, leader and members; `?id=` for PATCH/DELETE; safe manager contact projections; duplicate company name409 |
 | `team-assessments` | GET POST PATCH | Active RM/CO only. GET requires teamId and/or memberId, company-scoped; RM sees only own authored assessments. RM POST `{teamId,memberId,rating,remarks,requestId}` requires current leadership/member and saves immutable snapshots. CO PATCH `?id=` with `{remarks,requestId}` appends dated remarks. Both writes are retry-safe; historical reads survive team changes. No edit/delete of original assessments. |
 | `notification-reads` | GET PATCH | Compliance Officer/Investment Manager account+company-scoped receipts. PATCH validates `{profileId,eventType,eventDate}` against the accessible current source event and idempotently records first read time; stale timestamps409. |
 | `client-reports` | GET POST | Only ongoing/on_hold/cancelled clients: RM assigned/shared, CO company clients. GET list+counts/latest dates, `?profileId=` history and `&latest=true` newest only. Current contact fields: client `assignedToEmail`, report `authorEmail`, RM detail-only `complianceOfficerEmails` (active same-company officers). RM-only POST `{profileId,remarks,requestId}` stores immutable server-derived snapshot with idempotent UUID retry. No-store responses; no edit/delete. |
-| `companies`, `companies/[id]/users` | POST GET PATCH DELETE / GET DELETE | superadmin only |
+| `companies`, `companies/[id]/users` | POST GET PATCH DELETE / GET DELETE | Active Super Admin management; ordinary company GET restricted to persisted membership; safe storage DTOs |
+| `companies/[id]/storage`, `storage/test-connection` | GET POST / POST | Active persisted Super Admin; protected connection lifecycle/draft validation, no credential fields in results |
 | `clients` | GET POST PATCH DELETE | Core client list + lifecycle. PATCH `action: "approve"` → `register`; `action: "review"` → `under_review`; `{status}` for ongoing/on_hold/cancelled; Investment Managers may only change status of their own engaged clients. GET also runs `dispatchScheduledOnboardings()` as a backup trigger |
 | `clients/registry` | POST PATCH | Investment Manager only. POST registers a client now, or `action:"schedule"` (stores encrypted password + schedule, `isActive=false`); PATCH edits basic details before registration |
 | `clients/scheduled` | GET PATCH | Investment Manager only. GET decrypts credentials for the details modal; PATCH re-schedules |
 | `clients/me` | GET | **client only**: own profile + onboarding + `assignedRm: { name, email } \| null` from the assigned Investment Manager in the same tenant (safe contact projection only) |
 | `client-documents`, `client-documents/mine`, `client-documents/upload`, `client-documents/file/[id]` | GET / GET / POST / GET+HEAD+DELETE | Officer company-scoped list and Investment Manager assigned/shared-client list, client's own list/upload; private Drive/legacy GridFS streams with role/tenant/profile/provider bindings and byte ranges. New uploads use Drive, validated types/content/hash/size and idempotent UUIDs. Optional `replaceStorageId` creates a new version and preserves history. DELETE requires an own ongoing Drive document; durable cleanup intent protects retries. |
 | `client-documents/upload/[id]` | GET PUT DELETE | Owning-client resumable upload status, bounded 3 MiB chunks and cancellation; private Drive session URLs stay server-side. |
-| `storage/status`, `storage/reconcile` | GET / POST | Active Super Admin only: quota/connection/80-90-95% thresholds and bounded manual document reconciliation. |
+| `storage/status?companyId=...`, `storage/reconcile` | GET / POST | Active Super Admin only: company quota/connection/80-90-95% thresholds and bounded manual document reconciliation; no global account default. |
 | `cron/reconcile-documents` | GET | Bearer `CRON_SECRET` required; removes abandoned uploads and superseded/deleted Drive files only after checking active references. Daily production schedule in `vercel.json`. |
 | `cron/dispatch-scheduled` | GET | Needs `Authorization: Bearer <CRON_SECRET>`; sends all due scheduled onboardings |
 | `log`, `log/batch`, `logs` | POST / POST / GET | Write audit entries; `logs` GET is superadmin only |
@@ -1631,6 +1722,10 @@ approval/registration workflow. Approval pending, Under review, Awaiting registr
 
 ### Submitted Documents (persisted uploads)
 New Phase 6 uploads use the primary Google Drive provider; legacy GridFS uploads remain readable.
+Drive layout is named company → manager → client name/ID → files directly. Shared active company
+managers get physical copies in their own client folders; canonical file IDs/private URLs remain
+stable through organization and reassignment. Upload/assignment/delete operations synchronize the
+layout, with bounded reconciliation handling pending copies, renames and obsolete managed copies.
 `ClientDocumentUploads` sends small multipart requests or resumable chunks through protected APIs.
 `documents.uploads` retains provider/file/folder IDs, owner/category/uploader, size/hash/status/version
 and approval/compliance metadata; `documents.history` preserves replaced/deleted record snapshots.
@@ -1642,7 +1737,7 @@ company client table for officers, assigned/shared-client table for Investment M
 selection → Document Viewer. Counts and byte totals come from persisted upload records;
 unknown legacy sizes are labelled rather than assumed zero. File metadata includes original
 name, MIME type, bytes and uploaded time. Safe images, private PDFs and plain text can preview;
-Open Document handles other supported links/types. Viewer Close returns to the selection;
+Open Document in New Tab handles other supported links/types. Viewer Close returns to the selection;
 Review Close returns to the table. These review views have no upload/edit/delete actions.
 Both roles can change Pass Key 1 and Pass Key 2 in Settings → Change Pass Key. RM default keys show the keypad with a setup notice; Compliance Officer default keys retain their standalone setup warning.
 Client sidebar → Submissions → Submitted Documents uses the same table/review/viewer without a
@@ -1718,6 +1813,24 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 14 Dec 2026 — Clarify document link labels
+
+- Changed document viewer and onboarding upload-list actions to **Open Document in New Tab**,
+  including the disabled viewer button. Added the equivalent label in nine supported languages.
+- Targeted ESLint and localization integrity checks cover this wording change.
+
+### 14 Dec 2026 — Named Drive folders and shared-manager document copies
+
+- Added manager/client name-based placement, durable copy/move/retry synchronization, schema
+  fields and `StorageReplica`; updated upload completion, assignment PATCH, deletion and reconciliation.
+- Added a safe read-only/apply reorganization script and expanded offline/live dummy test coverage.
+  Sixty-three offline checks, lint (one existing warning) and isolated production build pass.
+- All 14 live dummy groups pass; all 16 tracked test files and synthetic records/folders removed.
+  Applied the real layout to two shared profiles/four documents: two moves, two new copies,
+  zero deletions/failures/deferred operations. Independent metadata verification confirms four
+  shared copies, all four original IDs unchanged, correct named folder chains and no pending profiles.
+  Real document contents were not downloaded; the user's server was retained.
 
 ### 14 Dec 2026 — Fix shared Submitted Documents preview cleanup AbortError
 
@@ -2844,7 +2957,7 @@ treating historical work as uncommitted.
 ## 11. Known issues, risks and TODO (read before shipping)
 
 **Security (fix first)**
-1. **`/api/register` is public (listed in `PUBLIC_PATHS`) and accepts `role` from the request body.** `User`'s hook only requires `companyId` for non-superadmins, so an anonymous caller can create a **superadmin**. Remove it from `PUBLIC_PATHS`, require superadmin auth, or delete the route.
+1. **Resolved 14 Dec 2026:** `/api/register` requires an active persisted Super Admin and is no longer in `PUBLIC_PATHS`. Offline and real localhost checks reject anonymous privilege escalation.
 2. **`db_credentials.txt` and `cookies.txt` are tracked in git.** Treat any secret in them (and in git history) as compromised: rotate, `git rm --cached`, add to `.gitignore`.
 3. `/api/demo-users` returns `passwordHash` for demo users (superadmin-only through middleware). Strip the hash.
 4. The Submitted Information/Documents pass key gates are **UI gates only**; `/api/clients` returns the data regardless. `api/login` returns different errors for unknown user vs bad password (user enumeration).
@@ -2898,10 +3011,16 @@ treating historical work as uncommitted.
 - Team assessment backend checks: `node scripts/check-team-assessments.cjs` exercises real handlers,
   validation and schema against isolated DB/auth doubles, including leadership/tenant restrictions,
   retained history and concurrent retry-safe assessment/note writes. No live DB or network access.
-- Document backend checks: `node scripts/check-document-storage.cjs` (49 offline cases). Real Drive
+- Document backend checks: `node scripts/check-document-storage.cjs` (67 offline cases) and
+  `node scripts/check-company-storage.cjs` (34 company configuration/encryption/authorization cases).
+  Localhost company lifecycle: `node scripts/check-company-storage-http.cjs` (6 groups; temporary
+  invented records only). Real Drive
   and MongoDB verification: `node scripts/check-google-drive-live.cjs` creates/deletes invented test
   data only, leaving the configured root and existing clients intact. Setup:
-  `node scripts/setup-google-drive.cjs`; monitoring: Super Admin `GET /api/storage/status`.
+  `node scripts/setup-google-drive.cjs --company-id=<company-id>`; monitoring: Super Admin
+  `GET /api/storage/status?companyId=<company-id>`.
+  Named-layout maintenance: `node scripts/reorganize-drive-documents.cjs` plans read-only;
+  add `--apply` to organize existing app-owned Drive documents and synchronize shared-manager copies.
 - Team assessment screenshots: `ROLE=rm` or `ROLE=supervisor`, isolated preview `BASE`, external
   Playwright/sharp `NODE_PATH`, then `node scripts/user-guide/generate-team-assessment-screenshots.cjs`.
   It enables `TEAM_ASSESSMENT_GUIDE=1` to render a fictitious led team and saved assessments; the default

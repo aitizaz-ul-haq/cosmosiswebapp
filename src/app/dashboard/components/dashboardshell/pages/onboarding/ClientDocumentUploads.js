@@ -172,7 +172,7 @@ export default function ClientDocumentUploads() {
           <div className="onb-uploaded-heading"><h4><UiText text={"Uploaded Documents ("} />{visibleDocuments.length})</h4><span><UiText text={"Storage used: "} />{unknownSize ? <UiText text={"Some file sizes are unavailable"} /> : formatBytes(totalBytes)}</span></div>
           {visibleDocuments.length ? <ul className="onb-uploaded-list">{visibleDocuments.map((document) => {
             const href = safeDocumentUrl(document.url);
-            return <li key={document.id}><span><strong>{document.name}</strong><small>{formatBytes(document.sizeBytes)}</small></span>{href ? <a href={href} target="_blank" rel="noopener noreferrer" data-log-title={`Open own document: ${document.name}`}><UiText text={"Open Document"} /></a> : <span><UiText text={"File unavailable"} /></span>}</li>;
+            return <li key={document.id}><span><strong>{document.name}</strong><small>{formatBytes(document.sizeBytes)}</small></span>{href ? <a href={href} target="_blank" rel="noopener noreferrer" data-log-title={`Open own document: ${document.name}`}><UiText text={"Open Document in New Tab"} /></a> : <span><UiText text={"File unavailable"} /></span>}</li>;
           })}</ul> : <p className="onb-upload-empty"><UiText text={"No documents uploaded yet."} /></p>}
         </>
       )}

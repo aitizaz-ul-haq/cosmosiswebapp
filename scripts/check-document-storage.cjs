@@ -16,7 +16,10 @@ for (const transportName of ["node:http", "node:https"]) { const transport = req
 global.fetch = noNetwork;
 const ROOT = path.join(__dirname, "..");
 const oid = (value) => Number(value).toString(16).padStart(24, "0");
-const ids = { company: oid(1), otherCompany: oid(2), client: oid(3), otherClient: oid(4), rm: oid(5), otherRm: oid(6), officer: oid(7), profile: oid(8), otherProfile: oid(9), storage: oid(10), sharedProfile: oid(11), tenantProfile: oid(12) };
+const ids = { company: oid(1), otherCompany: oid(2), client: oid(3), otherClient: oid(4), rm: oid(5), otherRm: oid(6), officer: oid(7), profile: oid(8), otherProfile: oid(9), storage: oid(10), sharedProfile: oid(11), tenantProfile: oid(12), connection: oid(13), otherConnection: oid(14), historicalConnection: oid(15) };
+class MockCompanyStorageError extends Error {
+  constructor(code, message, status = 503, retryable = false) { super(message); this.code = code; this.status = status; this.retryable = retryable; }
+}
 const actor = (role = "client", changes = {}) => ({ id: role === "rm" ? ids.rm : role === "supervisor" ? ids.officer : ids.client, companyId: ids.company, role, ...changes });
 const scalar = (value) => value?._id ? String(value._id) : String(value);
 function clone(value) {
@@ -211,6 +214,12 @@ function loader(custom = {}, environment = {}) {
     "@/models/DocumentUploadSession": { __esModule: true, default: DocumentUploadSession },
     "@/models/StorageCleanup": { __esModule: true, default: StorageCleanup },
     "@/models/StorageReplica": { __esModule: true, default: StorageReplica },
+    "@/lib/storage/storageConnections": { CompanyStorageError: MockCompanyStorageError,
+      resolveDriveConnectionCredentials: async ({ companyId, storageConnectionId } = {}) => {
+        if (!/^[a-f\d]{24}$/i.test(String(companyId || ""))) throw new MockCompanyStorageError("STORAGE_INVALID_REQUEST", "A verified company is required.", 400);
+        if (companyId !== ids.company || (storageConnectionId && String(storageConnectionId) !== ids.connection)) throw new MockCompanyStorageError("STORAGE_NOT_CONFIGURED", "No storage is configured for this company.");
+        return { companyId, storageConnectionId: ids.connection, refreshToken: "dummy-refresh", rootFolderId: "root-test-folder", rootFolderName: "Cosmosis Documents", layoutVersion: "manager-client-v2", credentialVersion: "fixture-revision" };
+      }, recordDriveConnectionFailure: async () => {} },
     mongoose: { ...mockMongoose, __esModule: true, default: mockMongoose },
     googleapis: { google: {} },
     "googleapis/build/src/apis/drive": { drive: () => { throw new Error("Google must be mocked in offline tests"); }, auth: { OAuth2: class { constructor() { throw new Error("OAuth must be mocked in offline tests"); } } } },
@@ -271,7 +280,7 @@ function driveFixture() {
   const missing = () => Object.assign(new Error("Invented missing file"), { response: { status: 404 } });
   const readStream = async (stream) => { const chunks = []; for await (const chunk of stream) chunks.push(Buffer.from(chunk)); return Buffer.concat(chunks); };
   const drive = {
-    about: { async get() { fail(); return { data: { storageQuota: clone(controls.quota), user: { permissionId: "fictional-account" } } }; } },
+    about: { async get() { fail(); return { data: { storageQuota: clone(controls.quota), user: { permissionId: "fictional-account", emailAddress: "invented@example.test" } } }; } },
     files: {
       async generateIds() { fail(); return { data: { ids: [`fixture-drive-${++next}`] } }; },
       async list(options) { fail(); calls.lists.push(options); return { data: { files: [...files.values()].filter((entry) => entry.name === "Cosmosis Documents" && entry.appProperties?.cosmosis === "documents-v1").map(clone) } }; },
@@ -450,13 +459,104 @@ async function main() {
     assert(Folder.schema.indexes().some(([keys, options]) => keys.driveFolderId === 1 && options.unique));
   });
   const google = load("src/lib/storage/googleDriveStorage.js");
-  const serviceFor = (fixture, options = {}) => google.createGoogleDriveStorage({ drive: fixture.drive, auth: fixture.auth, folderStore: fixture.folderStore, rootFolderId: "", accountKey: "invented-account", ...options });
+  const serviceFor = (fixture, options = {}) => google.createGoogleDriveStorage({ drive: fixture.drive, auth: fixture.auth, folderStore: fixture.folderStore, rootFolderId: "", accountKey: "invented-account", connectionId: ids.connection, ...options });
+  function companyRoutingFixture() {
+    const fixtures = new Map([["dummy-a", driveFixture()], ["dummy-b", driveFixture()], ["dummy-historical", driveFixture()], ["dummy-new", driveFixture()]]);
+    const records = new Map([
+      [ids.connection, { companyId: ids.company, storageConnectionId: ids.connection, refreshToken: "dummy-a", rootFolderId: "root-company-a", layoutVersion: "manager-client-v2", credentialVersion: "revision-a", status: "connected" }],
+      [ids.otherConnection, { companyId: ids.otherCompany, storageConnectionId: ids.otherConnection, refreshToken: "dummy-b", rootFolderId: "root-company-b", layoutVersion: "client-category-v1", credentialVersion: "revision-b", status: "connected" }],
+      [ids.historicalConnection, { companyId: ids.company, storageConnectionId: ids.historicalConnection, refreshToken: "dummy-historical", rootFolderId: "root-historical", layoutVersion: "manager-client-v2", credentialVersion: "revision-historical", status: "connected" }],
+    ]);
+    const active = new Map([[ids.company, ids.connection], [ids.otherCompany, ids.otherConnection]]), oauth = [], failures = [];
+    for (const record of records.values()) fixtures.get(record.refreshToken).files.set(record.rootFolderId, { id: record.rootFolderId, name: "Cosmosis Documents", mimeType: "application/vnd.google-apps.folder", parents: ["root"], appProperties: {} });
+    class OAuth2 {
+      constructor(clientId, clientSecret) { this.clientId = clientId; this.clientSecret = clientSecret; oauth.push(this); }
+      setCredentials(value) { this.credentials = value; }
+      request(options) { return fixtures.get(this.credentials.refresh_token).auth.request(options); }
+    }
+    const resolver = async ({ companyId, storageConnectionId } = {}) => {
+      if (!/^[a-f\d]{24}$/i.test(String(companyId || ""))) throw new MockCompanyStorageError("STORAGE_INVALID_REQUEST", "A verified company is required.", 400);
+      const record = records.get(String(storageConnectionId || active.get(companyId) || ""));
+      if (!record) throw new MockCompanyStorageError("STORAGE_NOT_CONFIGURED", "No storage is configured for this company.");
+      if (record.companyId !== companyId) throw new MockCompanyStorageError("STORAGE_CONNECTION_UNAVAILABLE", "This storage connection belongs to another company.");
+      if (record.status === "disconnected") throw new MockCompanyStorageError("STORAGE_DISCONNECTED", "This company storage is disconnected.");
+      if (record.status === "authentication_expired") throw new MockCompanyStorageError("STORAGE_AUTH_REQUIRED", "Reconnect this company storage.");
+      return { ...record, rootFolderName: "Cosmosis Documents" };
+    };
+    const scopedLoad = loader({
+      "@/models/StorageFolder": { __esModule: true, default: driveFixture().folderStore },
+      "@/lib/storage/storageConnections": { CompanyStorageError: MockCompanyStorageError, resolveDriveConnectionCredentials: resolver,
+        recordDriveConnectionFailure: async (event) => { failures.push(event); const record = records.get(event.storageConnectionId);
+          if (record?.companyId === event.companyId && record.credentialVersion === event.credentialVersion) record.status = event.code === "STORAGE_AUTH_REQUIRED" ? "authentication_expired" : "connection_error"; } },
+      "googleapis/build/src/apis/drive": { auth: { OAuth2 }, drive: ({ auth }) => fixtures.get(auth.credentials.refresh_token).drive },
+    }, { GOOGLE_CLIENT_ID: "shared-dummy-client", GOOGLE_CLIENT_SECRET: "shared-dummy-secret", GOOGLE_REFRESH_TOKEN: "forbidden-global-token", GOOGLE_DRIVE_FOLDER_ID: "forbidden-global-root" });
+    return { fixtures, records, active, oauth, failures, scopedLoad, api: scopedLoad("src/lib/storage/googleDriveStorage.js") };
+  }
+  await check("company Drive clients isolate concurrent OAuth credentials and reject a missing company scope", async () => {
+    const { api, fixtures, oauth } = companyRoutingFixture();
+    fixtures.get("dummy-b").controls.quota.usage = "400";
+    const [a, b] = await Promise.all([api.getDriveStorage({ companyId: ids.company }), api.getDriveStorage({ companyId: ids.otherCompany })]);
+    assert.notEqual(a, b); assert.equal(a.companyId, ids.company); assert.equal(b.companyId, ids.otherCompany);
+    assert.equal((await a.getStorageQuota()).usedBytes, 100); assert.equal((await b.getStorageQuota()).usedBytes, 400);
+    assert.deepEqual(oauth.map((client) => client.credentials.refresh_token).sort(), ["dummy-a", "dummy-b"]);
+    assert(oauth.every((client) => client.clientId === "shared-dummy-client" && client.forceRefreshOnFailure));
+    assert.equal(await api.getDriveStorage({ companyId: ids.company }), a);
+    await assert.rejects(api.getDriveStorage(), (error) => error.code === "STORAGE_INVALID_REQUEST");
+    await assert.rejects(api.getDriveStorage({ companyId: oid(9000) }), (error) => error.code === "STORAGE_NOT_CONFIGURED");
+    await assert.rejects(api.getDriveStorage({ companyId: ids.company, storageConnectionId: ids.otherConnection }), (error) => error.code === "STORAGE_CONNECTION_UNAVAILABLE");
+  });
+  await check("historical document pins resolve their original connection after the current company connection changes", async () => {
+    const { api, active, scopedLoad } = companyRoutingFixture();
+    const original = await api.getDriveStorage({ companyId: ids.company, storageConnectionId: ids.connection });
+    const binding = { companyId: ids.company, clientId: ids.client, profileId: ids.profile, storageId: ids.storage, storageConnectionId: ids.connection };
+    await original.uploadFile({ fileId: "same-cloud-id", folderId: "root-company-a", name: "original.txt", mimeType: "text/plain", bytes: Buffer.from("Original account bytes"), appProperties: binding });
+    active.set(ids.company, ids.historicalConnection);
+    const current = await api.getDriveStorage({ companyId: ids.company });
+    await current.uploadFile({ fileId: "same-cloud-id", folderId: "root-historical", name: "different-account.txt", mimeType: "text/plain", bytes: Buffer.from("Different account bytes"), appProperties: { ...binding, storageConnectionId: ids.historicalConnection } });
+    const provider = scopedLoad("src/lib/storage/documentProvider.js").getDocumentProvider({ storageProvider: "google-drive", companyId: ids.company, clientId: ids.client, storageId: ids.storage, storageConnectionId: ids.connection, driveFileId: "same-cloud-id" });
+    assert.equal((await provider.getMetadata()).name, "original.txt");
+    const chunks = []; for await (const chunk of await provider.openReadStream()) chunks.push(chunk);
+    assert.equal(Buffer.concat(chunks).toString(), "Original account bytes");
+    const unbound = scopedLoad("src/lib/storage/documentProvider.js").getDocumentProvider({ storageProvider: "google-drive", companyId: ids.company, storageId: ids.storage, driveFileId: "same-cloud-id" });
+    await assert.rejects(unbound.getMetadata(), (error) => error.code === "STORAGE_REFERENCE_UNBOUND");
+  });
+  await check("a missing file leaves connection status intact and expired credentials affect only their own company revision", async () => {
+    const { api, fixtures, records, failures } = companyRoutingFixture();
+    const a = await api.getDriveStorage({ companyId: ids.company }), b = await api.getDriveStorage({ companyId: ids.otherCompany });
+    await assert.rejects(a.getFileMetadata("externally-deleted-file"), (error) => error.code === "STORAGE_NOT_FOUND");
+    assert.equal(failures.length, 0); assert.equal(records.get(ids.connection).status, "connected");
+    fixtures.get("dummy-a").controls.fail = { response: { status: 401, data: { error: "invalid_grant" } } };
+    await assert.rejects(a.testConnection(), (error) => error.code === "STORAGE_AUTH_REQUIRED");
+    assert.equal(records.get(ids.connection).status, "authentication_expired"); assert.equal((await b.getStorageQuota()).connected, true);
+    await assert.rejects(api.getDriveStorage({ companyId: ids.company }), (error) => error.code === "STORAGE_AUTH_REQUIRED");
+    Object.assign(records.get(ids.connection), { status: "connected", credentialVersion: "revision-new", refreshToken: "dummy-new" });
+    const refreshed = await api.getDriveStorage({ companyId: ids.company }); assert.notEqual(refreshed, a);
+    await assert.rejects(a.testConnection(), (error) => error.code === "STORAGE_AUTH_REQUIRED");
+    assert.equal(records.get(ids.connection).status, "connected"); assert.equal((await refreshed.testConnection()).connected, true);
+    assert.equal(failures.at(-1).credentialVersion, "revision-a");
+  });
+  await check("future company uploads retain category folders inside their own root without manager copies", async () => {
+    const { records, scopedLoad, fixtures } = companyRoutingFixture();
+    records.get(ids.connection).layoutVersion = "client-category-v1";
+    state.profiles[0].sharedWithUserIds = [ids.otherRm];
+    const api = scopedLoad("src/lib/documentUploads.js");
+    await api.uploadSmallDocument(actor(), { bytes: Buffer.from("Invented identity"), name: "identity.txt", uploadId: "00000000-0000-4000-8000-000000000801", category: "Identity" });
+    await api.uploadSmallDocument(actor(), { bytes: Buffer.from("Invented address"), name: "address.txt", uploadId: "00000000-0000-4000-8000-000000000802", category: "Proof of Address" });
+    const fixture = fixtures.get("dummy-a"), uploaded = state.profiles[0].documents.uploads;
+    assert.equal(uploaded.length, 2); assert.equal(state.replicas.length, 0); assert.notEqual(uploaded[0].driveFolderId, uploaded[1].driveFolderId);
+    for (const upload of uploaded) {
+      const category = fixture.files.get(upload.driveFolderId), client = fixture.files.get(category.parents[0]);
+      assert.equal(category.name, upload.category); assert.equal(client.name, ids.client); assert.deepEqual(Array.from(client.parents), ["root-company-a"]);
+      assert.equal(String(upload.storageConnectionId), ids.connection);
+    }
+  });
   await check("Google OAuth uses configured refresh credentials and SDK refresh-on-failure", async () => {
     const fixture = driveFixture();
     const googleLoad = loader({ googleapis: { google: fixture.google }, "googleapis/build/src/apis/drive": { drive: fixture.google.drive, auth: fixture.google.auth } }, { GOOGLE_CLIENT_ID: "dummy-client", GOOGLE_CLIENT_SECRET: "dummy-secret", GOOGLE_REFRESH_TOKEN: "dummy-refresh" });
-    const api = googleLoad("src/lib/storage/googleDriveStorage.js"); const service = api.createGoogleDriveStorage({ folderStore: fixture.folderStore, rootFolderId: "" });
+    const api = googleLoad("src/lib/storage/googleDriveStorage.js"); const service = api.createGoogleDriveStorage({ folderStore: fixture.folderStore, rootFolderId: "", refreshToken: "dummy-refresh" });
     assert.equal((await service.testConnection()).connected, true); assert.deepEqual(fixture.calls.oauth[0], ["dummy-client", "dummy-secret"]); assert.equal(fixture.calls.auth.credentials.refresh_token, "dummy-refresh"); assert.equal(fixture.calls.auth.forceRefreshOnFailure, true);
-    const unconfigured = load("src/lib/storage/googleDriveStorage.js"); assert.throws(() => unconfigured.getDriveStorage(), (error) => error.code === "STORAGE_NOT_CONFIGURED");
+    const unconfigured = load("src/lib/storage/googleDriveStorage.js"); assert.throws(() => unconfigured.createGoogleDriveStorage(), (error) => error.code === "STORAGE_NOT_CONFIGURED");
+    await assert.rejects(unconfigured.getDriveStorage(), (error) => error.code === "STORAGE_INVALID_REQUEST");
   });
   await check("quota monitoring reports capacity, availability and 80/90/95 percent thresholds", async () => {
     const fixture = driveFixture(), service = serviceFor(fixture);
@@ -574,12 +674,15 @@ async function main() {
     const adapter = providers.getDocumentProvider(legacy, { bucket: new FakeBucket() }); assert.equal(adapter.name, "gridfs"); assert.equal((await adapter.getMetadata()).sizeBytes, bytes.length);
     const chunks = []; for await (const chunk of adapter.openReadStream({ start: 2, end: 5 })) chunks.push(chunk); assert.equal(Buffer.concat(chunks).toString(), bytes.subarray(2, 6).toString());
     const file = await service.uploadFile({ folderId: "fixture-folder", name: "private.txt", mimeType: "text/plain", bytes, appProperties: { companyId: ids.company, clientId: ids.client, profileId: ids.profile, storageId: ids.storage } });
-    const driveAdapter = providers.getDocumentProvider({ storageProvider: "google-drive", driveFileId: file.id }, { driveStorage: service }); const metadata = await driveAdapter.getMetadata(); assert.equal(metadata.clientId, ids.client); assert.equal(metadata.companyId, ids.company); assert.equal(metadata.storageId, ids.storage); assert.equal(metadata.sizeBytes, bytes.length);
+    const driveAdapter = providers.getDocumentProvider({ storageProvider: "google-drive", driveFileId: file.id, companyId: ids.company, clientId: ids.client, storageId: ids.storage, storageConnectionId: ids.connection }, { driveStorage: service }); const metadata = await driveAdapter.getMetadata(); assert.equal(metadata.clientId, ids.client); assert.equal(metadata.companyId, ids.company); assert.equal(metadata.storageId, ids.storage); assert.equal(metadata.sizeBytes, bytes.length);
     assert.throws(() => providers.getDocumentProvider({ storageProvider: "unknown" }), (error) => error.code === "STORAGE_PROVIDER_UNSUPPORTED");
   });
   const uploadHarness = () => {
-    const fixture = driveFixture(), service = serviceFor(fixture);
-    const uploadLoad = loader({ "@/lib/storage/googleDriveStorage": { ...google, getDriveStorage: () => service } });
+    const fixture = driveFixture(), service = serviceFor(fixture, { companyId: ids.company });
+    const uploadLoad = loader({ "@/lib/storage/googleDriveStorage": { ...google, getDriveStorage: async ({ companyId, storageConnectionId } = {}) => {
+      if (String(companyId || "") !== ids.company || (storageConnectionId && String(storageConnectionId) !== ids.connection)) throw new google.StorageError("STORAGE_CONNECTION_UNAVAILABLE", "Invalid company storage scope.", 503);
+      return service;
+    } } });
     return { fixture, service, uploadLoad, api: uploadLoad("src/lib/documentUploads.js"), placement: uploadLoad("src/lib/storage/documentPlacement.js") };
   };
   const uploadUuid = (value) => `00000000-0000-4000-8000-${String(value).padStart(12, "0")}`;
@@ -651,7 +754,7 @@ async function main() {
   });
   await check("expired/cancelled uploads are cleaned while paused clients retain cancellation access", async () => {
     const { api, fixture } = uploadHarness(), bytes = Buffer.from("Dummy content"), start = await api.initializeDocumentUpload(actor(), uploadInput(bytes));
-    state.sessions[0].expiresAt = new Date(0); await assert.rejects(api.getDocumentUploadStatus(actor(), start.uploadSessionId), (error) => error.code === "UPLOAD_SESSION_EXPIRED"); assert.equal(state.sessions[0].status, "cancelled"); assert.equal(fixture.calls.deletes.length, 1);
+    state.sessions[0].expiresAt = new Date(0); await assert.rejects(api.getDocumentUploadStatus(actor(), start.uploadSessionId), (error) => error.code === "UPLOAD_SESSION_EXPIRED"); assert.equal(state.sessions[0].status, "cancelled"); assert(!fixture.files.has(state.sessions[0].driveFileId));
     const other = await api.initializeDocumentUpload(actor(), uploadInput(bytes, { uploadId: uploadUuid(2) })); state.profiles[0].status = "on_hold";
     await assert.rejects(api.getDocumentUploadStatus(actor(), other.uploadSessionId), (error) => error.code === "ONBOARDING_PAUSED");
     assert.equal((await api.cancelDocumentUpload(actor(), other.uploadSessionId)).cancelled, true); assert.equal(state.sessions[1].status, "cancelled");
@@ -663,11 +766,14 @@ async function main() {
     assert.equal(state.profiles[0].documents.uploads[0].version, 2); assert.equal(state.profiles[0].documents.history.length, 1); assert.equal(state.profiles[0].documents.history[0].approvalStatus, "reviewed"); assert.equal(state.profiles[0].documents.history[0].complianceRemarks.text, "Keep this invented note"); assert.equal(fixture.calls.deletes.length, 0, "Existing legacy documents must not be deleted");
   });
   await check("remote metadata tampering cannot persist a document with another owner or folder", async () => {
-    for (const mutate of [(meta) => { meta.appProperties.companyId = ids.otherCompany; }, (meta) => { meta.appProperties.clientId = ids.otherClient; }, (meta) => { meta.appProperties.profileId = ids.otherProfile; }, (meta) => { meta.appProperties.uploadId = uploadUuid(9); }, (meta) => { meta.appProperties.storageId = ids.storage; }, (meta) => { meta.appProperties.category = "Other Documents"; }, (meta) => { meta.parents = ["wrong-folder"]; }, (meta) => { meta.mimeType = "application/pdf"; }]) {
+    for (const [index, mutate] of [(meta) => { meta.appProperties.companyId = ids.otherCompany; }, (meta) => { meta.appProperties.clientId = ids.otherClient; }, (meta) => { meta.appProperties.profileId = ids.otherProfile; }, (meta) => { meta.appProperties.uploadId = uploadUuid(9); }, (meta) => { meta.appProperties.storageId = ids.storage; }, (meta) => { meta.appProperties.category = "Other Documents"; }, (meta) => { meta.parents = ["wrong-folder"]; }, (meta) => { meta.mimeType = "application/pdf"; }].entries()) {
       reset(); const { api, service, fixture } = uploadHarness(), bytes = Buffer.from("Dummy metadata binding"), original = service.getFileMetadata;
       service.getFileMetadata = async (...args) => { const result = await original(...args); mutate(result); return result; };
       await assert.rejects(api.uploadSmallDocument(actor(), { bytes, name: "dummy.txt", uploadId: uploadUuid(1), category: "Identity" }), (error) => error.status === 400);
-      assert.equal(state.profiles[0].documents.uploads.length, 0); assert.equal(fixture.files.size, 4);
+      assert.equal(state.profiles[0].documents.uploads.length, 0);
+      const ownershipUnproven = [0, 1, 2, 4].includes(index);
+      assert.equal(fixture.files.size, ownershipUnproven ? 5 : 4);
+      if (ownershipUnproven) { assert.equal(state.sessions[0].status, "cleanup_pending"); assert.equal(state.sessions[0].purgeAt, undefined); }
     }
   });
   await check("failed remote cleanup retains a durable non-TTL reconciliation record", async () => {
@@ -740,7 +846,8 @@ async function main() {
     const { api, uploadLoad, fixture, service } = uploadHarness(), bytes = Buffer.from("Dummy reconciliation record");
     await api.uploadSmallDocument(actor(), { bytes, name: "retained.txt", uploadId: uploadUuid(1) });
     const file = state.profiles[0].documents.uploads[0];
-    state.cleanups.push({ _id: oid(4000), status: "pending", driveFileId: file.driveFileId });
+    state.cleanups.push({ _id: oid(4000), status: "pending", driveFileId: file.driveFileId, storageConnectionId: ids.connection,
+      companyId: ids.company, clientId: ids.client, profileId: ids.profile, storageId: file.storageId });
     const reconcile = uploadLoad("src/lib/storage/reconcileDocuments.js");
     const retained = await reconcile.reconcileDocumentStorage(); assert.equal(retained.deferred, 1); assert.equal(fixture.calls.deletes.length, 0);
     state.profiles[0].documents.uploads = [];
@@ -756,7 +863,7 @@ async function main() {
     const reconcile = uploadLoad("src/lib/storage/reconcileDocuments.js");
     assert.equal((await reconcile.reconcileDocumentStorage()).inspected, 0); assert.equal(fixture.calls.deletes.length, 0);
     pending.leaseUntil = null;
-    state.profiles[1].documents.uploads.push({ driveFileId: pending.driveFileId });
+    state.profiles[1].documents.uploads.push({ driveFileId: pending.driveFileId, storageConnectionId: ids.connection });
     const conflict = await reconcile.reconcileDocumentStorage(); assert.equal(conflict.deferred, 1); assert.equal(pending.errorCode, "STORAGE_REFERENCE_CONFLICT"); assert.equal(fixture.calls.deletes.length, 0); assert.equal(pending.purgeAt, undefined);
   });
   await check("cleanup cron requires the configured bearer secret and never runs on missing or incorrect credentials", async () => {
@@ -849,12 +956,36 @@ async function main() {
     const upload = state.profiles[0].documents.uploads[0], desired = upload.driveFolderId;
     upload.driveFolderId = "invented-old-category-folder"; fixture.files.get(upload.driveFileId).parents = [upload.driveFolderId];
     const update = ClientProfile.updateOne; let interrupted = false;
-    ClientProfile.updateOne = async (filter, changes) => { if (!interrupted && changes.$set?.["documents.uploads.$.driveFolderId"]) { interrupted = true; throw new Error("Invented metadata write outage"); } return update(filter, changes); };
+    ClientProfile.updateOne = async (filter, changes) => { if (!interrupted && changes.$unset?.["documents.uploads.$.pendingDriveFolderId"]) { interrupted = true; throw new Error("Invented metadata write outage"); } return update(filter, changes); };
     try {
       const pending = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(pending.failed, 1); assert.equal(upload.pendingDriveFolderId, desired); assert.equal(upload.driveFolderId, "invented-old-category-folder"); assert.deepEqual(fixture.files.get(upload.driveFileId).parents, [desired]);
       const response = await uploadLoad("src/app/api/client-documents/file/[id]/route.js").GET(request(done.document.url), { params: { id: String(upload.storageId) } }); assert.equal(response.status, 200);
     } finally { ClientProfile.updateOne = update; }
     const recovered = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(recovered.synced, true); assert.equal(upload.driveFolderId, desired); assert.equal(upload.pendingDriveFolderId, undefined);
+  });
+  await check("reassignment after a lost move acknowledgement keeps the observed remote parent readable", async () => {
+    const { api, placement, fixture, service, uploadLoad } = uploadHarness();
+    const done = await api.uploadSmallDocument(actor(), { bytes: Buffer.from("Invented interrupted reassignment"), name: "move.txt", uploadId: uploadUuid(1) });
+    const profile = state.profiles[0], upload = profile.documents.uploads[0], observed = upload.driveFolderId;
+    upload.driveFolderId = "invented-stale-category-folder";
+    upload.pendingDriveFolderId = observed;
+    profile.assignedToUserId = ids.otherRm;
+    profile.sharedWithUserIds = [ids.rm];
+    const move = service.moveFile, fileApi = uploadLoad("src/app/api/client-documents/file/[id]/route.js");
+    let checkedDuringMove = false;
+    service.moveFile = async (options) => {
+      if (options.fileId === upload.driveFileId) {
+        checkedDuringMove = true;
+        assert.equal(upload.driveFolderId, observed);
+        assert.equal((await fileApi.GET(request(done.document.url), { params: { id: String(upload.storageId) } })).status, 200);
+      }
+      return move(options);
+    };
+    const synchronized = await placement.synchronizeClientDocumentPlacement(ids.profile);
+    assert.equal(synchronized.synced, true); assert.equal(checkedDuringMove, true);
+    assert.equal(String(upload.driveManagerId), ids.otherRm);
+    assert.notEqual(upload.driveFolderId, observed);
+    assert.deepEqual(fixture.files.get(upload.driveFileId).parents, [upload.driveFolderId]);
   });
   await check("placement honors current leases and never deletes replicas with conflicting ownership metadata", async () => {
     state.profiles[0].sharedWithUserIds = [ids.otherRm];
@@ -872,10 +1003,11 @@ async function main() {
     const { uploadLoad, fixture } = uploadHarness(), api = uploadLoad("src/app/api/storage/status/route.js"); session = null; assert.equal((await api.GET(request())).status, 401);
     for (const identity of [actor(), actor("rm"), actor("supervisor")]) { session = identity; assert.equal((await api.GET(request())).status, 403); }
     state.users.push({ _id: oid(99), role: "superadmin", isActive: true }); session = actor("superadmin", { id: oid(99) });
-    const response = await readJson(await api.GET(request())); assert.equal(response.status, 200); assert.equal(response.body.connected, true); assert.deepEqual(response.body.thresholds, [80, 90, 95]); assert.equal(response.headers.get("cache-control"), "private, no-store");
+    const statusRequest = () => request(`/api/storage/status?companyId=${ids.company}`);
+    const response = await readJson(await api.GET(statusRequest())); assert.equal(response.status, 200); assert.equal(response.body.connected, true); assert.deepEqual(response.body.thresholds, [80, 90, 95]); assert.equal(response.headers.get("cache-control"), "private, no-store");
     fixture.controls.fail = { message: "unsafe dummy credential", response: { status: 401, data: { error: "invalid_grant" } } };
-    const failure = await readJson(await api.GET(request())); assert.equal(failure.status, 503); assert.equal(failure.body.connectionStatus, "reconnection_required"); assert(!JSON.stringify(failure.body).includes("unsafe"));
-    state.users.at(-1).isActive = false; assert.equal((await api.GET(request())).status, 403);
+    const failure = await readJson(await api.GET(statusRequest())); assert.equal(failure.status, 503); assert.equal(failure.body.connectionStatus, "reconnection_required"); assert(!JSON.stringify(failure.body).includes("unsafe"));
+    state.users.at(-1).isActive = false; assert.equal((await api.GET(statusRequest())).status, 403);
   });
   console.log(`Document storage checks passed: ${checks} offline cases.`);
 }

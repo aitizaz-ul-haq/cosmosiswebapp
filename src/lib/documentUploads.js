@@ -118,6 +118,10 @@ const uploads = (profile) => profile?.documents?.uploads || [];
 const version = (upload) => Number.isSafeInteger(upload?.version) && upload.version >= 1 ? upload.version : 1;
 const uploadedById = (profile, uploadId) => uploads(profile).find((upload) => upload.uploadId === uploadId);
 const sessionOwner = (user, id) => ({ _id: id, companyId: user.companyId, userId: user.id });
+async function storageForSession(session) {
+  if (!OBJECT_ID.test(String(session.storageConnectionId || ""))) throw new StorageError("STORAGE_REFERENCE_UNBOUND", "This upload's company storage reference is unavailable. Please select the file again.", 503);
+  return getDriveStorage({ companyId: String(session.companyId), storageConnectionId: String(session.storageConnectionId) });
+}
 
 async function completedResponse(profile, upload) {
   let current = profile;
@@ -201,7 +205,20 @@ async function cleanupFile(user, session, finalStatus = "failed", errorCode = "U
       await recordCompleted(session);
       return completedResponse(profile, attached);
     }
-    if (session.driveFileId) await getDriveStorage().deleteFile(session.driveFileId);
+    if (session.driveFileId) {
+      const storage = await storageForSession(session);
+      let file;
+      try { file = await storage.getFileMetadata(session.driveFileId); }
+      catch (error) { if (error.code !== "STORAGE_NOT_FOUND") throw error; }
+      if (file) {
+        const binding = { companyId: String(session.companyId), clientId: String(session.userId), profileId: String(session.profileId), storageId: String(session.storageId) };
+        if (Object.entries(binding).some(([key, value]) => file.appProperties?.[key] !== value)
+          || (file.appProperties?.storageConnectionId && file.appProperties.storageConnectionId !== String(session.storageConnectionId))) {
+          throw new StorageError("STORAGE_REFERENCE_CONFLICT", "The upload's private storage ownership must be verified before cleanup.", 503);
+        }
+        await storage.deleteFile(session.driveFileId);
+      }
+    }
     await setSession(session, { status: finalStatus, errorCode, purgeAt: new Date(Date.now() + PURGE_MS) }, { sessionUrl: 1 });
   } catch {
     await setSession(session, { status: "cleanup_pending", errorCode }, { purgeAt: 1 }).catch(() => {});
@@ -227,9 +244,9 @@ async function assertUsable(user, session) {
 
 async function startSession(session) {
   if (session.sessionUrl) return;
-  const storage = getDriveStorage();
+  const storage = await storageForSession(session);
   const profile = await clientProfile({ id: String(session.userId), companyId: String(session.companyId), role: "client" });
-  const placement = await resolveDocumentPlacement(profile);
+  const placement = await resolveDocumentPlacement(profile, { storageConnectionId: session.storageConnectionId, category: session.category });
   const folderId = session.driveFolderId || placement.primary.folderId || await storage.ensureClientFolder(placement.primary);
   const fileId = session.driveFileId || await storage.generateFileId();
   // Persist both IDs before initiating remote work, so even a lost session URL
@@ -237,18 +254,20 @@ async function startSession(session) {
   await setSession(session, { driveFolderId: folderId, driveFileId: fileId, driveManagerId: session.driveManagerId || placement.primary.managerId });
   const result = await storage.startResumableUpload({ fileId, folderId, name: session.name, mimeType: session.mimeType,
     sizeBytes: session.sizeBytes, appProperties: { companyId: String(session.companyId), clientId: String(session.userId),
-      profileId: String(session.profileId), uploadId: session.uploadId, storageId: String(session.storageId), category: session.category } });
+      profileId: String(session.profileId), uploadId: session.uploadId, storageId: String(session.storageId), category: session.category,
+      storageConnectionId: String(session.storageConnectionId) } });
   await setSession(session, { sessionUrl: result.sessionUrl, status: "uploading", receivedBytes: 0 });
 }
 
 async function verifiedRemoteBytes(session) {
-  const storage = getDriveStorage();
+  const storage = await storageForSession(session);
   const metadata = await storage.getFileMetadata(session.driveFileId);
   const binding = { companyId: String(session.companyId), clientId: String(session.userId), profileId: String(session.profileId),
     uploadId: session.uploadId, storageId: String(session.storageId), category: session.category };
   if (metadata.trashed || metadata.id !== session.driveFileId || Number(metadata.size) !== session.sizeBytes
     || metadata.mimeType !== session.mimeType || !Array.isArray(metadata.parents) || !metadata.parents.includes(session.driveFolderId)
-    || Object.entries(binding).some(([key, value]) => metadata.appProperties?.[key] !== value)) fail("The uploaded document could not be verified. Choose the file again.");
+    || Object.entries(binding).some(([key, value]) => metadata.appProperties?.[key] !== value)
+    || (metadata.appProperties?.storageConnectionId && metadata.appProperties.storageConnectionId !== String(session.storageConnectionId))) fail("The uploaded document could not be verified. Choose the file again.");
   const stream = await storage.getFileStream(session.driveFileId);
   const chunks = [];
   let length = 0;
@@ -297,7 +316,7 @@ async function finalizeSession(user, session) {
   }
   const upload = { label: session.name, originalName: session.name,
     url: `/api/client-documents/file/${session.storageId}`, storageId: session.storageId,
-    storageProvider: "google-drive", driveFileId: session.driveFileId, driveFolderId: session.driveFolderId,
+    storageProvider: "google-drive", storageConnectionId: session.storageConnectionId, driveFileId: session.driveFileId, driveFolderId: session.driveFolderId,
     driveManagerId: session.driveManagerId || null,
     mimeType: verified.mimeType, sizeBytes: session.sizeBytes, uploadedAt: new Date(), uploadId: session.uploadId,
     sha256: verified.sha256, companyId: session.companyId, clientId: session.userId, category: session.category,
@@ -308,7 +327,8 @@ async function finalizeSession(user, session) {
     query["documents.uploads"] = { $elemMatch: { storageId: session.replaceStorageId,
       ...(replacement.version == null ? { $or: [{ version: { $exists: false } }, { version: null }, { version: 1 }] } : { version: session.replaceVersion }) } };
     update = { $set: { "documents.uploads.$": upload, "documents.driveLayoutPending": true }, $push: { "documents.history": replacement } };
-    await setSession(session, { replacedDriveFileId: replacement.storageProvider === "google-drive" ? replacement.driveFileId || "" : "" });
+    await setSession(session, { replacedDriveFileId: replacement.storageProvider === "google-drive" ? replacement.driveFileId || "" : "",
+      replacedStorageConnectionId: replacement.storageProvider === "google-drive" ? replacement.storageConnectionId : null });
   }
   try {
     const updated = await ClientProfile.findOneAndUpdate(query, update, { new: true, runValidators: true }).select(PROFILE_FIELDS).lean();
@@ -335,7 +355,7 @@ async function finalizeSession(user, session) {
 
 async function remoteStatus(user, session) {
   await startSession(session);
-  const storage = getDriveStorage();
+  const storage = await storageForSession(session);
   let state;
   try {
     state = await storage.getUploadStatus({ sessionUrl: session.sessionUrl, total: session.sizeBytes });
@@ -368,15 +388,22 @@ export async function initializeDocumentUpload(user, input) {
   if (details.replaceStorageId && !replacement) fail("Document to replace not found.", 404);
   const identity = { companyId: user.companyId, userId: user.id, uploadId: details.uploadId };
   await DocumentUploadSession.init();
-  let session;
-  try {
-    session = await DocumentUploadSession.findOneAndUpdate(identity, { $setOnInsert: { ...identity, ...details,
+  let session = await DocumentUploadSession.findOne(identity).select("+sessionUrl +leaseToken").lean();
+  if (!session) {
+    const storage = await getDriveStorage({ companyId: user.companyId });
+    if (replacement?.storageProvider === "google-drive" && String(replacement.storageConnectionId || "") !== storage.storageConnectionId) {
+      throw new StorageError("STORAGE_MIGRATION_REQUIRED", "This document belongs to a different storage connection. An explicit storage migration is required before replacement.", 409);
+    }
+    try {
+      session = await DocumentUploadSession.findOneAndUpdate(identity, { $setOnInsert: { ...identity, ...details,
+      storageConnectionId: storage.storageConnectionId,
       profileId: profile._id, storageId: new mongoose.Types.ObjectId(), replaceVersion: replacement ? version(replacement) : null,
       status: "initializing", receivedBytes: 0, expiresAt: new Date(Date.now() + SESSION_LIFETIME_MS) } },
-    { upsert: true, new: true, runValidators: true }).select("+sessionUrl +leaseToken").lean();
-  } catch (error) {
-    if (error?.code !== 11000) throw error;
-    session = await DocumentUploadSession.findOne(identity).select("+sessionUrl +leaseToken").lean();
+      { upsert: true, new: true, runValidators: true }).select("+sessionUrl +leaseToken").lean();
+    } catch (error) {
+      if (error?.code !== 11000) throw error;
+      session = await DocumentUploadSession.findOne(identity).select("+sessionUrl +leaseToken").lean();
+    }
   }
   if (!session || String(session.profileId) !== String(profile._id)) fail("Upload session unavailable. Please retry.", 503, "UPLOAD_RETRY", true);
   if (session.name !== details.name || session.sizeBytes !== details.sizeBytes || session.expectedSha256 !== details.expectedSha256
@@ -423,7 +450,7 @@ export async function receiveDocumentChunk(user, id, { bytes, start, total }) {
     }
     let state;
     try {
-      state = await getDriveStorage().uploadChunk({ sessionUrl: current.sessionUrl, bytes, start, total });
+      state = await (await storageForSession(current)).uploadChunk({ sessionUrl: current.sessionUrl, bytes, start, total });
     } catch (error) {
       if (error?.retryable) return remoteStatus(user, current);
       throw error;

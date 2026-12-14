@@ -20,6 +20,19 @@ const UserSchema = new mongoose.Schema(
       index: true,
     },
     companyName: { type: String, trim: true, default: null },
+    // Explicit extra document-read assignments. Other workflows retain companyId.
+    documentCompanyIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Company" }],
+      default: [],
+      select: false,
+      validate: {
+        validator(value) {
+          const role = this instanceof mongoose.Query ? this.get("role") : this.role;
+          return value.length <= 20 && (!value.length || role === "supervisor");
+        },
+        message: "Additional document access is limited to Compliance Officers and 20 companies.",
+      },
+    },
 
     // contact
     fullName: { type: String, trim: true },
@@ -49,6 +62,7 @@ const UserSchema = new mongoose.Schema(
 
 // ✅ enforce companyId only for non-superadmin
 UserSchema.pre("validate", function (next) {
+  if (this.role !== "supervisor") this.documentCompanyIds = [];
   if (this.role === "superadmin") {
     this.companyId = null;
     this.companyName = null;

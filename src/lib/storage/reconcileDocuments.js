@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { connectToDatabase } from "@/lib/mongodb";
-import { getDriveStorage, safeStorageError } from "./googleDriveStorage";
+import { getDriveStorage, safeStorageError, StorageError } from "./googleDriveStorage";
 import ClientProfile from "@/models/ClientProfile";
 import DocumentUploadSession from "@/models/DocumentUploadSession";
 import StorageCleanup from "@/models/StorageCleanup";
@@ -11,15 +11,32 @@ const expiry = () => new Date(Date.now() + 7 * 86400000);
 
 // Always prove an object is unreferenced before removing it. If MongoDB is
 // unavailable, leave the durable intent in place rather than guess at a commit.
-async function activeReference(driveFileId) {
-  const primary = await ClientProfile.findOne({ "documents.uploads.driveFileId": driveFileId }).select("_id companyId userId").lean();
-  return primary || await isReplicaFileReferenced(driveFileId);
+async function activeReference(driveFileId, companyId, storageConnectionId) {
+  const primary = await ClientProfile.findOne({ companyId, "documents.uploads": { $elemMatch: { driveFileId, storageConnectionId } } }).select("_id companyId userId").lean();
+  return primary || await isReplicaFileReferenced(driveFileId, { companyId, storageConnectionId });
+}
+
+async function storageForRecord(record, connectionId = record.storageConnectionId) {
+  if (!/^[a-f\d]{24}$/i.test(String(connectionId || ""))) throw new StorageError("STORAGE_REFERENCE_UNBOUND", "A stored document connection must be verified before cleanup.", 503);
+  return getDriveStorage({ companyId: String(record.companyId), storageConnectionId: String(connectionId) });
+}
+
+async function deleteOwnedFile(storage, record, fileId, storageId = record.storageId) {
+  let file;
+  try { file = await storage.getFileMetadata(fileId); }
+  catch (error) { if (error.code === "STORAGE_NOT_FOUND") return; throw error; }
+  const binding = { companyId: String(record.companyId), clientId: String(record.userId || record.clientId), profileId: String(record.profileId),
+    ...(storageId ? { storageId: String(storageId) } : {}) };
+  if (Object.entries(binding).some(([key, value]) => file.appProperties?.[key] !== value)
+    || (file.appProperties?.storageConnectionId && file.appProperties.storageConnectionId !== storage.storageConnectionId)) {
+    throw new StorageError("STORAGE_REFERENCE_CONFLICT", "A document's private storage ownership must be verified before cleanup.", 503);
+  }
+  await storage.deleteFile(fileId);
 }
 
 export async function reconcileDocumentStorage({ limit = 25, now = new Date() } = {}) {
   await connectToDatabase();
   const maximum = Math.min(100, Math.max(1, Number.isSafeInteger(limit) ? limit : 25));
-  const storage = getDriveStorage();
   const result = { inspected: 0, removed: 0, recovered: 0, deferred: 0, failed: 0 };
   // Finish named-folder moves and shared-manager mirrors before retiring old
   // versions. Replica records protect their own durable cleanup/retry lifecycle.
@@ -41,16 +58,17 @@ export async function reconcileDocumentStorage({ limit = 25, now = new Date() } 
     result.inspected += 1;
     const filter = { _id: session._id, leaseToken };
     try {
-      const reference = session.driveFileId ? await activeReference(session.driveFileId) : null;
+      const storage = await storageForRecord(session);
+      const reference = session.driveFileId ? await activeReference(session.driveFileId, session.companyId, session.storageConnectionId) : null;
       if (reference && (String(reference._id) !== String(session.profileId) || String(reference.companyId) !== String(session.companyId) || String(reference.userId) !== String(session.userId))) {
         result.deferred += 1;
         await DocumentUploadSession.updateOne(filter, { $set: { errorCode: "STORAGE_REFERENCE_CONFLICT", leaseToken: "", leaseUntil: null } });
         continue;
       }
-      if (!reference && session.driveFileId) { await storage.deleteFile(session.driveFileId); result.removed += 1; }
+      if (!reference && session.driveFileId) { await deleteOwnedFile(storage, session, session.driveFileId); result.removed += 1; }
       const historical = !reference && session.driveFileId ? await ClientProfile.findOne({
         _id: session.profileId, companyId: session.companyId, userId: session.userId,
-        "documents.history.driveFileId": session.driveFileId,
+        "documents.history": { $elemMatch: { driveFileId: session.driveFileId, storageConnectionId: session.storageConnectionId } },
       }).select("_id").lean() : null;
       const committed = Boolean(reference || historical);
       if (committed && session.status !== "completed") result.recovered += 1;
@@ -58,8 +76,9 @@ export async function reconcileDocumentStorage({ limit = 25, now = new Date() } 
       // also covers a successfully committed version that was later deleted.
       let replacedDriveFileId = committed ? session.replacedDriveFileId || "" : "";
       if (committed && replacedDriveFileId && replacedDriveFileId !== session.driveFileId) {
-        if (await activeReference(replacedDriveFileId)) { result.deferred += 1; }
-        else { await storage.deleteFile(replacedDriveFileId); replacedDriveFileId = ""; result.removed += 1; }
+        const replacedConnectionId = session.replacedStorageConnectionId || session.storageConnectionId;
+        if (await activeReference(replacedDriveFileId, session.companyId, replacedConnectionId)) { result.deferred += 1; }
+        else { await deleteOwnedFile(await storageForRecord(session, replacedConnectionId), session, replacedDriveFileId, null); replacedDriveFileId = ""; result.removed += 1; }
       }
       await DocumentUploadSession.updateOne(filter, { $set: {
         status: committed ? "completed" : "cancelled", completedAt: committed ? session.completedAt || now : null,
@@ -75,8 +94,9 @@ export async function reconcileDocumentStorage({ limit = 25, now = new Date() } 
   for (const task of tasks) {
     result.inspected += 1;
     try {
-      if (await activeReference(task.driveFileId)) { result.deferred += 1; continue; }
-      await storage.deleteFile(task.driveFileId);
+      const storage = await storageForRecord(task);
+      if (await activeReference(task.driveFileId, task.companyId, task.storageConnectionId)) { result.deferred += 1; continue; }
+      await deleteOwnedFile(storage, task, task.driveFileId);
       await StorageCleanup.updateOne({ _id: task._id, status: "pending" }, { $set: { status: "completed", completedAt: now, purgeAt: expiry(), errorCode: "" }, $inc: { attempts: 1 } });
       result.removed += 1;
     } catch (error) {

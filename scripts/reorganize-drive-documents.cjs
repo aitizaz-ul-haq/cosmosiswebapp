@@ -26,10 +26,16 @@ async function main() {
       const uploads = profile.documents.uploads.filter((upload) => upload.storageProvider === "google-drive");
       summary.documents += uploads.length;
       try {
-        const placement = await resolveDocumentPlacement(profile.toObject(), { ensureFolders: false });
-        const additional = Math.max(0, placement.targets.length - 1);
-        if (additional) summary.sharedProfiles += 1;
-        summary.managerCopies += additional * uploads.length;
+        let shared = false;
+        for (const upload of uploads) {
+          if (!upload.storageConnectionId) throw new Error("UNVERIFIED_STORAGE_REFERENCE");
+          const placement = await resolveDocumentPlacement(profile.toObject(), { ensureFolders: false,
+            storageConnectionId: upload.storageConnectionId, category: upload.category });
+          const additional = Math.max(0, placement.targets.length - 1);
+          shared = shared || additional > 0;
+          summary.managerCopies += additional;
+        }
+        if (shared) summary.sharedProfiles += 1;
         if (apply) {
           const result = await synchronizeClientDocumentPlacement(String(profile._id));
           for (const key of ["moved", "copied", "removed"]) summary[key] += result?.[key] || 0;

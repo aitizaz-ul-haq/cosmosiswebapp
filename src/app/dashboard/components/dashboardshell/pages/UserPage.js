@@ -26,6 +26,7 @@ export default function UserPage() {
     phone: "",
     role: "client",
     companyId: "",
+    documentCompanyIds: [],
     password: "",
   });
 
@@ -105,7 +106,10 @@ export default function UserPage() {
 
   const handleEditChange = (key) => (e) => {
     const value = e?.target?.value ?? "";
-    setEditForm((prev) => ({ ...prev, [key]: value }));
+    setEditForm((prev) => ({ ...prev, [key]: value,
+      ...(key === "role" && value !== "supervisor" ? { documentCompanyIds: [] } : {}),
+      ...(key === "companyId" ? { documentCompanyIds: prev.documentCompanyIds.filter((id) => id !== value) } : {}),
+    }));
   };
 
   const openEditModal = (user) => {
@@ -118,6 +122,7 @@ export default function UserPage() {
       phone: user.phone || "",
       role: user.role || "client",
       companyId: user.companyId || "",
+      documentCompanyIds: Array.isArray(user.documentCompanyIds) ? user.documentCompanyIds.map(String) : [],
       password: "",
     });
     setShowEditModal(true);
@@ -131,11 +136,13 @@ export default function UserPage() {
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!editUserId) return;
+    const payload = { ...editForm };
+    if (payload.role !== "supervisor") delete payload.documentCompanyIds;
     const res = await fetch(`/api/users?id=${encodeURIComponent(editUserId)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify(editForm),
+      body: JSON.stringify(payload),
     });
     const result = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -156,6 +163,7 @@ export default function UserPage() {
         email: editForm.email,
         role: editForm.role,
         companyId: editForm.companyId || null,
+        ...(editForm.role === "supervisor" ? { documentCompanyIds: editForm.documentCompanyIds } : {}),
       },
     });
     setShowEditModal(false);

@@ -26,6 +26,7 @@ function uploadFilter(profile, upload) {
     ...(profile.storagePlacement?.leaseToken ? { "storagePlacement.leaseToken": profile.storagePlacement.leaseToken } : {}),
     "documents.uploads": { $elemMatch: {
     storageId: upload.storageId, driveFileId: upload.driveFileId,
+    storageConnectionId: upload.storageConnectionId,
     ...(upload.version == null ? {} : { version: upload.version }),
   } } };
 }
@@ -43,19 +44,20 @@ function sourceBinding(profile, upload) {
 function assertSource(file, profile, upload) {
   const binding = sourceBinding(profile, upload);
   if (file?.id !== upload.driveFileId || file.trashed
-    || Object.entries(binding).some(([key, value]) => file.appProperties?.[key] !== value)) {
+    || Object.entries(binding).some(([key, value]) => file.appProperties?.[key] !== value)
+    || (file.appProperties?.storageConnectionId && file.appProperties.storageConnectionId !== idOf(upload.storageConnectionId))) {
     throw new StorageError("STORAGE_REFERENCE_CONFLICT", "The document's private storage ownership could not be confirmed.", 503);
   }
 }
 
 function replicaBinding(row) {
   return { companyId: idOf(row.companyId), clientId: idOf(row.clientId), profileId: idOf(row.profileId), storageId: idOf(row.storageId),
-    sourceDriveFileId: row.sourceDriveFileId, managerId: idOf(row.managerId), cosmosisReplica: "documents-v2" };
+    sourceDriveFileId: row.sourceDriveFileId, managerId: idOf(row.managerId), cosmosisReplica: "documents-v2", storageConnectionId: idOf(row.storageConnectionId) };
 }
 
 function assertReplica(file, row) {
   if (file?.id !== row.driveFileId || file.trashed
-    || Object.entries(replicaBinding(row)).some(([key, value]) => file.appProperties?.[key] !== value)) {
+    || Object.entries(replicaBinding(row)).some(([key, value]) => key === "storageConnectionId" && !file.appProperties?.storageConnectionId ? false : file.appProperties?.[key] !== value)) {
     throw new StorageError("STORAGE_REFERENCE_CONFLICT", "The document copy's private storage ownership could not be confirmed.", 503);
   }
 }
@@ -66,7 +68,7 @@ async function loadProfile(profileId) {
 
 // Only persisted tenant/assignment/account data supplies folder names or target
 // managers. Browser-provided category, names or folder IDs never choose a path.
-export async function resolveDocumentPlacement(profile, { ensureFolders = true } = {}) {
+export async function resolveDocumentPlacement(profile, { ensureFolders = true, storageConnectionId, category = "Other Documents" } = {}) {
   await connectToDatabase();
   const companyId = idOf(profile?.companyId), clientId = idOf(profile?.userId), profileId = idOf(profile?._id);
   const primaryId = idOf(profile?.assignedToUserId);
@@ -82,21 +84,23 @@ export async function resolveDocumentPlacement(profile, { ensureFolders = true }
   const shared = managers.filter((manager) => idOf(manager._id) !== primaryId).sort((a, b) => idOf(a._id).localeCompare(idOf(b._id)));
   const companyName = company.name || profile.companyName || "Company";
   const clientName = client.fullName || client.username || "Client";
-  const storage = ensureFolders ? getDriveStorage() : null;
+  const storage = await getDriveStorage({ companyId, storageConnectionId });
   const targets = [];
-  for (const manager of [primary, ...shared]) {
-    const target = { companyId, companyName, clientId, clientName, managerId: idOf(manager._id), managerName: manager.fullName || manager.username || "Investment Manager" };
-    if (storage) target.folderId = await storage.ensureClientFolder(target);
+  for (const manager of storage.layoutVersion === "client-category-v1" ? [primary] : [primary, ...shared]) {
+    const target = { companyId, companyName, clientId, clientName, managerId: idOf(manager._id), managerName: manager.fullName || manager.username || "Investment Manager", category };
+    if (ensureFolders) target.folderId = await storage.ensureClientFolder(target);
     targets.push(target);
   }
-  return { companyId, companyName, clientId, clientName, profileId, primary: targets[0], targets };
+  return { companyId, companyName, clientId, clientName, profileId, primary: targets[0], targets,
+    storageConnectionId: storage.storageConnectionId, layoutVersion: storage.layoutVersion };
 }
 
 async function currentSource(profile, upload) {
   const fresh = await loadProfile(profile._id);
   if (!fresh || !sameAssignments(profile, fresh)
     || (profile.storagePlacement?.leaseToken && fresh.storagePlacement?.leaseToken !== profile.storagePlacement.leaseToken)
-    || !driveUploads(fresh).some((entry) => entry.driveFileId === upload.driveFileId && idOf(entry.storageId) === idOf(upload.storageId))) throw pendingError();
+    || !driveUploads(fresh).some((entry) => entry.driveFileId === upload.driveFileId && idOf(entry.storageId) === idOf(upload.storageId)
+      && idOf(entry.storageConnectionId) === idOf(upload.storageConnectionId))) throw pendingError();
   return fresh;
 }
 
@@ -130,12 +134,12 @@ async function placeCanonical(profile, upload, target, storage) {
 }
 
 async function claimReplica(profile, upload, target, storage) {
-  const key = `${upload.driveFileId}:${target.managerId}`;
+  const key = `${idOf(upload.storageConnectionId)}:${upload.driveFileId}:${target.managerId}`;
   await StorageReplica.init();
-  let row = await StorageReplica.findOne({ key }).lean();
+  let row = await StorageReplica.findOne({ sourceDriveFileId: upload.driveFileId, managerId: target.managerId, storageConnectionId: upload.storageConnectionId }).lean();
   const values = { key, sourceDriveFileId: upload.driveFileId, driveFolderId: target.folderId,
     companyId: profile.companyId, clientId: profile.userId, profileId: profile._id, storageId: upload.storageId,
-    managerId: target.managerId, sourceVersion: upload.version || 1 };
+    managerId: target.managerId, sourceVersion: upload.version || 1, storageConnectionId: upload.storageConnectionId };
   if (!row) {
     const driveFileId = await storage.generateFileId();
     try {
@@ -147,7 +151,8 @@ async function claimReplica(profile, upload, target, storage) {
   }
   if (!row) throw pendingError();
   if (idOf(row.companyId) !== idOf(profile.companyId) || idOf(row.clientId) !== idOf(profile.userId)
-    || idOf(row.profileId) !== idOf(profile._id) || idOf(row.storageId) !== idOf(upload.storageId)) throw pendingError("STORAGE_REFERENCE_CONFLICT");
+    || idOf(row.profileId) !== idOf(profile._id) || idOf(row.storageId) !== idOf(upload.storageId)
+    || idOf(row.storageConnectionId) !== idOf(upload.storageConnectionId)) throw pendingError("STORAGE_REFERENCE_CONFLICT");
   if (row.status === "completed") {
     const driveFileId = await storage.generateFileId();
     row = await StorageReplica.findOneAndUpdate({ _id: row._id, status: "completed" }, { $set: {
@@ -209,14 +214,16 @@ async function replicaRequired(row) {
   const profile = await loadProfile(row.profileId);
   if (!profile) return false;
   if (idOf(profile.companyId) !== idOf(row.companyId) || idOf(profile.userId) !== idOf(row.clientId)) throw pendingError("STORAGE_REFERENCE_CONFLICT");
-  if (!driveUploads(profile).some((upload) => upload.driveFileId === row.sourceDriveFileId && idOf(upload.storageId) === idOf(row.storageId))) return false;
+  const source = driveUploads(profile).find((upload) => upload.driveFileId === row.sourceDriveFileId && idOf(upload.storageId) === idOf(row.storageId)
+    && idOf(upload.storageConnectionId) === idOf(row.storageConnectionId));
+  if (!source) return false;
   // Missing/disabled primary accounts should defer deletion of otherwise valid
   // mirrors until an administrator fixes the assignment, rather than guess.
-  const placement = await resolveDocumentPlacement(profile, { ensureFolders: false });
+  const placement = await resolveDocumentPlacement(profile, { ensureFolders: false, storageConnectionId: row.storageConnectionId, category: source.category });
   return placement.primary.managerId !== idOf(row.managerId) && placement.targets.some((target) => target.managerId === idOf(row.managerId));
 }
 
-async function retireReplica(candidate, storage) {
+async function retireReplica(candidate) {
   const leaseToken = randomUUID(), now = new Date();
   const row = await StorageReplica.findOneAndUpdate({ _id: candidate._id, status: { $ne: "completed" }, ...availableLease("leaseUntil", now) }, {
     $set: { leaseToken, leaseUntil: new Date(now.getTime() + LEASE_MS) },
@@ -224,6 +231,8 @@ async function retireReplica(candidate, storage) {
   if (!row) return { removed: 0, deferred: 1, failed: 0 };
   const filter = { _id: row._id, leaseToken };
   try {
+    if (!ID.test(idOf(row.storageConnectionId))) throw pendingError("STORAGE_REFERENCE_UNBOUND");
+    const storage = await getDriveStorage({ companyId: idOf(row.companyId), storageConnectionId: idOf(row.storageConnectionId) });
     if (await replicaRequired(row)) {
       await StorageReplica.updateOne(filter, { $set: { leaseToken: "", leaseUntil: null } });
       return { removed: 0, deferred: 0, failed: 0 };
@@ -249,9 +258,10 @@ async function retireReplica(candidate, storage) {
   }
 }
 
-export async function isReplicaFileReferenced(driveFileId) {
+export async function isReplicaFileReferenced(driveFileId, { companyId, storageConnectionId } = {}) {
   await connectToDatabase();
-  return Boolean(await StorageReplica.findOne({ driveFileId, status: { $in: ["planned", "ready", "cleanup_pending"] } }).select("_id").lean());
+  if (!ID.test(idOf(companyId)) || !ID.test(idOf(storageConnectionId))) throw pendingError("STORAGE_REFERENCE_UNBOUND");
+  return Boolean(await StorageReplica.findOne({ driveFileId, companyId, storageConnectionId, status: { $in: ["planned", "ready", "cleanup_pending"] } }).select("_id").lean());
 }
 
 export async function queueDocumentPlacement(profileId) {
@@ -271,11 +281,12 @@ export async function synchronizeClientDocumentPlacement(profileId) {
   if (!profile) return { ...result, deferred: 1, code: "STORAGE_PLACEMENT_BUSY" };
   const leaseFilter = { _id: profile._id, "storagePlacement.leaseToken": leaseToken };
   try {
-    const storage = getDriveStorage();
     const originals = driveUploads(profile);
     if (originals.length) {
-      const placement = await resolveDocumentPlacement(profile);
       for (const upload of originals) {
+        if (!ID.test(idOf(upload.storageConnectionId))) throw pendingError("STORAGE_REFERENCE_UNBOUND");
+        const storage = await getDriveStorage({ companyId: idOf(profile.companyId), storageConnectionId: idOf(upload.storageConnectionId) });
+        const placement = await resolveDocumentPlacement(profile, { storageConnectionId: upload.storageConnectionId, category: upload.category });
         const placed = await placeCanonical(profile, upload, placement.primary, storage);
         result.moved += placed.moved;
         for (const target of placement.targets.slice(1)) result.copied += await ensureReplica(profile, upload, target, placed.metadata, storage);
@@ -283,12 +294,12 @@ export async function synchronizeClientDocumentPlacement(profileId) {
     }
     const rows = await StorageReplica.find({ profileId: profile._id, status: { $ne: "completed" } }).lean();
     for (const row of rows) {
-      const retired = await retireReplica(row, storage);
+      const retired = await retireReplica(row);
       result.removed += retired.removed; result.deferred += retired.deferred; result.failed += retired.failed;
     }
     if (result.failed || result.deferred) throw pendingError();
     const stable = { ...leaseFilter, ...scopeOf(profile), "documents.uploads": { $size: activeUploads(profile).length },
-      ...(originals.length ? { $and: originals.map((upload) => ({ "documents.uploads": { $elemMatch: { storageId: upload.storageId, driveFileId: upload.driveFileId } } })) } : {}) };
+      ...(originals.length ? { $and: originals.map((upload) => ({ "documents.uploads": { $elemMatch: { storageId: upload.storageId, driveFileId: upload.driveFileId, storageConnectionId: upload.storageConnectionId } } })) } : {}) };
     const completed = await ClientProfile.updateOne(stable, { $set: { "documents.driveLayoutPending": false, "documents.driveLayoutCheckedAt": new Date(),
       "documents.driveLayoutErrorCode": "", "storagePlacement.lastSyncedAt": new Date(), "storagePlacement.errorCode": "" } });
     if (completed.matchedCount === 0) throw pendingError();
@@ -307,7 +318,7 @@ export async function synchronizeClientDocumentPlacement(profileId) {
 // assignment changes. Orphan replica rows survive deleted profiles for cleanup.
 export async function reconcileDocumentPlacements({ limit = 25 } = {}) {
   await connectToDatabase();
-  const maximum = boundedLimit(limit), storage = getDriveStorage();
+  const maximum = boundedLimit(limit);
   const result = { inspected: 0, synced: 0, moved: 0, copied: 0, removed: 0, deferred: 0, failed: 0 };
   const profiles = await ClientProfile.find({ $or: [{ "documents.uploads.storageProvider": "google-drive" }, { "documents.driveLayoutPending": true }] })
     .select("_id").sort({ "documents.driveLayoutCheckedAt": 1, _id: 1 }).limit(maximum).lean();
@@ -322,7 +333,7 @@ export async function reconcileDocumentPlacements({ limit = 25 } = {}) {
   for (const row of rows) {
     if (visited.has(idOf(row.profileId))) continue;
     result.inspected += 1;
-    const retired = await retireReplica(row, storage);
+    const retired = await retireReplica(row);
     for (const key of ["removed", "deferred", "failed"]) result[key] += retired[key];
   }
   return result;

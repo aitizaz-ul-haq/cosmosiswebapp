@@ -1,10 +1,14 @@
 # Google Drive document storage — implementation and verification
 
+This is the historical integration and named-folder report. The current architecture, migration, configuration and verification are documented in [Company-specific Google Drive storage](company-specific-google-drive-storage.md). Nemesis retains the named hierarchy below; future companies use their own client/category layout.
+
 Reviewed 14 December 2026 against the supplied **Cosmosis – Google Drive Document Storage Integration** document, then updated for the requested company/manager/client folder organization and shared-manager copies.
 
 ## Readiness
 
-The storage implementation passes local automated checks, the production build, and live tests using invented documents only. Google authentication works and the configured private `Cosmosis Documents` root is accessible. Capacity at verification was **5,368,709,120 bytes (5 GiB)**, with **5,366,053,257 bytes available**; quota values change with account usage.
+The named-folder implementation passes **63 offline checks**, the production build, and **14 live test groups** using invented documents only. Google authentication works and the configured private `Cosmosis Documents` root is accessible. Capacity is **5,368,709,120 bytes (5 GiB)**, with approximately 5 GiB available at the latest live check; quota values change with account usage.
+
+The existing Drive reorganization is also complete: **four documents across two shared clients**, with **four shared-manager copies** verified in the correct named folders. The apply operation moved two originals and created two additional copies; the other placements were already current. All four original file IDs and application links remain unchanged. No originals were deleted and no profiles remain pending. Verification used folder/file metadata, ownership, sizes and matching MD5 checksums without downloading real document contents.
 
 Deployment still requires the private environment variables below. In particular, `CRON_SECRET` is absent from the current local configuration. `vercel.json` now declares a daily cleanup job; it only becomes active after production deployment with that secret configured. The deployed Vercel application's large upload/download behavior has not been tested from this workspace.
 
@@ -33,7 +37,7 @@ Deployment still requires the private environment variables below. In particular
 | `/api/client-documents/upload/[id]` | GET / PUT / DELETE | Owning client only: resume status, bounded chunk upload, cancellation |
 | `/api/client-documents/file/[id]` | GET / HEAD | Protected metadata and streaming; supports range reads and `download=1` |
 | `/api/client-documents/file/[id]` | DELETE | Own ongoing Drive document only; legacy documents are preserved |
-| `/api/storage/status` | GET | Active Super Admin only; quota and safe connection status |
+| `/api/storage/status?companyId=<company-id>` | GET | Active Super Admin only; company quota and safe connection status |
 | `/api/storage/reconcile` | POST | Active Super Admin only; run bounded folder/mirror synchronization and cleanup manually |
 | `/api/cron/reconcile-documents` | GET | Bearer `CRON_SECRET`; bounded folder/mirror synchronization and cleanup, no user session required |
 
@@ -68,7 +72,7 @@ The named-folder update additionally changes client assignment/sharing PATCH to 
 
 Run `node scripts/reorganize-drive-documents.cjs` for a read-only count/assignment plan. Add `--apply` to move the application's existing Drive documents into the named hierarchy and create shared-manager copies. It uses metadata and server-side copies without downloading real document contents. Re-running is idempotent. Legacy GridFS uploads and unrelated Drive files are excluded; old empty category folders are retained rather than deleting folders that might hold unrelated files. Names and credential values are not printed by the script.
 
-This review fixed the offline test loader's relative-import mocks and lint errors in three maintenance scripts, added cleanup/cron regression coverage, added `vercel.json`, and updated this report and `agent.md`. No production document behavior or frontend layout needed alteration.
+The initial recovery review fixed the offline test loader's relative-import mocks and lint errors in three maintenance scripts, added cleanup/cron regression coverage, added `vercel.json`, and updated this report and `agent.md`. The subsequent named-folder changes are described above; existing frontend designs remain intact.
 
 A subsequent Phase 6 runtime fix removes cleanup-triggered cancellation of the read-only document-list request, matching the other guarded loaders in this application. Late responses are discarded after unmount/account changes. Actual upload requests still cancel during cleanup; upload operation state is invalidated first. This fixes the reported development `AbortError` without changing the form design or Drive APIs.
 
@@ -82,27 +86,29 @@ Targeted lint and 11 additional fixture-only Chromium checks pass: text/PDF clos
 
 | Check | Result |
 |---|---|
-| `node scripts/check-document-storage.cjs` | **49 passed**, offline; real route/service/model code with isolated auth/DB/Drive doubles |
+| `node scripts/check-document-storage.cjs` | **63 passed**, offline; real route/service/model code with isolated auth/DB/Drive doubles, including named hierarchy, copies, move/retry and sharing lifecycle |
 | Browser upload transport | **7 passed**, mocked requests: small/large upload, lost response, authoritative offset, abort, invalid offset and stalled progress |
-| `node scripts/check-google-drive-live.cjs` | **12 check groups passed**, real Google Drive and MongoDB, invented test data only |
+| `node scripts/check-google-drive-live.cjs` | **14 check groups passed**, real Google Drive and MongoDB, invented test data only |
 | `node scripts/setup-google-drive.cjs`, twice | **Passed**; same root ID both times, no environment-file changes |
 | Full source and integration maintenance-script ESLint | **0 errors**; one existing `ProfilePage.js` hook dependency warning |
 | Isolated `npm run build` | **Passed**; existing non-fatal `/api/logs` dynamic-render diagnostic and Browserslist notice |
 
-The live run verified authentication/quota, all category folders, cross-instance concurrent folder idempotence, PDF/PNG upload, same-name isolation, MongoDB metadata round trips, protected provider metadata, full and range reads, replacement/version metadata, deletion, 3 MiB resumable chunks/status recovery and cleanup after an invented failed metadata write. All **five tracked dummy files**, their synthetic company hierarchy/cache records and dummy profile were removed; cleanup reported **zero failures**. The application root was retained. No real client document content was read.
+The latest live run verified authentication/quota, the named company/manager/client hierarchy without category folders, concurrent folder idempotence, application PDF/PNG upload, duplicate names, MongoDB metadata, physical shared copies and retry idempotence, signed protected full/range/HEAD/download requests, permission denial, sharing/reassignment/resharing, replacement/deletion of every managed copy, existing-file moves and resumable large uploads with mirrored content. All **16 tracked dummy files**, their synthetic folder hierarchy, storage rows, profile, three accounts and company were removed with **zero cleanup failures**. No global reconciliation of real profiles ran during these dummy tests. The application root was retained.
+
+After those tests passed, the existing documents were reorganized and independently verified as described in Readiness. A private metadata-only snapshot of their previous placement is retained at `/tmp/cosmosis-drive-layout-before-f1ee3cd6-401d-4944-81b9-554a818f5ed8.json` with mode 0600. Operational evidence is in `/tmp/cosmosis-drive-layout-applied.json` and `/tmp/cosmosis-drive-layout-verified.json`; the test summaries are in `/tmp/cosmosis-layout-offline-results.txt` and `/tmp/cosmosis-layout-live-results.json`. The isolated build directory was removed; the user's development server was retained.
 
 Security checks cover unauthenticated/wrong-role/inactive accounts, cross-company/other-client reads, manager assignment/sharing, private owner/folder metadata, invalid/spoofed content, expired upload sessions, concurrent requests, lost database acknowledgments, revoked-token and rate/quota errors, safe error redaction, and active-file preservation during cleanup. These are scoped integration checks, not an application-wide security audit.
 
 ## Deployment steps
 
 1. Configure the existing application environment variables, including `MONGODB_URI` and `JWT_SECRET`, in the intended Vercel environment.
-2. Configure server-only `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` and `GOOGLE_DRIVE_FOLDER_ID`. Copy private values using the hosting settings or a secret manager; do not add a `NEXT_PUBLIC_` prefix or commit them. `.env.local` is not deployed automatically.
+2. Configure server-only `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and the **existing** `STORAGE_ENCRYPTION_KEY`. Company refresh tokens and root IDs now reside in protected MongoDB connections; do not configure global refresh-token/root variables. Copy private values using hosting settings or a secret manager; do not add a `NEXT_PUBLIC_` prefix or commit them. `.env.local` is not deployed automatically.
 3. Configure a strong random **`CRON_SECRET`** in Vercel Production. The checked-in daily cron uses `GET /api/cron/reconcile-documents` at `0 0 * * *` UTC (approximately 05:00 Asia/Karachi). Vercel sends the bearer secret to the production endpoint after deployment. Daily cadence works within Hobby scheduling limits; exact start time may vary within the hour. See [securing Vercel cron jobs](https://vercel.com/docs/cron-jobs/manage-cron-jobs#securing-cron-jobs) and [cron scheduling limits](https://vercel.com/docs/cron-jobs/usage-and-pricing).
-4. Deploy the application, verify `/api/storage/status` as an active Super Admin, then verify one authenticated reconciliation invocation and inspect its `failed`/`deferred` and `placements` counts. The daily job processes bounded batches of up to 25 placement profiles, 25 replica candidates, 25 upload sessions and 25 deletion tasks per invocation; larger workloads need a suitably frequent scheduler or manual bounded runs. A failed invocation does not remove its durable retry records.
+4. Deploy the application, verify `/api/storage/status?companyId=<company-id>` as an active Super Admin, then verify one authenticated reconciliation invocation and inspect its `failed`/`deferred` and `placements` counts. The daily job processes bounded batches of up to 25 placement profiles, 25 replica candidates, 25 upload sessions and 25 deletion tasks per invocation; larger workloads need a suitably frequent scheduler or manual bounded runs. A failed invocation does not remove its durable retry records.
 5. Verify a synthetic upload above 4.5 MB, preview, full download and byte-range read on the deployed host. Local stream verification does not prove hosting runtime, time limit, proxy or plan behavior.
 
-For a fresh root configuration, run `node scripts/setup-google-drive.cjs` in a private server environment with the three OAuth variables. It tests authentication/quota, creates or reuses `Cosmosis Documents`, and writes only its ID to `.env.local` while preserving other settings. Re-running with the configured root does not create a second folder.
+For a new connection, use Document Storage Configuration in the existing Super Admin company forms. Run `node scripts/setup-google-drive.cjs --company-id=<company-id>` to verify and refresh an existing protected connection. Setup does not write global credentials/root settings or create a second configured root.
 
 No new Google Cloud setup was needed for the tested credentials. Before production, confirm the OAuth consent application's publishing/refresh-token policy in Google Cloud; this console state cannot be verified through the storage API. Keep the authorized `drive.file` scope. Reauthorization is necessary if the current refresh token is later revoked or expires. See [Google refresh-token expiration](https://developers.google.com/identity/protocols/oauth2#expiration).
 
-Existing application release blockers listed in `agent.md` §11 remain separate, including the public registration endpoint accepting a requested role and tracked credentials. This storage review did not change those routes or rotate account credentials.
+Other application issues listed in `agent.md` §11 remain separate. The company-storage refactor fixed the public registration privilege-escalation path by requiring an active persisted Super Admin. Tracked legacy credentials were not rotated by this task.

@@ -6,7 +6,6 @@ import { jwtVerify } from "jose";
 const PUBLIC_PATHS = [
   "/login",
   "/api/login",
-  "/api/register",
   "/api/requestdemo",
   "/api/cron",
 ];
@@ -26,6 +25,7 @@ const ROLE_RULES = {
     "/api/logout",
     "/api/verify-password",
     "/api/storage",
+    "/api/register",
   ], // full access
   supervisor: [
     "/dashboard",

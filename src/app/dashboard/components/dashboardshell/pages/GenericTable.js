@@ -2,7 +2,7 @@
 import { useTranslation } from "@/app/context/LanguageContext";
 
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useReactTable, getCoreRowModel, getPaginationRowModel } from "@tanstack/react-table";
 import TableModal from "./pagecomponents/tablemodal";
 import GenericTableLoader from "./pagecomponents/generictablecomps/generictableloader";
@@ -16,8 +16,15 @@ import { logUIAction } from "@/lib/logUIAction";
 import { getRoleLabel } from "@/lib/roles";
 import { useUser } from "@/app/context/UserContext";
 import { getDashboardPageSize } from "@/lib/dashboardPagination";
+import { EMPTY_COMPANY_STORAGE } from "./superadmin/CompanyDocumentStorage";
 
 const NO_FIELDS = [];
+const emptyCompanyForm = () => ({
+  name: "", legalName: "", tenantKey: "", status: "active", primaryContact: { fullName: "", email: "", phone: "" },
+  address: { line1: "", line2: "", city: "", stateOrProvince: "", postalCode: "", country: "" },
+  registrationNumber: "", taxId: "", website: "", logoUrl: "", brand: { primaryColor: "", secondaryColor: "", emailFromName: "" },
+  notes: "", documentStorage: { ...EMPTY_COMPANY_STORAGE },
+});
 
 export default function GenericTable({
   title = "Table",
@@ -56,36 +63,38 @@ export default function GenericTable({
   const [showAddCompanyModal, setShowAddCompanyModal] = useState(false);
   const [showAddUserModal, setShowAddUserModal] = useState(false);
   const [companies, setCompanies] = useState([]);
-  const [companyForm, setCompanyForm] = useState({
-    name: "",
-    legalName: "",
-    tenantKey: "",
-    status: "active",
-    primaryContact: { fullName: "", email: "", phone: "" },
-    address: {
-      line1: "",
-      line2: "",
-      city: "",
-      stateOrProvince: "",
-      postalCode: "",
-      country: "",
-    },
-    registrationNumber: "",
-    taxId: "",
-    website: "",
-    logoUrl: "",
-    brand: { primaryColor: "", secondaryColor: "", emailFromName: "" },
-    notes: "",
-  });
+  const [companyForm, setCompanyForm] = useState(emptyCompanyForm);
+  const [companySaving, setCompanySaving] = useState(false);
+  const [companyStorageBusy, setCompanyStorageBusy] = useState(false);
+  const savingCompany = useRef(false);
+  const companyOperation = useRef(0);
+  const companyOwner = `${user?.role || ""}:${user?.companyId || ""}:${user?.id || user?._id || ""}`;
+  const companyOwnerRef = useRef(companyOwner);
+  companyOwnerRef.current = companyOwner;
   const [userForm, setUserForm] = useState({
     username: "",
     passwordHash: "",
     role: "client",
     companyId: "",
+    documentCompanyIds: [],
     fullName: "",
     email: "",
     phone: "",
   });
+
+  useEffect(() => {
+    setShowAddCompanyModal(false);
+    setCompanyForm(emptyCompanyForm());
+    setCompanySaving(false); setCompanyStorageBusy(false); savingCompany.current = false;
+    companyOperation.current += 1;
+    return () => { companyOperation.current += 1; };
+  }, [companyOwner]);
+
+  const closeAddCompany = () => {
+    companyOperation.current += 1;
+    savingCompany.current = false; setCompanySaving(false); setCompanyStorageBusy(false);
+    setShowAddCompanyModal(false); setCompanyForm(emptyCompanyForm());
+  };
 
   useEffect(() => {
     if (!showAddUserModal) return;
@@ -114,7 +123,10 @@ export default function GenericTable({
 
   const handleUserChange = (key) => (e) => {
     const value = e?.target?.value ?? "";
-    setUserForm((prev) => ({ ...prev, [key]: value }));
+    setUserForm((prev) => ({ ...prev, [key]: value,
+      ...(key === "role" && value !== "supervisor" ? { documentCompanyIds: [] } : {}),
+      ...(key === "companyId" ? { documentCompanyIds: prev.documentCompanyIds.filter((id) => id !== value) } : {}),
+    }));
   };
 
   const isEmpty = (v) =>
@@ -150,14 +162,21 @@ export default function GenericTable({
 
   const handleCompanySubmit = async (e) => {
     e.preventDefault();
-    if (!isCompanyFormValid(companyForm)) return;
+    if (!isCompanyFormValid(companyForm) || savingCompany.current || companyStorageBusy) return;
+    const owner = companyOwner, version = ++companyOperation.current;
+    const isCurrent = () => companyOperation.current === version && companyOwnerRef.current === owner;
+    savingCompany.current = true; setCompanySaving(true);
+    const payload = { ...companyForm };
+    if (!payload.documentStorage?.accountEmail?.trim() && !payload.documentStorage?.refreshToken?.trim()) delete payload.documentStorage;
+    try {
     const res = await fetch("/api/companies", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify(companyForm),
+      body: JSON.stringify(payload),
     });
     const result = await res.json().catch(() => ({}));
+    if (!isCurrent()) return;
     if (!res.ok) {
       window.alert(tUi(result?.error || "Failed to create company"));
       return;
@@ -177,28 +196,14 @@ export default function GenericTable({
         email: companyForm.primaryContact?.email,
       },
     });
-    setCompanyForm({
-      name: "",
-      legalName: "",
-      tenantKey: "",
-      status: "active",
-      primaryContact: { fullName: "", email: "", phone: "" },
-      address: {
-        line1: "",
-        line2: "",
-        city: "",
-        stateOrProvince: "",
-        postalCode: "",
-        country: "",
-      },
-      registrationNumber: "",
-      taxId: "",
-      website: "",
-      logoUrl: "",
-      brand: { primaryColor: "", secondaryColor: "", emailFromName: "" },
-      notes: "",
-    });
+    setCompanyForm(emptyCompanyForm());
     setShowAddCompanyModal(false);
+    if (result.storageWarning) window.alert(tUi("The company was created, but Google Drive is not connected. Open Edit Company to complete the storage connection."));
+    } catch {
+      if (isCurrent()) window.alert(tUi("Failed to create company"));
+    } finally {
+      if (isCurrent()) { savingCompany.current = false; setCompanySaving(false); }
+    }
   };
 
   const handleUserSubmit = async (e) => {
@@ -208,6 +213,7 @@ export default function GenericTable({
       ...userForm,
       companyId: userForm.companyId || null,
     };
+    if (payload.role !== "supervisor") delete payload.documentCompanyIds;
     const res = await fetch("/api/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -233,6 +239,7 @@ export default function GenericTable({
         email: userForm.email,
         role: userForm.role,
         companyId: userForm.companyId || null,
+        ...(userForm.role === "supervisor" ? { documentCompanyIds: userForm.documentCompanyIds } : {}),
       },
     });
     setUserForm({
@@ -240,6 +247,7 @@ export default function GenericTable({
       passwordHash: "",
       role: "client",
       companyId: "",
+      documentCompanyIds: [],
       fullName: "",
       email: "",
       phone: "",
@@ -347,7 +355,9 @@ export default function GenericTable({
           form={companyForm}
           onChange={handleCompanyChange}
           onSubmit={handleCompanySubmit}
-          onClose={() => setShowAddCompanyModal(false)}
+          onClose={closeAddCompany}
+          canSubmit={!companySaving && !companyStorageBusy}
+          onStorageBusyChange={setCompanyStorageBusy}
         />
       )}
 

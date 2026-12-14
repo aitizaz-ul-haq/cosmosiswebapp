@@ -4,6 +4,7 @@ import { MAX_DOCUMENT_BYTES } from "@/lib/documentUploadRules";
 
 const DocumentUploadSessionSchema = new mongoose.Schema({
   companyId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
+  storageConnectionId: { type: mongoose.Schema.Types.ObjectId, ref: "StorageConnection", default: null, index: true },
   userId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
   profileId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
   uploadId: { type: String, required: true },
@@ -27,6 +28,7 @@ const DocumentUploadSessionSchema = new mongoose.Schema({
   replaceStorageId: { type: mongoose.Schema.Types.ObjectId, default: null },
   replaceVersion: { type: Number, default: null },
   replacedDriveFileId: { type: String, default: "" },
+  replacedStorageConnectionId: { type: mongoose.Schema.Types.ObjectId, ref: "StorageConnection", default: null },
   // Only set after remote cleanup or successful metadata persistence. TTL must
   // never erase the reconciliation record for a possibly orphaned Drive file.
   purgeAt: { type: Date, default: undefined },

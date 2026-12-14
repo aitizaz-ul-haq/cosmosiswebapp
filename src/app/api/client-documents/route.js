@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
 import { normalizeClientDocuments } from "@/lib/clientDocuments";
+import { documentReadScope } from "@/lib/documentAccess";
 import ClientProfile from "@/models/ClientProfile";
 import User from "@/models/User";
 
@@ -12,26 +13,35 @@ const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(va
 export async function GET(req) {
   const user = verifyToken(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  // Compliance Officers see every client in the company; Investment Managers only their own or shared clients.
+  // Explicit extra-company grants extend Compliance Officers' document reads.
+  // Investment Managers remain limited to their primary company's own/shared clients.
   if (!["supervisor", "rm"].includes(user.role) || !validId(user.companyId) || !validId(user.id)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const companyId = user.companyId.toLowerCase();
-  const query = { companyId };
-  if (user.role === "rm") {
-    const id = user.id.toLowerCase();
-    query.$or = [{ assignedToUserId: id }, { sharedWithUserIds: id }];
-  }
   try {
     await connectToDatabase();
+    const scope = await documentReadScope(user);
+    if (!scope) return NextResponse.json({ error: "Your account is unavailable." }, { status: 403 });
+    const query = { companyId: scope.companyFilter };
+    if (user.role === "rm") {
+      const id = user.id.toLowerCase();
+      query.$or = [{ assignedToUserId: id }, { sharedWithUserIds: id }];
+    }
     const profiles = await ClientProfile.find(query)
-      .select("_id userId documents.uploads")
-      .populate({ path: "userId", model: User, select: "_id fullName username", match: { companyId, role: "client" } })
+      .select("_id companyId userId documents.uploads")
       .sort({ createdAt: -1 })
       .lean();
-    return NextResponse.json({ clients: profiles.map(normalizeClientDocuments) }, { headers: { "Cache-Control": "private, no-store" } });
+    const users = profiles.length ? await User.find({
+      _id: { $in: profiles.map((profile) => profile.userId) }, companyId: scope.companyFilter, role: "client",
+    }).select("_id companyId fullName username").lean() : [];
+    const clientsByCompany = new Map(users.map((client) => [`${client.companyId}:${client._id}`, client]));
+    const clients = profiles.flatMap((profile) => {
+      const client = clientsByCompany.get(`${profile.companyId}:${profile.userId}`);
+      return client ? [normalizeClientDocuments({ ...profile, userId: client })] : [];
+    });
+    return NextResponse.json({ clients }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
-    console.error("Client documents request failed:", error?.message || "Unknown error");
+    console.error("Client documents request failed.");
     return NextResponse.json({ error: "Unable to load submitted documents. Please try again." }, { status: 500 });
   }
 }

@@ -109,6 +109,7 @@ const UploadSchema = new mongoose.Schema(
     },
     storageId: { type: mongoose.Schema.Types.ObjectId, default: null },
     storageProvider: { type: String, enum: ["gridfs", "google-drive"], default: "gridfs" },
+    storageConnectionId: { type: mongoose.Schema.Types.ObjectId, ref: "StorageConnection", default: null },
     driveFileId: { type: String, trim: true, default: "" },
     driveFolderId: { type: String, trim: true, default: "" },
     pendingDriveFolderId: { type: String, trim: true, default: "" },

@@ -1,5 +1,6 @@
 // Explicitly authorized live integration: create invented test data only, then
-// delete its tracked files, fresh company hierarchy, cache rows and dummy profile.
+// delete only its tracked files, invented manager folders, users and profile.
+// Nemesis's existing company/account/root and original documents are retained.
 // Never enumerate existing clients or read existing client document content.
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -24,11 +25,14 @@ async function content(stream) { const chunks = []; for await (const chunk of st
 
 async function main() {
   loadEnvConfig(ROOT, false, { info() {}, error() {} });
+  // Prove application operations no longer use either legacy global value.
+  delete process.env.GOOGLE_REFRESH_TOKEN;
+  delete process.env.GOOGLE_DRIVE_FOLDER_ID;
   const mongoose = require("mongoose");
   const runId = randomUUID();
-  const companyId = new mongoose.Types.ObjectId(), clientId = new mongoose.Types.ObjectId();
+  let companyId, companyName, storageConnectionId;
+  const clientId = new mongoose.Types.ObjectId();
   const profileId = new mongoose.Types.ObjectId(), managerId = new mongoose.Types.ObjectId(), sharedManagerId = new mongoose.Types.ObjectId();
-  const companyName = `Cosmosis integration ${runId}`;
   const clientName = `Invented Client ${runId}`, managerName = `Invented Manager ${runId}`, sharedManagerName = `Invented Shared Manager ${runId}`;
   const ownedFileIds = new Set(), cleanupFailures = [];
   const result = { runId, success: false, checks: {}, cleanup: {} };
@@ -60,14 +64,20 @@ async function main() {
     StorageCleanup = loadServerModule("src/models/StorageCleanup.js").default;
     Company = loadServerModule("src/models/Company.js").default;
     User = loadServerModule("src/models/User.js").default;
-    storage = service.getDriveStorage();
+    await connectToDatabase();
+    const company = await Company.findOne({ tenantKey: "nsam", legalName: /^Nemesis Asset Management$/i }).lean();
+    assert(company?.documentStorage?.storageConnectionId, "Nemesis must have a migrated company storage connection.");
+    companyId = company._id; companyName = company.name;
+    profileFilter.companyId = companyId;
+    storageConnectionId = String(company.documentStorage.storageConnectionId);
+    storage = await service.getDriveStorage({ companyId: String(companyId), storageConnectionId });
+    assert.equal(storage.layoutVersion, "manager-client-v2");
+    assert.equal((await storage.getAccountInfo()).accountEmail, "alternativeemailfortesting438@gmail.com");
     assert((await storage.testConnection()).connected);
     const quota = await storage.getStorageQuota();
     result.quota = { totalBytes: quota.totalBytes, usedBytes: quota.usedBytes, availableBytes: quota.availableBytes };
     result.rootFolderId = await storage.ensureRootFolder();
     result.checks.authenticationAndQuota = true;
-    await connectToDatabase();
-    await Company.create({ _id: companyId, name: companyName, tenantKey: `drive-live-${runId}`, createdBy: managerId });
     const passwordHash = require("bcryptjs").hashSync(randomUUID(), 4);
     await User.create([
       { _id: managerId, username: `drive-live-manager-${runId}`, passwordHash, role: "rm", companyId, companyName, fullName: managerName, isActive: true },
@@ -81,7 +91,8 @@ async function main() {
     const requestFolder = (category, shared = false) => ({ companyId: String(companyId), companyName,
       managerId: String(shared ? sharedManagerId : managerId), managerName: shared ? sharedManagerName : managerName,
       clientId: String(clientId), clientName, category });
-    const second = service.createGoogleDriveStorage({ rootFolderId: result.rootFolderId });
+    const credentials = await loadServerModule("src/lib/storage/storageConnections.js").resolveDriveConnectionCredentials({ companyId, storageConnectionId });
+    const second = service.createGoogleDriveStorage({ ...credentials, connectionId: storageConnectionId, rootFolderId: result.rootFolderId });
     const concurrent = await Promise.all([
       storage.ensureClientFolder(requestFolder("Identity")), second.ensureClientFolder(requestFolder("Identity")), storage.ensureClientFolder(requestFolder("Proof of Address")),
     ]);
@@ -90,8 +101,9 @@ async function main() {
     for (const category of service.DOCUMENT_CATEGORIES) assert.equal(await second.ensureClientFolder(requestFolder(category)), clientFolderId);
     const sharedFolderId = await storage.ensureClientFolder(requestFolder("Identity", true));
     assert.notEqual(clientFolderId, sharedFolderId);
-    const rows = await StorageFolder.find({ companyId }).lean();
-    assert.equal(rows.length, 5); assert.equal(new Set(rows.map((row) => row.driveFolderId)).size, 5);
+    const rows = await StorageFolder.find({ companyId, managerId: { $in: [managerId, sharedManagerId] } }).lean();
+    assert.equal(rows.length, 4); assert.equal(new Set(rows.map((row) => row.driveFolderId)).size, 4);
+    assert(rows.every((row) => String(row.storageConnectionId) === storageConnectionId));
     const clientFolder = await storage.getFileMetadata(clientFolderId), managerFolder = await storage.getFileMetadata(clientFolder.parents[0]);
     const companyFolder = await storage.getFileMetadata(managerFolder.parents[0]);
     assert.equal(clientFolder.name, `${clientName} [${clientId}]`); assert.equal(managerFolder.name, `${managerName} [${managerId}]`); assert.equal(companyFolder.name, `${companyName} [${companyId}]`);
@@ -107,6 +119,7 @@ async function main() {
       const profile = await ClientProfile.findOne(profileFilter).lean();
       const document = profile.documents.uploads.find((row) => String(row.storageId) === done.document.url.split("/").at(-1));
       assert(document); assert.equal(document.driveFolderId, clientFolderId); assert.equal(String(document.driveManagerId), String(managerId));
+      assert.equal(String(document.storageConnectionId), storageConnectionId);
       return document;
     };
     const firstPdf = await upload("cosmosis-dummy.pdf", pdf, "Identity");
@@ -196,6 +209,7 @@ async function main() {
     const largeCopy = (await readyReplicas()).find((entry) => entry.sourceDriveFileId === largeSaved.driveFileId); assert(largeCopy);
     assert.equal(hash(await content(await storage.getFileStream(largeCopy.driveFileId))), hash(large));
     result.checks.applicationResumableChunksAndSharedCopy = true;
+    result.checks.companyConnectionWithoutGlobalTokenOrRoot = true;
     result.success = true;
   } catch (error) {
     const safe = safeStorageError?.(error);
@@ -210,16 +224,16 @@ async function main() {
       }
       if (StorageFolder) {
         try {
-          const rows = await StorageFolder.find({ companyId }).lean();
-          const companyFolder = rows.find((row) => !row.clientId && !row.managerId);
-          if (companyFolder) {
-            const metadata = await storage.getFileMetadata(companyFolder.driveFolderId);
-            if (metadata.appProperties?.companyId !== String(companyId)) throw new Error("Unconfirmed test folder ownership");
-            await storage.deleteFile(companyFolder.driveFolderId);
+          const rows = await StorageFolder.find({ companyId, managerId: { $in: [managerId, sharedManagerId] } }).lean();
+          const managerFolders = rows.filter((row) => !row.clientId && [String(managerId), String(sharedManagerId)].includes(String(row.managerId)));
+          for (const folder of managerFolders) {
+            const metadata = await storage.getFileMetadata(folder.driveFolderId);
+            if (metadata.appProperties?.companyId !== String(companyId) || metadata.appProperties?.managerId !== String(folder.managerId)) throw new Error("Unconfirmed test folder ownership");
+            await storage.deleteFile(folder.driveFolderId);
           }
-          result.cleanup.syntheticFolderHierarchyRemoved = Boolean(companyFolder);
+          result.cleanup.syntheticManagerFoldersRemoved = managerFolders.length;
           if (!cleanupFailures.length) {
-            await StorageFolder.deleteMany({ companyId });
+            await StorageFolder.deleteMany({ companyId, managerId: { $in: [managerId, sharedManagerId] } });
             await StorageReplica?.deleteMany({ companyId, profileId });
             await DocumentUploadSession?.deleteMany({ companyId, profileId });
             await StorageCleanup?.deleteMany({ companyId, profileId });
@@ -236,10 +250,7 @@ async function main() {
       try { await User.deleteMany({ _id: { $in: [clientId, managerId, sharedManagerId] }, companyId }); result.cleanup.syntheticAccountsRemoved = true; }
       catch { cleanupFailures.push({ type: "dummy-accounts", id: String(companyId) }); }
     }
-    if (Company) {
-      try { await Company.deleteOne({ _id: companyId, tenantKey: `drive-live-${runId}` }); result.cleanup.syntheticCompanyRemoved = true; }
-      catch { cleanupFailures.push({ type: "dummy-company", id: String(companyId) }); }
-    }
+    result.cleanup.existingCompanyAndConnectionRetained = true;
     result.cleanup.trackedDummyFiles = ownedFileIds.size;
     result.cleanup.rootFolderRetained = true;
     result.cleanup.failures = cleanupFailures;

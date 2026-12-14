@@ -2,20 +2,30 @@
 import { UiText, useTranslation } from "@/app/context/LanguageContext";
 
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useUser } from "@/app/context/UserContext";
 import GenericTable from "./GenericTable";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import { Icon, ModalButton, ModalShell } from "./modalkit/ModalKit";
 import { CompanyFormFields } from "./superadmin/SuperadminForms";
 import { logUIAction } from "@/lib/logUIAction";
+import { companyStorageStatusLabel } from "./superadmin/CompanyDocumentStorage";
 
 export default function CompaniesPage() {
   const { t: tUi } = useTranslation();
+  const { user } = useUser();
+  const identity = `${user?.role || ""}:${user?.id || user?._id || ""}`;
+  const identityRef = useRef(identity);
+  identityRef.current = identity;
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editCompanyId, setEditCompanyId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [storageBusy, setStorageBusy] = useState(false);
+  const editOperation = useRef(0);
+  const editPending = useRef(false);
   const [editForm, setEditForm] = useState({
     name: "",
     legalName: "",
@@ -112,19 +122,28 @@ export default function CompaniesPage() {
       website: company.website || "",
       logoUrl: company.logoUrl || "",
       notes: company.notes || "",
+      documentStorage: company.documentStorage || null,
     });
     setShowEditModal(true);
+    setStorageBusy(false);
   };
 
   const handleEditSubmit = async (e) => {
     e.preventDefault();
-    if (!editCompanyId) return;
-    const res = await fetch(`/api/companies?id=${encodeURIComponent(editCompanyId)}`, {
+    if (!editCompanyId || editPending.current || storageBusy) return;
+    const owner = identity, companyId = editCompanyId, operation = ++editOperation.current;
+    const isCurrent = () => identityRef.current === owner && editOperation.current === operation;
+    editPending.current = true; setEditSaving(true);
+    const payload = { ...editForm };
+    delete payload.documentStorage;
+    try {
+    const res = await fetch(`/api/companies?id=${encodeURIComponent(companyId)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(editForm),
+      body: JSON.stringify(payload),
     });
     const result = await res.json().catch(() => ({}));
+    if (!isCurrent()) return;
     if (!res.ok) {
       window.alert(tUi(result?.error || "Failed to update company"));
       return;
@@ -146,19 +165,32 @@ export default function CompaniesPage() {
     });
     setShowEditModal(false);
     setEditCompanyId(null);
+    } catch {
+      if (isCurrent()) window.alert(tUi("Failed to update company"));
+    } finally {
+      if (isCurrent()) { editPending.current = false; setEditSaving(false); }
+    }
   };
 
   const closeEditModal = () => {
+    editOperation.current += 1; editPending.current = false;
+    setEditSaving(false); setStorageBusy(false);
     setShowEditModal(false);
     setEditCompanyId(null);
   };
 
   useEffect(() => {
-    fetch("/api/companies")
+    let active = true;
+    setCompanies([]); setLoading(true); setShowEditModal(false); setEditCompanyId(null); setDeleteTarget(null);
+    editOperation.current += 1; editPending.current = false; setEditSaving(false); setStorageBusy(false);
+    if (user?.role !== "superadmin") { setLoading(false); return () => { active = false; }; }
+    fetch("/api/companies", { credentials: "include", cache: "no-store" })
       .then((res) => res.json())
-      .then((data) => setCompanies(data.companies || []))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((data) => { if (active) setCompanies(data.companies || []); })
+      .catch(() => { if (active) setCompanies([]); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; editOperation.current += 1; };
+  }, [identity, user?.role]);
 
   const tableTitle ="Companies";
   const tableDescription = "All companies in the system. Search, filter, and manage companies here.";
@@ -171,6 +203,8 @@ export default function CompaniesPage() {
     { accessorKey: "primaryContact.fullName", header: "Primary Contact" },
     { accessorKey: "primaryContact.email", header: "Email" },
     { accessorKey: "primaryContact.phone", header: "Phone" },
+    { id: "documentStorage", header: "Document Storage", accessorFn: (company) => `${companyStorageStatusLabel(company.documentStorage)} ${company.documentStorage?.accountEmail || ""}`,
+      cell: ({ row }) => <span className="company-storage-table"><span><UiText text={companyStorageStatusLabel(row.original.documentStorage)} /></span><small>{row.original.documentStorage?.accountEmail || ""}</small></span> },
     {
       id: "actions",
       header: "Actions",
@@ -203,7 +237,7 @@ export default function CompaniesPage() {
   ];
 
   return (
-    <div>
+    <div className="company-management-page">
       <GenericTable
         title={tableTitle}
         description={tableDescription}
@@ -231,7 +265,7 @@ export default function CompaniesPage() {
           footer={
             <>
               <ModalButton variant="danger" onClick={closeEditModal}><UiText text={"Cancel"} /></ModalButton>
-              <ModalButton variant="primary" icon="save" type="submit"><UiText text={"Save Changes"} /></ModalButton>
+              <ModalButton variant="primary" icon="save" type="submit" disabled={editSaving || storageBusy}><UiText text={"Save Changes"} /></ModalButton>
             </>
           }
         >
@@ -239,6 +273,12 @@ export default function CompaniesPage() {
             form={editForm}
             onChange={handleEditChange}
             mode="edit"
+            companyId={editCompanyId}
+            onStorageBusyChange={setStorageBusy}
+            onStorageUpdated={(documentStorage) => {
+              setEditForm((current) => ({ ...current, documentStorage }));
+              setCompanies((current) => current.map((company) => company._id === editCompanyId ? { ...company, documentStorage } : company));
+            }}
           />
         </ModalShell>
       )}

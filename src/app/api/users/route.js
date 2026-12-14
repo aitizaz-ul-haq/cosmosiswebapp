@@ -5,7 +5,49 @@ import { verifyToken } from "@/lib/auth";
 import User from "@/models/User";
 import Company from "@/models/Company";
 import ClientProfile from "@/models/ClientProfile";
+import Log from "@/models/Log";
 import mongoose from "mongoose";
+
+const userRoles = new Set(["superadmin", "supervisor", "rm", "client"]);
+const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
+const hasDocumentAssignments = (body) => Object.hasOwn(body, "documentCompanyIds");
+const badInput = (message, status = 400) => Object.assign(new Error(message), { requestStatus: status });
+
+async function bodyObject(req) {
+  let body;
+  try { body = await req.json(); } catch { throw badInput("Invalid JSON body"); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw badInput("An object body is required");
+  if (Object.keys(body).some((key) => key.startsWith("$") || key.includes("."))) throw badInput("Unsupported update fields");
+  return body;
+}
+
+async function activeAdministrator(actor) {
+  if (actor?.role !== "superadmin" || !validId(actor.id)) return false;
+  return Boolean(await User.findOne({ _id: actor.id, role: "superadmin", isActive: { $ne: false } }).select("_id").lean());
+}
+
+async function documentAssignments(body, role, primaryCompanyId) {
+  if (role !== "supervisor") throw badInput("Additional document access is available only for Compliance Officers");
+  const values = body.documentCompanyIds;
+  if (!Array.isArray(values) || values.length > 20 || values.some((value) => !validId(value))) {
+    throw badInput("documentCompanyIds must contain at most 20 company IDs");
+  }
+  const ids = [...new Set(values.map((value) => value.toLowerCase()))].filter((value) => value !== String(primaryCompanyId).toLowerCase());
+  if (ids.length) {
+    const companies = await Company.find({ _id: { $in: ids } }).select("_id").lean();
+    if (companies.length !== ids.length) throw badInput("An assigned document company was not found", 404);
+  }
+  return ids;
+}
+
+async function auditDocumentAssignments(actor, targetId, companyId, before, after) {
+  const previous = (before || []).map(String).sort(), current = (after || []).map(String).sort();
+  if (JSON.stringify(previous) === JSON.stringify(current)) return;
+  await Log.create({ userId: actor.id, role: "superadmin", companyId: companyId || null,
+    action: "officer_document_access_updated", actionTitle: "Update Compliance Officer Document Access",
+    metadata: { targetUserId: String(targetId), previousCompanyIds: previous, documentCompanyIds: current } })
+    .catch(() => console.error("Document access audit failed"));
+}
 
 export async function POST(req) {
   const tokenUser = verifyToken(req);
@@ -13,7 +55,12 @@ export async function POST(req) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const requestBody = await req.json();
+  let requestBody;
+  try { requestBody = await bodyObject(req); }
+  catch (error) { return NextResponse.json({ error: error.message }, { status: error.requestStatus || 400 }); }
+  if (hasDocumentAssignments(requestBody) && tokenUser.role !== "superadmin") {
+    return NextResponse.json({ error: "Only Super Admins can assign document access" }, { status: 403 });
+  }
   // console.log("[POST /api/users] body", requestBody);
   const {
     username,
@@ -27,10 +74,11 @@ export async function POST(req) {
     assignedToUserId,
   } = requestBody;
   const rawPassword = password ?? passwordHash;
-  const normalizedUsername = username?.trim()?.toLowerCase() || "";
-  const normalizedFullName = fullName?.trim() || "";
-  const normalizedEmail = email?.trim()?.toLowerCase() || "";
-  const normalizedPhone = phone?.trim() || "";
+  const normalizedUsername = typeof username === "string" ? username.trim().toLowerCase() : "";
+  const normalizedFullName = typeof fullName === "string" ? fullName.trim() : "";
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  const normalizedPhone = typeof phone === "string" ? phone.trim() : "";
+  if (!userRoles.has(role)) return NextResponse.json({ error: "Invalid role" }, { status: 400 });
 
   const missingFields = [];
   if (!normalizedUsername) missingFields.push("username");
@@ -81,8 +129,9 @@ export async function POST(req) {
 
   try {
     await connectToDatabase();
-
-    const hashedPassword = await bcrypt.hash(rawPassword, 10);
+    if (tokenUser.role === "superadmin" && !await activeAdministrator(tokenUser)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
     const resolvedCompanyId = isClientCreation
       ? tokenUser.companyId || null
@@ -101,12 +150,17 @@ export async function POST(req) {
       return NextResponse.json({ error: "companyId is required" }, { status: 400 });
     }
 
+    const assignments = hasDocumentAssignments(requestBody)
+      ? await documentAssignments(requestBody, role, resolvedCompanyId) : [];
+    const hashedPassword = await bcrypt.hash(rawPassword, 10);
+
     const newUser = new User({
       username: normalizedUsername,
       passwordHash: hashedPassword,
       role,
       companyId: resolvedCompanyId,
       companyName: resolvedCompanyName,
+      documentCompanyIds: assignments,
       fullName: normalizedFullName,
       email: normalizedEmail,
       phone: normalizedPhone,
@@ -115,6 +169,7 @@ export async function POST(req) {
     });
 
     await newUser.save();
+    if (tokenUser.role === "superadmin") await auditDocumentAssignments(tokenUser, newUser._id, resolvedCompanyId, [], assignments);
 
     if (isClientCreation) {
       const creatorUser = await User.findById(tokenUser.id).select("fullName username");
@@ -176,9 +231,11 @@ export async function POST(req) {
         fullName: newUser.fullName,
         email: newUser.email,
         phone: newUser.phone,
+        ...(tokenUser.role === "superadmin" ? { documentCompanyIds: newUser.documentCompanyIds || [] } : {}),
       },
     });
   } catch (err) {
+    if (err?.requestStatus) return NextResponse.json({ error: err.message }, { status: err.requestStatus });
     console.error("Create user error:", err);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
@@ -192,6 +249,9 @@ export async function GET(req) {
 
   try {
     await connectToDatabase();
+    if (tokenUser.role === "superadmin" && !await activeAdministrator(tokenUser)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
     const { searchParams } = new URL(req.url);
     const roleFilter = searchParams.get("role");
@@ -223,16 +283,18 @@ export async function GET(req) {
     }
 
     const users = await User.find(query)
-      .select("username fullName email phone role companyId companyName isActive")
+      .select(`username fullName email phone role companyId companyName isActive${tokenUser.role === "superadmin" ? " +documentCompanyIds" : ""}`)
       .populate("companyId", "name")
       .lean();
 
     const normalizedUsers = users.map((user) => {
+      const { documentCompanyIds, ...safeUser } = user;
       const companyId = user.companyId?._id || user.companyId || null;
       const companyName = user.companyName || user.companyId?.name || "";
 
       return {
-        ...user,
+        ...safeUser,
+        ...(tokenUser.role === "superadmin" ? { documentCompanyIds: documentCompanyIds || [] } : {}),
         companyId,
         companyName,
         fullName: user.fullName || user.username || "",
@@ -305,10 +367,16 @@ export async function PATCH(req) {
   }
 
   try {
-    const body = await req.json();
+    const body = await bodyObject(req);
+    if (hasDocumentAssignments(body) && tokenUser.role !== "superadmin") {
+      return NextResponse.json({ error: "Only Super Admins can assign document access" }, { status: 403 });
+    }
     await connectToDatabase();
+    if (tokenUser.role === "superadmin" && !await activeAdministrator(tokenUser)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
-    const user = await User.findById(id);
+    const user = await User.findById(id).select("+documentCompanyIds");
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
@@ -369,6 +437,7 @@ export async function PATCH(req) {
     }
 
     const nextRole = update.role ?? user.role;
+    if (!userRoles.has(nextRole)) return NextResponse.json({ error: "Invalid role" }, { status: 400 });
     let nextCompanyId = update.companyId ?? user.companyId ?? null;
     let nextCompanyName = user.companyName ?? null;
 
@@ -388,17 +457,24 @@ export async function PATCH(req) {
     update.role = nextRole;
     update.companyId = nextCompanyId;
     update.companyName = nextCompanyName;
+    const previousAssignments = user.documentCompanyIds || [];
+    update.documentCompanyIds = hasDocumentAssignments(body)
+      ? await documentAssignments(body, nextRole, nextCompanyId)
+      : nextRole === "supervisor" ? previousAssignments.filter((value) => String(value) !== String(nextCompanyId)) : [];
 
     const updatedUser = await User.findByIdAndUpdate(id, update, {
       new: true,
       runValidators: true,
-    }).select("username fullName email phone role companyId companyName");
+    }).select(`username fullName email phone role companyId companyName${tokenUser.role === "superadmin" ? " +documentCompanyIds" : ""}`);
+    if (tokenUser.role === "superadmin") await auditDocumentAssignments(tokenUser, id, nextCompanyId, previousAssignments, update.documentCompanyIds);
 
+    const { documentCompanyIds: updatedAssignments, ...safeUpdatedUser } = updatedUser?.toObject() || {};
     const normalizedUser = updatedUser
       ? {
-          ...updatedUser.toObject(),
+          ...safeUpdatedUser,
           companyId: updatedUser.companyId?._id || updatedUser.companyId || null,
           companyName: updatedUser.companyName || "",
+          ...(tokenUser.role === "superadmin" ? { documentCompanyIds: updatedAssignments || [] } : {}),
         }
       : null;
 
@@ -407,6 +483,7 @@ export async function PATCH(req) {
       user: normalizedUser,
     });
   } catch (err) {
+    if (err?.requestStatus) return NextResponse.json({ error: err.message }, { status: err.requestStatus });
     if (err?.code === 11000) {
       return NextResponse.json({ error: "Username already exists" }, { status: 409 });
     }

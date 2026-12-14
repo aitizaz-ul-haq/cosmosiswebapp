@@ -168,6 +168,17 @@
     "{value0} finns inte i {value1} det datumet (tidsomställning).",
     "{value0}, {value1} konumunda o tarihte mevcut değil (saat değişikliği)."
   ],
+  "Open Document in New Tab": [
+    "Dokument in neuem Tab öffnen",
+    "Ouvrir le document dans un nouvel onglet",
+    "Abrir documento en una pestaña nueva",
+    "Apri documento in una nuova scheda",
+    "Otwórz dokument w nowej karcie",
+    "Document in nieuw tabblad openen",
+    "Abrir documento num novo separador",
+    "Öppna dokument i ny flik",
+    "Belgeyi yeni sekmede aç"
+  ],
   "The selected date and time has already passed.": [
     "Das gewählte Datum und die Uhrzeit liegen bereits in der Vergangenheit.",
     "La date et l’heure sélectionnées sont déjà passées.",

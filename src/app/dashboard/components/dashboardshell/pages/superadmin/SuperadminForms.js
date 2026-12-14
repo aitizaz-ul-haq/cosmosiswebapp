@@ -12,6 +12,8 @@ import {
   ModalShell,
   ModalTextarea,
 } from "../modalkit/ModalKit";
+import CompanyDocumentStorage from "./CompanyDocumentStorage";
+import { useUser } from "@/app/context/UserContext";
 
 const valueAt = (form, path) =>
   path.split(".").reduce((value, key) => value?.[key], form) ?? "";
@@ -29,7 +31,7 @@ function CompanyInput({ form, onChange, path, label, icon }) {
   );
 }
 
-export function CompanyFormFields({ form, onChange, mode = "create" }) {
+export function CompanyFormFields({ form, onChange, mode = "create", companyId, onStorageUpdated, onStorageBusyChange }) {
   const input = (path, label, icon) => (
     <CompanyInput form={form} onChange={onChange} path={path} label={label} icon={icon} />
   );
@@ -102,6 +104,9 @@ export function CompanyFormFields({ form, onChange, mode = "create" }) {
         </ModalSection>
       ) : null}
 
+      <CompanyDocumentStorage key={companyId || "new-company"} mode={mode} companyId={companyId} value={form.documentStorage}
+        onChange={onChange} onUpdated={onStorageUpdated} onBusyChange={onStorageBusyChange} />
+
       <ModalSection
         icon="file"
         title="Additional information"
@@ -124,8 +129,11 @@ export function CompanyFormFields({ form, onChange, mode = "create" }) {
 
 export function UserFormFields({ form, onChange, companies = [], mode = "create" }) {
   const { t: tUi } = useTranslation();
+  const { user } = useUser();
   const editing = mode === "edit";
   const passwordKey = editing ? "password" : "passwordHash";
+  const documentCompanies = companies.filter((company) => String(company._id) !== String(form.companyId));
+  const selectedDocumentCompanies = Array.isArray(form.documentCompanyIds) ? form.documentCompanyIds : [];
 
   return (
     <>
@@ -167,11 +175,34 @@ export function UserFormFields({ form, onChange, companies = [], mode = "create"
           </ModalSelect>
         </ModalGrid>
       </ModalSection>
+
+      {user?.role === "superadmin" && form.role === "supervisor" ? (
+        <ModalSection icon="file" tone="violet" title="Additional document access"
+          description="Officers can view documents from these companies. Other workflows use the primary company.">
+          <div className="mk-check-list" role="group" aria-label={tUi("Additional document access")}>
+            {documentCompanies.map((company) => {
+              const id = String(company._id);
+              const checked = selectedDocumentCompanies.includes(id);
+              return (
+                <label className="mk-check" key={id}>
+                  <input type="checkbox" checked={checked}
+                    disabled={!checked && selectedDocumentCompanies.length >= 20}
+                    onChange={(event) => onChange("documentCompanyIds")({ target: { value: event.target.checked
+                      ? [...selectedDocumentCompanies, id]
+                      : selectedDocumentCompanies.filter((selected) => selected !== id) } })} />
+                  <span>{company.name}</span>
+                </label>
+              );
+            })}
+            {!documentCompanies.length ? <p className="mk-hint"><UiText text={"No additional companies available."} /></p> : null}
+          </div>
+        </ModalSection>
+      ) : null}
     </>
   );
 }
 
-export function AddCompanyModal({ form, onChange, onSubmit, onClose, canSubmit = true }) {
+export function AddCompanyModal({ form, onChange, onSubmit, onClose, canSubmit = true, onStorageBusyChange }) {
   return (
     <ModalShell
       as="form"
@@ -191,7 +222,7 @@ export function AddCompanyModal({ form, onChange, onSubmit, onClose, canSubmit =
         </>
       )}
     >
-      <CompanyFormFields form={form} onChange={onChange} />
+      <CompanyFormFields form={form} onChange={onChange} onStorageBusyChange={onStorageBusyChange} />
     </ModalShell>
   );
 }

@@ -4,6 +4,7 @@ import { PassThrough, Readable } from "node:stream";
 import { drive as createDriveApi, auth as googleAuth } from "googleapis/build/src/apis/drive";
 import { connectToDatabase } from "@/lib/mongodb";
 import StorageFolder from "@/models/StorageFolder";
+import { CompanyStorageError, resolveDriveConnectionCredentials, recordDriveConnectionFailure } from "./storageConnections";
 import { DOCUMENT_CATEGORIES } from "@/lib/storage/documentCategories";
 
 const FOLDER_TYPE = "application/vnd.google-apps.folder";
@@ -26,6 +27,7 @@ export class StorageError extends Error {
 const upstreamStatus = (error) => Number(error?.response?.status || error?.status || error?.code) || 0;
 export function safeStorageError(error) {
   if (error instanceof StorageError) return error;
+  if (error instanceof CompanyStorageError) return new StorageError(error.code, error.message, error.status, error.retryable);
   const status = upstreamStatus(error);
   const body = error?.response?.data;
   const reason = body?.error?.errors?.[0]?.reason || body?.error?.status || body?.error || "";
@@ -89,10 +91,9 @@ function uploadState(response, total) {
   throw safeStorageError({ response });
 }
 
-function oauthClient() {
+function oauthClient(refreshToken) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const refreshToken = process.env.GOOGLE_REFRESH_TOKEN;
   if (!clientId || !clientSecret || !refreshToken) {
     throw new StorageError("STORAGE_NOT_CONFIGURED", "Document storage has not been configured. Please contact your administrator.", 503);
   }
@@ -105,16 +106,24 @@ function oauthClient() {
 // Inject API clients, folder storage and the DB connector to test without network
 // traffic or a real MongoDB. All external failures leave this boundary sanitized.
 export function createGoogleDriveStorage(options = {}) {
-  const auth = options.auth || (options.drive ? null : oauthClient());
+  const auth = options.auth || (options.drive ? null : oauthClient(options.refreshToken));
   const drive = options.drive || createDriveApi({ version: "v3", auth, timeout: 30000 });
   const folderStore = options.folderStore || StorageFolder;
   const connectDatabase = options.connectDatabase || (options.folderStore ? async () => {} : connectToDatabase);
-  const configuredRoot = options.rootFolderId !== undefined ? options.rootFolderId : process.env.GOOGLE_DRIVE_FOLDER_ID;
+  const configuredRoot = options.rootFolderId;
   const rootFolderId = String(configuredRoot || "").trim();
-  const accountKey = options.accountKey || digest(`${process.env.GOOGLE_CLIENT_ID || ""}:${process.env.GOOGLE_REFRESH_TOKEN || ""}`);
+  const rootFolderName = String(options.rootFolderName || "Cosmosis Documents").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 160) || "Cosmosis Documents";
+  const storageConnectionId = String(options.connectionId || options.storageConnectionId || "");
+  const companyId = String(options.companyId || "");
+  const layoutVersion = options.layoutVersion || "manager-client-v2";
+  const accountKey = options.accountKey || storageConnectionId || digest(`${process.env.GOOGLE_CLIENT_ID || ""}:${options.refreshToken || ""}`);
   let rootPromise;
   const run = async (operation) => {
-    try { return await operation(); } catch (error) { throw safeStorageError(error); }
+    try { return await operation(); } catch (error) {
+      const failure = safeStorageError(error);
+      try { await options.onError?.(failure); } catch { /* Status persistence must not expose an upstream error. */ }
+      throw failure;
+    }
   };
   const request = async (params) => {
     if (!auth?.request) throw new StorageError("STORAGE_NOT_CONFIGURED", "Document storage authentication is unavailable.", 503);
@@ -158,6 +167,7 @@ export function createGoogleDriveStorage(options = {}) {
         record = await resolveQuery(folderStore.findOneAndUpdate({ key }, { $setOnInsert: {
           key, driveFolderId, name, parentId: parentId || null, companyId: companyId || null,
           managerId: managerId || null, clientId: clientId || null, category: category || "", ready: Boolean(existingFolderId),
+          ...(storageConnectionId ? { storageConnectionId } : {}),
         } }, { upsert: true, new: true, setDefaultsOnInsert: true }));
       } catch (error) {
         if (error?.code !== 11000) throw error;
@@ -200,11 +210,11 @@ export function createGoogleDriveStorage(options = {}) {
       // drive.file exposes this application's files only. The private marker
       // prevents adopting an unrelated folder that happens to have the same name.
       const response = await drive.files.list({
-        q: `trashed = false and mimeType = '${FOLDER_TYPE}' and name = 'Cosmosis Documents' and appProperties has { key='cosmosis' and value='documents-v1' } and 'root' in parents`,
+        q: `trashed = false and mimeType = '${FOLDER_TYPE}' and name = '${escapeQuery(rootFolderName)}' and appProperties has { key='cosmosis' and value='documents-v1' } and 'root' in parents`,
         fields: "files(id,name,mimeType,parents)", pageSize: 100, orderBy: "createdTime",
       });
       const existingFolderId = response.data?.files?.[0]?.id;
-      return ensureFolder({ key, name: "Cosmosis Documents", existingFolderId });
+      return ensureFolder({ key, name: rootFolderName, existingFolderId });
     }).catch((error) => { rootPromise = null; throw error; });
     return rootPromise;
   };
@@ -214,7 +224,13 @@ export function createGoogleDriveStorage(options = {}) {
       throw new StorageError("STORAGE_INVALID_REQUEST", "Invalid document company, client or category.", 400);
     }
     const company = companyId.toLowerCase(), client = clientId.toLowerCase();
+    if (options.companyId && company !== String(options.companyId).toLowerCase()) throw new StorageError("STORAGE_COMPANY_MISMATCH", "Document storage is unavailable for this company.", 403);
     const root = await ensureRootFolder();
+    if (layoutVersion === "client-category-v1") {
+      const key = `${storageConnectionId || root}:client:${client}`;
+      const clientFolder = await ensureFolder({ key, name: client, parentId: root, companyId: company, clientId: client });
+      return ensureFolder({ key: `${key}:category:${category}`, name: category, parentId: clientFolder, companyId: company, clientId: client, category });
+    }
     const companyFolder = await ensureFolder({ key: `${root}:company:${company}`, name: managerId ? folderName(companyName, company, "Company") : company, parentId: root, companyId: company });
     if (managerId) {
       const manager = managerId.toLowerCase();
@@ -367,14 +383,37 @@ export function createGoogleDriveStorage(options = {}) {
     await drive.about.get({ fields: "user(permissionId)" });
     return { connected: true, connectionStatus: "connected" };
   });
+  const getAccountInfo = () => run(async () => {
+    const response = await drive.about.get({ fields: "user(emailAddress,permissionId,displayName)" });
+    const user = response.data?.user;
+    if (!user?.emailAddress || !user?.permissionId) throw new StorageError("STORAGE_ACCOUNT_UNVERIFIED", "The connected Google account could not be verified.", 503);
+    return { accountEmail: String(user.emailAddress).toLowerCase(), googleAccountId: String(user.permissionId), displayName: user.displayName || "" };
+  });
   return { generateFileId, createFolder, ensureRootFolder, ensureClientFolder, uploadFile, startResumableUpload,
-    uploadChunk, getUploadStatus, getFileMetadata, getFileStream, replaceFile, copyFile, moveFile, deleteFile, testConnection, getStorageQuota };
+    uploadChunk, getUploadStatus, getFileMetadata, getFileStream, replaceFile, copyFile, moveFile, deleteFile, testConnection, getStorageQuota,
+    getAccountInfo, companyId, storageConnectionId, layoutVersion };
 }
 
-let singleton;
-let singletonKey;
-export function getDriveStorage() {
-  const key = digest([process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, process.env.GOOGLE_REFRESH_TOKEN, process.env.GOOGLE_DRIVE_FOLDER_ID].join(":"));
-  if (!singleton || key !== singletonKey) { singleton = createGoogleDriveStorage(); singletonKey = key; }
-  return singleton;
+const connections = new Map();
+export async function getDriveStorage({ companyId, storageConnectionId } = {}) {
+  let configuration;
+  try { configuration = await resolveDriveConnectionCredentials({ companyId, storageConnectionId }); }
+  catch (error) { throw safeStorageError(error); }
+  if (!validId(configuration.rootFolderId)) throw new StorageError("STORAGE_ROOT_INVALID", "Your company's document storage root is unavailable. Please contact your administrator.", 503);
+  const key = digest([configuration.companyId, configuration.storageConnectionId, configuration.credentialVersion,
+    configuration.refreshToken, configuration.rootFolderId, configuration.layoutVersion, process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET].join(":"));
+  if (!connections.has(key)) {
+    const storage = createGoogleDriveStorage({
+      refreshToken: configuration.refreshToken, rootFolderId: configuration.rootFolderId,
+      rootFolderName: configuration.rootFolderName, accountKey: configuration.storageConnectionId,
+      companyId: configuration.companyId, connectionId: configuration.storageConnectionId,
+      layoutVersion: configuration.layoutVersion,
+      onError: (error) => ["STORAGE_AUTH_REQUIRED", "STORAGE_QUOTA_EXCEEDED", "STORAGE_PERMISSION_DENIED", "STORAGE_UNAVAILABLE", "STORAGE_RATE_LIMITED", "STORAGE_ROOT_INVALID"].includes(error.code)
+        ? recordDriveConnectionFailure({ companyId: configuration.companyId, storageConnectionId: configuration.storageConnectionId,
+          credentialVersion: configuration.credentialVersion, code: error.code }) : undefined,
+    });
+    if (connections.size >= 100) connections.delete(connections.keys().next().value);
+    connections.set(key, storage);
+  }
+  return connections.get(key);
 }

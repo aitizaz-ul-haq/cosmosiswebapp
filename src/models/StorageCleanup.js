@@ -6,6 +6,7 @@ const StorageCleanupSchema = new mongoose.Schema({
   key: { type: String, required: true, unique: true },
   driveFileId: { type: String, required: true },
   companyId: { type: mongoose.Schema.Types.ObjectId, required: true },
+  storageConnectionId: { type: mongoose.Schema.Types.ObjectId, ref: "StorageConnection", default: null, index: true },
   clientId: { type: mongoose.Schema.Types.ObjectId, required: true },
   profileId: { type: mongoose.Schema.Types.ObjectId, required: true },
   storageId: { type: mongoose.Schema.Types.ObjectId, required: true },

@@ -1,5 +1,29 @@
 import mongoose from "mongoose";
 
+const DocumentStorageSchema = new mongoose.Schema({
+  provider: { type: String, enum: ["google_drive"], default: "google_drive" },
+  storageConnectionId: { type: mongoose.Schema.Types.ObjectId, ref: "StorageConnection", default: null },
+  configurationRevision: { type: String, default: "", select: false },
+  accountEmail: { type: String, trim: true, lowercase: true, default: "" },
+  googleAccountId: { type: String, default: "" },
+  rootFolderId: { type: String, default: "" },
+  rootFolderName: { type: String, default: "Cosmosis Documents" },
+  connectionStatus: { type: String, enum: ["not_configured", "connected", "disconnected", "authentication_expired", "storage_full", "connection_error"], default: "not_configured" },
+  totalStorage: { type: Number, default: null },
+  usedStorage: { type: Number, default: null },
+  availableStorage: { type: Number, default: null },
+  utilizationPercent: { type: Number, default: null },
+  warningThreshold: { type: Number, default: null },
+  warnings: { type: [Number], default: [] },
+  cosmosisStorageBytes: { type: Number, default: 0 },
+  cosmosisLogicalStorageBytes: { type: Number, default: 0 },
+  cosmosisUnknownSizeCount: { type: Number, default: 0 },
+  connectedAt: { type: Date, default: null },
+  lastConnectionCheck: { type: Date, default: null },
+  lastSuccessfulConnectionCheck: { type: Date, default: null },
+  lastError: { type: String, default: null },
+}, { _id: false });
+
 const CompanySchema = new mongoose.Schema(
   {
     // Identity
@@ -52,6 +76,7 @@ const CompanySchema = new mongoose.Schema(
     // Audit
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     notes: { type: String, trim: true },
+    documentStorage: { type: DocumentStorageSchema, default: () => ({}) },
   },
   { timestamps: true }
 );

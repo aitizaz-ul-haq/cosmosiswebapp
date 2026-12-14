@@ -3,12 +3,12 @@ import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { documentFilename, documentRange, documentSession } from "@/lib/documentStorage";
+import { documentReadScope } from "@/lib/documentAccess";
 import { getDocumentProvider } from "@/lib/storage/documentProvider";
 import { safeStorageError } from "@/lib/storage/googleDriveStorage";
 import { synchronizeClientDocumentPlacement } from "@/lib/storage/documentPlacement";
 import ClientProfile from "@/models/ClientProfile";
 import StorageCleanup from "@/models/StorageCleanup";
-import User from "@/models/User";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,14 +22,14 @@ async function authorizedDocument(req, params, roles) {
   if (!validId(params?.id)) return { response: json({ error: "Invalid document ID." }, 400) };
   const { user } = session;
   await connectToDatabase();
-  const account = await User.findOne({ _id: user.id, companyId: user.companyId, role: user.role, isActive: { $ne: false } }).select("_id").lean();
-  if (!account) return { response: json({ error: "Your account is unavailable." }, 403) };
+  const scope = await documentReadScope(user);
+  if (!scope) return { response: json({ error: "Your account is unavailable." }, 403) };
   const storageId = new mongoose.Types.ObjectId(params.id);
   const profile = await ClientProfile.findOne({
-    companyId: user.companyId, "documents.uploads.storageId": storageId,
+    companyId: scope.companyFilter, "documents.uploads.storageId": storageId,
     ...(user.role === "client" ? { userId: user.id } : {}),
     ...(user.role === "rm" ? { $or: [{ assignedToUserId: user.id }, { sharedWithUserIds: user.id }] } : {}),
-  }).select("_id userId status documents.uploads").lean();
+  }).select("_id companyId userId status documents.uploads").lean();
   const upload = profile?.documents?.uploads?.find((entry) => String(entry.storageId) === String(storageId));
   if (!profile || !upload) return { response: json({ error: "Document not found." }, 404) };
   return { user, profile, upload, storageId };
@@ -39,13 +39,14 @@ async function serve(req, { params }, head = false) {
   try {
     const resolved = await authorizedDocument(req, params, ["client", "supervisor", "rm"]);
     if (resolved.response) return resolved.response;
-    const { user, profile, upload, storageId } = resolved;
-    const provider = getDocumentProvider(upload);
+    const { profile, upload, storageId } = resolved;
+    const provider = getDocumentProvider(upload, { companyId: String(profile.companyId) });
     const file = await provider.getMetadata();
     // Both the persisted relationship and the provider metadata must authorize the read.
-    if (String(file.companyId) !== user.companyId || String(file.clientId) !== String(profile.userId)
+    if (String(file.companyId) !== String(profile.companyId) || String(file.clientId) !== String(profile.userId)
       || String(file.profileId) !== String(profile._id) || String(file.storageId) !== String(storageId)
-      || (upload.storageProvider === "google-drive" && ![upload.driveFolderId, upload.pendingDriveFolderId].filter(Boolean).includes(file.folderId))) {
+      || (upload.storageProvider === "google-drive" && (String(file.storageConnectionId) !== String(upload.storageConnectionId)
+        || ![upload.driveFolderId, upload.pendingDriveFolderId].filter(Boolean).includes(file.folderId)))) {
       return json({ error: "Document not found." }, 404);
     }
     if (!Number.isSafeInteger(file.sizeBytes) || file.sizeBytes <= 0) return json({ error: "Document is unavailable." }, 404);
@@ -82,10 +83,11 @@ export async function DELETE(req, { params }) {
     const { user, profile, upload, storageId } = resolved;
     if (profile.status !== "ongoing") return json({ error: "Document changes are available while your onboarding is in progress.", code: "ONBOARDING_PAUSED" }, 409);
     if (upload.storageProvider !== "google-drive") return json({ error: "Legacy documents are preserved and cannot be deleted through this endpoint." }, 409);
+    if (!validId(String(upload.storageConnectionId || ""))) return json({ error: "This document's company storage reference must be verified before deletion.", code: "STORAGE_REFERENCE_UNBOUND" }, 503);
     await StorageCleanup.init();
-    const key = `google-drive:${upload.driveFileId}`;
+    const key = `google-drive:${upload.storageConnectionId}:${upload.driveFileId}`;
     await StorageCleanup.findOneAndUpdate({ key }, { $setOnInsert: {
-      key, driveFileId: upload.driveFileId, companyId: user.companyId, clientId: user.id,
+      key, driveFileId: upload.driveFileId, storageConnectionId: upload.storageConnectionId, companyId: profile.companyId, clientId: user.id,
       profileId: profile._id, storageId, reason: "deleted", status: "pending",
     } }, { upsert: true, new: true });
     const updated = await ClientProfile.findOneAndUpdate({
@@ -96,7 +98,7 @@ export async function DELETE(req, { params }) {
     if (!updated) return json({ error: "Your document changed. Refresh and try again." }, 409);
     let cleanupPending = true;
     try {
-      await getDocumentProvider(upload).delete();
+      await getDocumentProvider(upload, { companyId: String(profile.companyId) }).delete();
       await StorageCleanup.updateOne({ key }, { $set: { status: "completed", completedAt: new Date(), purgeAt: new Date(Date.now() + 7 * 86400000) } });
       cleanupPending = false;
     } catch (error) {

@@ -18,9 +18,10 @@ import clientreports from "./translations/clientreports.json";
 import teamassessments from "./translations/teamassessments.json";
 import clientguide from "./translations/clientguide.json";
 import clienthelp from "./translations/clienthelp.json";
+import companystorage from "./translations/companystorage.json";
 
 export const TRANSLATION_LANGUAGES = ["de", "fr", "es", "it", "pl", "nl", "pt", "sv", "tr"];
-export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras, ...passkeys, ...appearance, ...userguide, ...sidebargroups, ...supervisordashboard, ...rmguide, ...securitysections, ...clientreports, ...teamassessments, ...clientguide, ...clienthelp };
+export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras, ...passkeys, ...appearance, ...userguide, ...sidebargroups, ...supervisordashboard, ...rmguide, ...securitysections, ...clientreports, ...teamassessments, ...clientguide, ...clienthelp, ...companystorage };
 
 const normalize = (text) => text.replace(/\s+/g, " ").trim();
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
