@@ -18,7 +18,7 @@ export async function GET(req) {
   try {
     await connectToDatabase();
 
-    const profile = await ClientProfile.findOne({ userId: tokenUser.id }).lean();
+    const profile = await ClientProfile.findOne({ userId: tokenUser.id }).select("-storagePlacement").lean();
 
     if (!profile) {
       return NextResponse.json(

@@ -12,7 +12,7 @@ const mongoose = require("mongoose");
 const babel = require("next/dist/compiled/babel/bundle");
 // Guard the process as well as the VM: an SDK import can otherwise bypass a VM fetch stub.
 const noNetwork = () => { throw new Error("Network is disabled in document storage tests"); };
-for (const module of ["node:http", "node:https"]) { const transport = require(module); transport.request = noNetwork; transport.get = noNetwork; }
+for (const transportName of ["node:http", "node:https"]) { const transport = require(transportName); transport.request = noNetwork; transport.get = noNetwork; }
 global.fetch = noNetwork;
 const ROOT = path.join(__dirname, "..");
 const oid = (value) => Number(value).toString(16).padStart(24, "0");
@@ -36,9 +36,14 @@ function matches(record, filter = {}) {
   return Object.entries(filter).every(([key, expected]) => {
     if (key === "$or") return expected.some((part) => matches(record, part));
     if (key === "$and") return expected.every((part) => matches(record, part));
+    if (Array.isArray(expected)) {
+      const actual = key.split(".").reduce((current, part) => current?.[part], record);
+      return Array.isArray(actual) && actual.length === expected.length && actual.every((entry, index) => scalar(entry) === scalar(expected[index]));
+    }
     const values = valuesAt(record, key.split("."));
     if (expected === null) return values.some((value) => value == null);
     if (expected && typeof expected === "object" && !(expected instanceof mongoose.Types.ObjectId) && !(expected instanceof Date) && !Array.isArray(expected)) {
+      if ("$size" in expected) { const actual = key.split(".").reduce((current, part) => current?.[part], record); return Array.isArray(actual) && actual.length === expected.$size; }
       if ("$ne" in expected) return values.every((actual) => scalar(actual) !== scalar(expected.$ne));
       if ("$in" in expected) return values.some((actual) => expected.$in.some((entry) => scalar(actual) === scalar(entry)));
       if ("$nin" in expected) return values.every((actual) => expected.$nin.every((entry) => scalar(actual) !== scalar(entry)));
@@ -53,6 +58,34 @@ const state = {};
 let session;
 let databaseCalls = 0;
 let checks = 0;
+function updatePath(record, key, filter) {
+  const parts = key.split(".");
+  const position = parts.indexOf("$");
+  if (position !== -1) {
+    const arrayPath = parts.slice(0, position).join(".");
+    const values = parts.slice(0, position).reduce((current, part) => current?.[part], record);
+    const condition = filter[arrayPath]?.$elemMatch || Object.fromEntries(Object.entries(filter).filter(([field]) => field.startsWith(`${arrayPath}.`)).map(([field, value]) => [field.slice(arrayPath.length + 1), value]));
+    const index = values?.findIndex((entry) => matches(entry, condition));
+    if (index === undefined || index < 0) throw new Error("Fixture positional update did not match an upload");
+    parts[position] = String(index);
+  }
+  return parts;
+}
+function applyUpdate(record, update, filter = {}) {
+  for (const [operator, values] of Object.entries(update)) {
+    if (!["$push", "$set", "$unset", "$pull", "$inc"].includes(operator)) continue;
+    for (const [key, value] of Object.entries(values)) {
+      const parts = updatePath(record, key, filter); let target = record;
+      for (const part of parts.slice(0, -1)) target = target[part] ||= {};
+      const leaf = parts.at(-1);
+      if (operator === "$set") target[leaf] = clone(value);
+      if (operator === "$unset") delete target[leaf];
+      if (operator === "$inc") target[leaf] = (target[leaf] || 0) + value;
+      if (operator === "$push") (target[leaf] ||= []).push(...clone(value?.$each || [value]));
+      if (operator === "$pull") target[leaf] = (target[leaf] || []).filter((entry) => !matches(entry, value));
+    }
+  }
+}
 function queryFor(source, filter, single = false) {
   let populate = null, sorting = null, maximum = Infinity;
   const query = {
@@ -77,28 +110,24 @@ function queryFor(source, filter, single = false) {
 const ClientProfile = {
   find: (filter) => queryFor(() => state.profiles, filter),
   findOne: (filter) => queryFor(() => state.profiles, filter, true),
+  findById: (id) => queryFor(() => state.profiles, { _id: id }, true),
   findOneAndUpdate(filter, update) {
     if (state.databaseFailure) throw new Error("Invented database failure");
     const record = state.profiles.find((entry) => matches(entry, filter));
     if (record) {
-      for (const [key, value] of Object.entries(update.$push || {})) {
-        const parts = key.split("."); let target = record;
-        for (const part of parts.slice(0, -1)) target = target[part] ||= {};
-        (target[parts.at(-1)] ||= []).push(clone(value));
+      applyUpdate(record, update, filter);
+      if (Object.hasOwn(update.$push || {}, "documents.uploads") || Object.hasOwn(update.$set || {}, "documents.uploads.$") || Object.hasOwn(update.$pull || {}, "documents.uploads")) {
+        state.metadataWrites += 1;
+        if (state.acknowledgementFailure) throw new Error("Invented lost database acknowledgement");
       }
-      for (const [key, value] of Object.entries(update.$set || {})) {
-        if (key === "documents.uploads.$") { const index = record.documents.uploads.findIndex((upload) => matches(upload, filter["documents.uploads"].$elemMatch)); record.documents.uploads[index] = clone(value); continue; }
-        const parts = key.split("."); let target = record;
-        for (const part of parts.slice(0, -1)) target = target[part] ||= {};
-        target[parts.at(-1)] = clone(value);
-      }
-      for (const [key, condition] of Object.entries(update.$pull || {})) {
-        const parts = key.split("."); let target = record; for (const part of parts.slice(0, -1)) target = target[part]; target[parts.at(-1)] = target[parts.at(-1)].filter((entry) => !matches(entry, condition));
-      }
-      state.metadataWrites += 1;
-      if (state.acknowledgementFailure) throw new Error("Invented lost database acknowledgement");
     }
     return queryFor(() => record ? [record] : [], {}, true);
+  },
+  async updateOne(filter, update) {
+    if (state.databaseFailure) throw new Error("Invented database failure");
+    const record = state.profiles.find((entry) => matches(entry, filter));
+    if (record) applyUpdate(record, update, filter);
+    return { matchedCount: record ? 1 : 0, modifiedCount: record ? 1 : 0 };
   },
 };
 const DocumentUploadSession = {
@@ -133,7 +162,24 @@ const StorageCleanup = {
     return { matchedCount: record ? 1 : 0, modifiedCount: record ? 1 : 0 };
   },
 };
+const StorageReplica = {
+  async init() {},
+  find: (filter) => queryFor(() => state.replicas, filter),
+  findOne: (filter) => queryFor(() => state.replicas, filter, true),
+  findOneAndUpdate(filter, update, options = {}) {
+    let record = state.replicas.find((entry) => matches(entry, filter));
+    if (!record && options.upsert) { record = { _id: oid(4000 + state.replicas.length), ...clone(update.$setOnInsert) }; state.replicas.push(record); }
+    if (record) applyUpdate(record, update, filter);
+    return queryFor(() => record ? [record] : [], {}, true);
+  },
+  async updateOne(filter, update) {
+    const record = state.replicas.find((entry) => matches(entry, filter));
+    if (record) applyUpdate(record, update, filter);
+    return { matchedCount: record ? 1 : 0, modifiedCount: record ? 1 : 0 };
+  },
+};
 const User = { findOne: (filter) => queryFor(() => state.users, filter, true), find: (filter) => queryFor(() => state.users, filter) };
+const Company = { findOne: (filter) => queryFor(() => state.companies, filter, true), findById: (id) => queryFor(() => state.companies, { _id: id }, true), find: (filter) => queryFor(() => state.companies, filter) };
 class FakeBucket {
   find(filter) { return { next: async () => clone(state.files.find((entry) => matches(entry, filter)) || null) }; }
   openDownloadStream(storageId, range = {}) {
@@ -161,8 +207,10 @@ function loader(custom = {}, environment = {}) {
     "@/lib/mongodb": { connectToDatabase: async () => { databaseCalls += 1; } },
     "@/models/ClientProfile": { __esModule: true, default: ClientProfile },
     "@/models/User": { __esModule: true, default: User },
+    "@/models/Company": { __esModule: true, default: Company },
     "@/models/DocumentUploadSession": { __esModule: true, default: DocumentUploadSession },
     "@/models/StorageCleanup": { __esModule: true, default: StorageCleanup },
+    "@/models/StorageReplica": { __esModule: true, default: StorageReplica },
     mongoose: { ...mockMongoose, __esModule: true, default: mockMongoose },
     googleapis: { google: {} },
     "googleapis/build/src/apis/drive": { drive: () => { throw new Error("Google must be mocked in offline tests"); }, auth: { OAuth2: class { constructor() { throw new Error("OAuth must be mocked in offline tests"); } } } },
@@ -176,7 +224,12 @@ function loader(custom = {}, environment = {}) {
     const imports = (name) => {
       if (Object.hasOwn(overrides, name)) return overrides[name];
       if (name.startsWith("@/")) return load(`src/${name.slice(2)}.js`);
-      if (name.startsWith(".")) return load(path.relative(ROOT, path.resolve(path.dirname(absolute), name.endsWith(".js") ? name : `${name}.js`)));
+      if (name.startsWith(".")) {
+        const resolved = path.resolve(path.dirname(absolute), name.endsWith(".js") ? name : `${name}.js`);
+        const alias = `@/${path.relative(path.join(ROOT, "src"), resolved).replace(/\\/g, "/").replace(/\.js$/, "")}`;
+        if (Object.hasOwn(overrides, alias)) return overrides[alias];
+        return load(path.relative(ROOT, resolved));
+      }
       if (name.startsWith("googleapis")) throw new Error("Google must be mocked in offline tests");
       return require(name);
     };
@@ -188,15 +241,17 @@ function loader(custom = {}, environment = {}) {
 function reset() {
   databaseCalls = 0;
   session = actor();
-  Object.assign(state, { files: [], uploads: [], deleted: [], downloads: [], metadataWrites: 0, databaseFailure: false, storageFailure: false, acknowledgementFailure: false, sessions: [], cleanups: [], errors: [] });
+  Object.assign(state, { files: [], uploads: [], deleted: [], downloads: [], metadataWrites: 0, databaseFailure: false, storageFailure: false, acknowledgementFailure: false, sessions: [], cleanups: [], replicas: [], errors: [] });
   state.users = [
     { _id: ids.client, fullName: "Fictional Client", username: "fixture.client", companyId: ids.company, role: "client", isActive: true },
     { _id: ids.otherClient, fullName: "Other Fictional Client", username: "fixture.other", companyId: ids.company, role: "client", isActive: true },
-    { _id: ids.rm, companyId: ids.company, role: "rm", isActive: true },
+    { _id: ids.rm, fullName: "Fictional Investment Manager", username: "fixture.manager", companyId: ids.company, role: "rm", isActive: true },
+    { _id: ids.otherRm, fullName: "Second Fictional Manager", username: "fixture.manager.two", companyId: ids.company, role: "rm", isActive: true },
     { _id: ids.officer, companyId: ids.company, role: "supervisor", isActive: true },
     { _id: oid(30), companyId: ids.otherCompany, role: "supervisor", isActive: true },
     { _id: oid(31), companyId: ids.otherCompany, role: "rm", isActive: true },
   ];
+  state.companies = [{ _id: ids.company, name: "Invented Test Company", status: "active" }, { _id: ids.otherCompany, name: "Other Invented Company", status: "active" }];
   const profile = { _id: ids.profile, userId: ids.client, companyId: ids.company, status: "ongoing", assignedToUserId: ids.rm, sharedWithUserIds: [], documents: { uploads: [] } };
   state.profiles = [profile, { ...clone(profile), _id: ids.otherProfile, userId: ids.otherClient, assignedToUserId: ids.otherRm }, { ...clone(profile), _id: ids.sharedProfile, userId: ids.otherClient, assignedToUserId: ids.otherRm, sharedWithUserIds: [ids.rm] }, { ...clone(profile), _id: ids.tenantProfile, userId: oid(20), companyId: ids.otherCompany }];
 }
@@ -209,7 +264,7 @@ const request = (pathname = "/api/client-documents", options = {}) => new Reques
 const readJson = async (response) => ({ status: response.status, headers: response.headers, body: await response.json() });
 function driveFixture() {
   const files = new Map(), folders = new Map(), resumables = new Map();
-  const calls = { creates: [], updates: [], deletes: [], lists: [], gets: [], requests: [], oauth: [] };
+  const calls = { creates: [], copies: [], updates: [], deletes: [], lists: [], gets: [], requests: [], oauth: [] };
   let next = 0;
   const controls = { quota: { limit: "1000", usage: "100", usageInDrive: "80", usageInDriveTrash: "20" }, fail: null, status: null };
   const fail = () => { if (controls.fail) throw controls.fail; };
@@ -224,7 +279,7 @@ function driveFixture() {
         fail(); const input = clone(options.requestBody); calls.creates.push(input);
         if (files.has(input.id)) throw Object.assign(new Error("Invented duplicate"), { response: { status: 409 } });
         const bytes = options.media ? await readStream(options.media.body) : Buffer.alloc(0);
-        const file = { ...input, size: String(bytes.length), bytes }; files.set(file.id, file); return { data: clone(file) };
+        const file = { ...input, size: String(bytes.length), bytes, md5Checksum: createHash("md5").update(bytes).digest("hex") }; files.set(file.id, file); return { data: clone(file) };
       },
       async get(options, transport) {
         fail(); calls.gets.push({ options: clone(options), transport: clone(transport) });
@@ -232,7 +287,19 @@ function driveFixture() {
         if (options.alt === "media") { const match = /^bytes=(\d+)-(\d+)$/.exec(transport?.headers?.Range || ""); return { data: Readable.from([match ? file.bytes.subarray(Number(match[1]), Number(match[2]) + 1) : file.bytes]) }; }
         return { data: clone(file) };
       },
-      async update(options) { fail(); calls.updates.push(clone(options.requestBody)); const file = files.get(options.fileId); if (!file) throw missing(); const bytes = await readStream(options.media.body); Object.assign(file, clone(options.requestBody), { bytes, size: String(bytes.length) }); return { data: clone(file) }; },
+      async copy(options) {
+        fail(); calls.copies.push(clone(options)); const source = files.get(options.fileId); if (!source) throw missing();
+        const input = clone(options.requestBody);
+        if (files.has(input.id)) throw Object.assign(new Error("Invented duplicate"), { response: { status: 409 } });
+        const file = { ...clone(source), ...input, bytes: Buffer.from(source.bytes) }; files.set(file.id, file); return { data: clone(file) };
+      },
+      async update(options) {
+        fail(); calls.updates.push(clone(options)); const file = files.get(options.fileId); if (!file) throw missing();
+        Object.assign(file, clone(options.requestBody));
+        if (options.addParents || options.removeParents) file.parents = [...new Set([...(file.parents || []).filter((id) => !(options.removeParents || "").split(",").includes(id)), ...(options.addParents || "").split(",").filter(Boolean)])];
+        if (options.media) { const bytes = await readStream(options.media.body); Object.assign(file, { bytes, size: String(bytes.length), md5Checksum: createHash("md5").update(bytes).digest("hex") }); }
+        return { data: clone(file) };
+      },
       async delete(options) { fail(); calls.deletes.push(options.fileId); if (!files.has(options.fileId)) throw missing(); files.delete(options.fileId); return { status: 204 }; },
     },
   };
@@ -255,7 +322,7 @@ function driveFixture() {
       const chunk = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(contentRange);
       const total = Number(chunk?.[3] || contentRange.split("/")[1]);
       if (chunk) { assert.equal(Number(chunk[1]), current.received); current.chunks.push(Buffer.from(options.data)); current.received += options.data.length; }
-      if (current.received === total) { const file = { ...current, bytes: Buffer.concat(current.chunks), size: String(total) }; files.set(current.id, file); return { status: 200, data: clone(file), headers: {} }; }
+      if (current.received === total) { const bytes = Buffer.concat(current.chunks), file = { ...current, bytes, size: String(total), md5Checksum: createHash("md5").update(bytes).digest("hex") }; files.set(current.id, file); return { status: 200, data: clone(file), headers: {} }; }
       return { status: 308, headers: current.received ? { range: `bytes=0-${current.received - 1}` } : {} };
     },
   };
@@ -420,6 +487,28 @@ async function main() {
     assert.equal(new Set([own, other, tenant]).size, 3);
     for (const input of [{ companyId: "bad", clientId: ids.client }, { companyId: ids.company, clientId: "bad" }, { companyId: ids.company, clientId: ids.client, category: "../Other Documents" }]) await assert.rejects(service.ensureClientFolder(input), (error) => error.status === 400);
   });
+  const namedFolderInput = (changes = {}) => ({ companyId: ids.company, companyName: "Invented Company", managerId: ids.rm, managerName: "Fictional Manager", clientId: ids.client, clientName: "Fictional Client", ...changes });
+  await check("named hierarchy creates company, manager and client folders once without category children", async () => {
+    const fixture = driveFixture(), first = serviceFor(fixture), second = serviceFor(fixture);
+    const result = await Promise.all([first.ensureClientFolder(namedFolderInput({ category: "Identity" })), second.ensureClientFolder(namedFolderInput({ category: "Proof of Address" })), first.ensureClientFolder(namedFolderInput())]);
+    assert.equal(new Set(result).size, 1); assert.equal(fixture.files.size, 4); assert.equal(fixture.folders.size, 4);
+    const client = fixture.files.get(result[0]), manager = fixture.files.get(client.parents[0]), company = fixture.files.get(manager.parents[0]), root = fixture.files.get(company.parents[0]);
+    assert.equal(client.name, `Fictional Client [${ids.client}]`); assert.equal(manager.name, `Fictional Manager [${ids.rm}]`); assert.equal(company.name, `Invented Company [${ids.company}]`); assert.equal(root.name, "Cosmosis Documents");
+    assert(![...fixture.files.values()].some((file) => ["Identity", "Proof of Address", "Other Documents"].includes(file.name)));
+  });
+  await check("same-name managers and clients remain separate and folder names follow authoritative renames", async () => {
+    const fixture = driveFixture(), service = serviceFor(fixture);
+    const original = await service.ensureClientFolder(namedFolderInput());
+    const otherManager = await service.ensureClientFolder(namedFolderInput({ managerId: ids.otherRm }));
+    const otherClient = await service.ensureClientFolder(namedFolderInput({ clientId: ids.otherClient }));
+    const otherCompany = await service.ensureClientFolder(namedFolderInput({ companyId: ids.otherCompany }));
+    assert.equal(new Set([original, otherManager, otherClient, otherCompany]).size, 4);
+    const renamed = await service.ensureClientFolder(namedFolderInput({ companyName: "Renamed Company", managerName: "Renamed Manager", clientName: "Renamed Client" }));
+    assert.equal(renamed, original);
+    const client = fixture.files.get(original), manager = fixture.files.get(client.parents[0]), company = fixture.files.get(manager.parents[0]);
+    assert.equal(client.name, `Renamed Client [${ids.client}]`); assert.equal(manager.name, `Renamed Manager [${ids.rm}]`); assert.equal(company.name, `Renamed Company [${ids.company}]`);
+    await assert.rejects(service.ensureClientFolder(namedFolderInput({ managerId: "invalid" })), (error) => error.status === 400);
+  });
   await check("configured root must be an accessible folder and existing app root is reused", async () => {
     const fixture = driveFixture(); fixture.files.set("configured-root", { id: "configured-root", name: "Existing Root", mimeType: "application/vnd.google-apps.folder" });
     assert.equal(await serviceFor(fixture, { rootFolderId: "configured-root" }).ensureRootFolder(), "configured-root"); assert.equal(fixture.calls.creates.length, 0);
@@ -441,6 +530,28 @@ async function main() {
     const fixture = driveFixture(), service = serviceFor(fixture); const file = await service.uploadFile({ folderId: "fixture-folder", name: "old.txt", mimeType: "text/plain", bytes: Buffer.from("old") });
     const replaced = await service.replaceFile({ fileId: file.id, name: "new.txt", mimeType: "text/plain", bytes: Buffer.from("new dummy content") }); assert.equal(replaced.id, file.id); assert.equal(fixture.files.size, 1); assert.equal(fixture.files.get(file.id).bytes.toString(), "new dummy content");
     await service.deleteFile(file.id); await service.deleteFile(file.id); assert.equal(fixture.files.size, 0);
+  });
+  await check("server-side mirror copies are retry-safe and retain private owner metadata", async () => {
+    const fixture = driveFixture(), service = serviceFor(fixture), bytes = Buffer.from("Invented shared document bytes");
+    const source = await service.uploadFile({ folderId: "original-folder", name: "shared.txt", mimeType: "text/plain", bytes,
+      appProperties: { companyId: ids.company, clientId: ids.client, profileId: ids.profile, storageId: ids.storage } });
+    const input = { sourceFileId: source.id, fileId: "replica-preallocated-id", folderId: "other-manager-client-folder", name: "shared.txt",
+      appProperties: { companyId: ids.company, clientId: ids.client, profileId: ids.profile, storageId: ids.storage, managerId: ids.otherRm } };
+    const first = await service.copyFile(input), retry = await service.copyFile(input);
+    assert.equal(first.id, input.fileId); assert.equal(retry.id, first.id); assert.equal(fixture.files.size, 2);
+    assert.deepEqual(fixture.files.get(first.id).bytes, bytes); assert.equal(first.parents[0], input.folderId); assert.equal(first.appProperties.managerId, ids.otherRm);
+    assert(!fixture.calls.copies.some((call) => call.media || call.requestBody.permissions));
+    await assert.rejects(service.copyFile({ ...input, folderId: "unrelated-folder" }), (error) => error.status >= 400);
+  });
+  await check("moving existing documents preserves file identity, bytes and private retrieval bindings", async () => {
+    const fixture = driveFixture(), service = serviceFor(fixture), bytes = Buffer.from("Invented document to organize");
+    const file = await service.uploadFile({ folderId: "legacy-category-folder", name: "same.txt", mimeType: "text/plain", bytes,
+      appProperties: { companyId: ids.company, clientId: ids.client, profileId: ids.profile, storageId: ids.storage } });
+    const moved = await service.moveFile({ fileId: file.id, folderId: "named-client-folder" });
+    assert.equal(moved.id, file.id); assert.deepEqual(Array.from(moved.parents), ["named-client-folder"]); assert.deepEqual(fixture.files.get(file.id).bytes, bytes);
+    assert.equal(moved.appProperties.companyId, ids.company); assert.equal(moved.appProperties.storageId, ids.storage);
+    const unchanged = await service.moveFile({ fileId: file.id, folderId: "named-client-folder" }); assert.equal(unchanged.id, file.id); assert.equal(fixture.files.size, 1);
+    assert(fixture.calls.updates.every((call) => !call.media));
   });
   await check("resumable uploads keep tokens server-side and validate chunk boundaries/progress", async () => {
     const fixture = driveFixture(), service = serviceFor(fixture), total = 256 * 1024 + 7;
@@ -469,7 +580,7 @@ async function main() {
   const uploadHarness = () => {
     const fixture = driveFixture(), service = serviceFor(fixture);
     const uploadLoad = loader({ "@/lib/storage/googleDriveStorage": { ...google, getDriveStorage: () => service } });
-    return { fixture, service, uploadLoad, api: uploadLoad("src/lib/documentUploads.js") };
+    return { fixture, service, uploadLoad, api: uploadLoad("src/lib/documentUploads.js"), placement: uploadLoad("src/lib/storage/documentPlacement.js") };
   };
   const uploadUuid = (value) => `00000000-0000-4000-8000-${String(value).padStart(12, "0")}`;
   const uploadInput = (bytes, changes = {}) => ({ name: "fictional.txt", sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), uploadId: uploadUuid(1), category: "Identity", ...changes });
@@ -602,6 +713,160 @@ async function main() {
     const fileApi = uploadLoad("src/app/api/client-documents/file/[id]/route.js"), id = String(state.profiles[0].documents.uploads[0].storageId);
     service.deleteFile = async () => { throw new google.StorageError("STORAGE_UNAVAILABLE", "Invented outage", 503, true); };
     const result = await readJson(await fileApi.DELETE(request(), { params: { id } })); assert.equal(result.status, 200); assert.equal(result.body.cleanupPending, true); assert.equal(state.profiles[0].documents.uploads.length, 0); assert.equal(state.cleanups[0].status, "pending"); assert.equal(state.cleanups[0].purgeAt, undefined);
+  });
+  await check("reconciliation deletes superseded Drive bytes only after the replacement is committed", async () => {
+    const { api, uploadLoad, fixture } = uploadHarness(), original = Buffer.from("Dummy original revision"), replacement = Buffer.from("Dummy replacement revision");
+    await api.uploadSmallDocument(actor(), { bytes: original, name: "original.txt", uploadId: uploadUuid(1) });
+    const first = clone(state.profiles[0].documents.uploads[0]);
+    await api.uploadSmallDocument(actor(), { bytes: replacement, name: "replacement.txt", uploadId: uploadUuid(2), replaceStorageId: String(first.storageId) });
+    const current = state.profiles[0].documents.uploads[0], reconcile = uploadLoad("src/lib/storage/reconcileDocuments.js");
+    assert.equal(fixture.calls.deletes.length, 0); assert.equal(state.sessions[1].purgeAt, undefined);
+    const result = await reconcile.reconcileDocumentStorage();
+    assert.equal(result.removed, 1); assert.equal(result.failed, 0); assert(!fixture.files.has(first.driveFileId)); assert(fixture.files.has(current.driveFileId));
+    assert.equal(state.profiles[0].documents.history[0].driveFileId, first.driveFileId); assert.equal(state.sessions[1].replacedDriveFileId, ""); assert(state.sessions[1].purgeAt instanceof Date);
+    const repeated = await reconcile.reconcileDocumentStorage(); assert.equal(repeated.removed, 0); assert.equal(repeated.failed, 0); assert.equal(repeated.placements.synced, 1);
+  });
+  await check("reconciliation preserves the original document after an expired uncommitted replacement", async () => {
+    const { api, uploadLoad, fixture } = uploadHarness(), bytes = Buffer.from("Dummy preserved original");
+    await api.uploadSmallDocument(actor(), { bytes, name: "original.txt", uploadId: uploadUuid(1) });
+    const original = clone(state.profiles[0].documents.uploads[0]);
+    await api.initializeDocumentUpload(actor(), uploadInput(Buffer.from("Dummy abandoned replacement"), { uploadId: uploadUuid(2), replaceStorageId: String(original.storageId) }));
+    const abandoned = state.sessions[1]; abandoned.expiresAt = new Date(0); abandoned.replacedDriveFileId = original.driveFileId;
+    const result = await uploadLoad("src/lib/storage/reconcileDocuments.js").reconcileDocumentStorage();
+    assert.equal(result.removed, 1); assert.equal(result.failed, 0); assert(fixture.files.has(original.driveFileId)); assert(!fixture.calls.deletes.includes(original.driveFileId));
+    assert.equal(abandoned.status, "cancelled"); assert.equal(abandoned.replacedDriveFileId, ""); assert.equal(state.profiles[0].documents.uploads[0].driveFileId, original.driveFileId);
+  });
+  await check("reconciliation defers active files and retains failed cleanup intents for retry", async () => {
+    const { api, uploadLoad, fixture, service } = uploadHarness(), bytes = Buffer.from("Dummy reconciliation record");
+    await api.uploadSmallDocument(actor(), { bytes, name: "retained.txt", uploadId: uploadUuid(1) });
+    const file = state.profiles[0].documents.uploads[0];
+    state.cleanups.push({ _id: oid(4000), status: "pending", driveFileId: file.driveFileId });
+    const reconcile = uploadLoad("src/lib/storage/reconcileDocuments.js");
+    const retained = await reconcile.reconcileDocumentStorage(); assert.equal(retained.deferred, 1); assert.equal(fixture.calls.deletes.length, 0);
+    state.profiles[0].documents.uploads = [];
+    const remove = service.deleteFile; service.deleteFile = async () => { throw new google.StorageError("STORAGE_UNAVAILABLE", "Invented retryable outage", 503, true); };
+    const failure = await reconcile.reconcileDocumentStorage(); assert.equal(failure.failed, 1); assert.equal(state.cleanups[0].status, "pending"); assert.equal(state.cleanups[0].purgeAt, undefined); assert.equal(state.cleanups[0].attempts, 1);
+    service.deleteFile = remove;
+    const recovered = await reconcile.reconcileDocumentStorage(); assert.equal(recovered.removed, 1); assert.equal(state.cleanups[0].status, "completed"); assert.equal(state.cleanups[0].attempts, 2); assert(state.cleanups[0].purgeAt instanceof Date);
+  });
+  await check("reconciliation honors active leases and refuses conflicting owner bindings", async () => {
+    const { api, uploadLoad, fixture } = uploadHarness(), bytes = Buffer.from("Dummy leased upload");
+    await api.initializeDocumentUpload(actor(), uploadInput(bytes));
+    const pending = state.sessions[0]; pending.expiresAt = new Date(0); pending.leaseUntil = new Date(Date.now() + 60000);
+    const reconcile = uploadLoad("src/lib/storage/reconcileDocuments.js");
+    assert.equal((await reconcile.reconcileDocumentStorage()).inspected, 0); assert.equal(fixture.calls.deletes.length, 0);
+    pending.leaseUntil = null;
+    state.profiles[1].documents.uploads.push({ driveFileId: pending.driveFileId });
+    const conflict = await reconcile.reconcileDocumentStorage(); assert.equal(conflict.deferred, 1); assert.equal(pending.errorCode, "STORAGE_REFERENCE_CONFLICT"); assert.equal(fixture.calls.deletes.length, 0); assert.equal(pending.purgeAt, undefined);
+  });
+  await check("cleanup cron requires the configured bearer secret and never runs on missing or incorrect credentials", async () => {
+    let calls = 0;
+    const overrides = { "@/lib/storage/reconcileDocuments": { reconcileDocumentStorage: async () => { calls += 1; return { inspected: 0 }; } } };
+    const missing = loader(overrides)("src/app/api/cron/reconcile-documents/route.js");
+    assert.equal((await missing.GET(request())).status, 401); assert.equal(calls, 0);
+    const configured = loader(overrides, { CRON_SECRET: "dummy-cron-secret" })("src/app/api/cron/reconcile-documents/route.js");
+    for (const authorization of ["", "Bearer incorrect", "Bearer dummy-cron-secreu"]) assert.equal((await configured.GET(request("/api/cron/reconcile-documents", { headers: { authorization } }))).status, 401);
+    assert.equal(calls, 0);
+    const success = await readJson(await configured.GET(request("/api/cron/reconcile-documents", { headers: { authorization: "Bearer dummy-cron-secret" } })));
+    assert.equal(success.status, 200); assert.equal(success.body.success, true); assert.equal(calls, 1); assert.equal(success.headers.get("cache-control"), "no-store");
+  });
+  await check("new uploads use authoritative named folders and shared clients receive real private copies", async () => {
+    state.profiles[0].sharedWithUserIds = [ids.otherRm];
+    const { api, placement, fixture, uploadLoad } = uploadHarness(), bytes = Buffer.from("Invented shared client document");
+    const done = await api.uploadSmallDocument(actor(), { bytes, name: "shared.txt", uploadId: uploadUuid(1), category: "Identity" });
+    assert.equal(done.storageSyncPending, false); assert.equal(state.profiles[0].documents.driveLayoutPending, false);
+    const upload = state.profiles[0].documents.uploads[0], canonical = fixture.files.get(upload.driveFileId), clientFolder = fixture.files.get(upload.driveFolderId);
+    const managerFolder = fixture.files.get(clientFolder.parents[0]), companyFolder = fixture.files.get(managerFolder.parents[0]);
+    assert.equal(clientFolder.name, `Fictional Client [${ids.client}]`); assert.equal(managerFolder.name, `Fictional Investment Manager [${ids.rm}]`); assert.equal(companyFolder.name, `Invented Test Company [${ids.company}]`);
+    assert.equal(String(upload.driveManagerId), ids.rm); assert.deepEqual(canonical.bytes, bytes);
+    assert.equal(state.replicas.length, 1); const replica = state.replicas[0]; assert.equal(replica.status, "ready"); assert.equal(String(replica.managerId), ids.otherRm);
+    const copied = fixture.files.get(replica.driveFileId); assert.deepEqual(copied.bytes, bytes); assert.notEqual(replica.driveFileId, upload.driveFileId); assert.equal(copied.appProperties.sourceDriveFileId, upload.driveFileId); assert.equal(copied.appProperties.companyId, ids.company);
+    assert.equal(fixture.files.get(fixture.files.get(replica.driveFolderId).parents[0]).name, `Second Fictional Manager [${ids.otherRm}]`);
+    const before = fixture.calls.copies.length; const retry = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(retry.synced, true); assert.equal(fixture.calls.copies.length, before);
+    const fileApi = uploadLoad("src/app/api/client-documents/file/[id]/route.js");
+    for (const id of [ids.rm, ids.otherRm]) { session = actor("rm", { id }); const response = await fileApi.GET(request(done.document.url), { params: { id: String(upload.storageId) } }); assert.equal(response.status, 200); assert.equal(await response.text(), bytes.toString()); }
+    assert(!JSON.stringify(done).includes(replica.driveFileId)); assert(!JSON.stringify(done).includes(replica.driveFolderId));
+  });
+  await check("placement filters shared managers by tenant, active status and role", async () => {
+    const { placement, fixture } = uploadHarness();
+    state.users.push({ _id: oid(70), fullName: "Inactive Invented Manager", role: "rm", companyId: ids.company, isActive: false });
+    state.profiles[0].sharedWithUserIds = [ids.rm, ids.otherRm, ids.otherRm, oid(31), ids.officer, oid(70), "invalid"];
+    const resolved = await placement.resolveDocumentPlacement(state.profiles[0]); assert.deepEqual(Array.from(resolved.targets, (target) => target.managerId), [ids.rm, ids.otherRm]);
+    assert.equal(fixture.folders.size, 6);
+    state.profiles[0].assignedToUserId = oid(31);
+    await assert.rejects(placement.resolveDocumentPlacement(state.profiles[0], { ensureFolders: false }), (error) => error.code === "STORAGE_ASSIGNMENT_REQUIRED");
+  });
+  await check("unsharing removes mirror bytes and resharing allocates a fresh durable copy ID", async () => {
+    state.profiles[0].sharedWithUserIds = [ids.otherRm];
+    const { api, placement, fixture } = uploadHarness();
+    await api.uploadSmallDocument(actor(), { bytes: Buffer.from("Invented resharing document"), name: "shared.txt", uploadId: uploadUuid(1) });
+    const oldId = state.replicas[0].driveFileId;
+    state.profiles[0].sharedWithUserIds = [];
+    const unshared = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(unshared.synced, true); assert.equal(unshared.removed, 1); assert.equal(state.replicas[0].status, "completed"); assert(!fixture.files.has(oldId));
+    state.profiles[0].sharedWithUserIds = [ids.otherRm];
+    const reshared = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(reshared.synced, true); assert.equal(state.replicas[0].status, "ready"); assert.notEqual(state.replicas[0].driveFileId, oldId); assert(fixture.files.has(state.replicas[0].driveFileId));
+  });
+  await check("reassigning a shared client moves its canonical file without changing protected identity", async () => {
+    state.profiles[0].sharedWithUserIds = [ids.otherRm];
+    const { api, placement, fixture } = uploadHarness(), done = await api.uploadSmallDocument(actor(), { bytes: Buffer.from("Invented reassignment"), name: "shared.txt", uploadId: uploadUuid(1) });
+    const original = clone(state.profiles[0].documents.uploads[0]), oldMirrorId = state.replicas[0].driveFileId;
+    state.profiles[0].assignedToUserId = ids.otherRm; state.profiles[0].sharedWithUserIds = [ids.rm];
+    const moved = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(moved.synced, true); assert.equal(moved.moved, 1);
+    const current = state.profiles[0].documents.uploads[0]; assert.equal(current.driveFileId, original.driveFileId); assert.equal(current.url, done.document.url); assert.equal(String(current.driveManagerId), ids.otherRm); assert.notEqual(current.driveFolderId, original.driveFolderId); assert(!fixture.files.has(oldMirrorId));
+    const ready = state.replicas.filter((row) => row.status === "ready"); assert.equal(ready.length, 1); assert.equal(String(ready[0].managerId), ids.rm); assert.equal(ready[0].driveFolderId, original.driveFolderId);
+  });
+  await check("copy failures keep committed uploads readable and retries reuse their allocated mirror ID", async () => {
+    state.profiles[0].sharedWithUserIds = [ids.otherRm];
+    const { api, placement, service, fixture } = uploadHarness(), copy = service.copyFile;
+    service.copyFile = async () => { throw new google.StorageError("STORAGE_UNAVAILABLE", "Invented copy outage", 503, true); };
+    const bytes = Buffer.from("Invented durable failed mirror"), done = await api.uploadSmallDocument(actor(), { bytes, name: "shared.txt", uploadId: uploadUuid(1) });
+    assert.equal(done.complete, true); assert.equal(done.storageSyncPending, true); assert.equal(state.profiles[0].documents.uploads.length, 1); assert.equal(state.replicas[0].status, "planned"); assert.equal(state.replicas[0].purgeAt, undefined);
+    const reserved = state.replicas[0].driveFileId, canonical = state.profiles[0].documents.uploads[0].driveFileId;
+    service.copyFile = copy;
+    const retried = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(retried.synced, true); assert.equal(state.replicas[0].driveFileId, reserved); assert.equal(state.replicas[0].status, "ready"); assert(fixture.files.has(canonical)); assert.deepEqual(fixture.files.get(reserved).bytes, bytes); assert.equal(state.metadataWrites, 1);
+  });
+  await check("a lost copy acknowledgement is recovered without creating a second mirror", async () => {
+    state.profiles[0].sharedWithUserIds = [ids.otherRm];
+    const { api, placement, service, fixture } = uploadHarness(), copy = service.copyFile; let lost = false;
+    service.copyFile = async (input) => { const saved = await copy(input); if (!lost) { lost = true; throw new google.StorageError("STORAGE_UNAVAILABLE", "Invented lost copy response", 503, true); } return saved; };
+    const done = await api.uploadSmallDocument(actor(), { bytes: Buffer.from("Invented lost response"), name: "shared.txt", uploadId: uploadUuid(1) }); assert.equal(done.storageSyncPending, true);
+    const allocated = state.replicas[0].driveFileId; assert(fixture.files.has(allocated)); assert.equal(fixture.calls.copies.length, 1);
+    service.copyFile = copy; assert.equal((await placement.synchronizeClientDocumentPlacement(ids.profile)).synced, true); assert.equal(state.replicas[0].driveFileId, allocated); assert.equal(fixture.calls.copies.length, 1); assert.equal(state.replicas[0].status, "ready");
+  });
+  await check("replacements and deletions retire every shared copy while preserving document history", async () => {
+    state.profiles[0].sharedWithUserIds = [ids.otherRm];
+    const { api, placement, fixture, uploadLoad } = uploadHarness();
+    await api.uploadSmallDocument(actor(), { bytes: Buffer.from("Invented original"), name: "original.txt", uploadId: uploadUuid(1) });
+    const original = clone(state.profiles[0].documents.uploads[0]), oldCopyId = state.replicas[0].driveFileId;
+    const bytes = Buffer.from("Invented replacement"); await api.uploadSmallDocument(actor(), { bytes, name: "replacement.txt", uploadId: uploadUuid(2), replaceStorageId: String(original.storageId) });
+    const current = state.profiles[0].documents.uploads[0], ready = state.replicas.filter((row) => row.status === "ready"); assert.equal(ready.length, 1); assert.equal(ready[0].sourceDriveFileId, current.driveFileId); assert.deepEqual(fixture.files.get(ready[0].driveFileId).bytes, bytes); assert(!fixture.files.has(oldCopyId)); assert.equal(state.profiles[0].documents.history.length, 1);
+    await uploadLoad("src/lib/storage/reconcileDocuments.js").reconcileDocumentStorage(); assert(!fixture.files.has(original.driveFileId));
+    const fileApi = uploadLoad("src/app/api/client-documents/file/[id]/route.js"), deleted = await fileApi.DELETE(request(), { params: { id: String(current.storageId) } }); assert.equal(deleted.status, 200);
+    await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(state.replicas.filter((row) => row.status === "ready").length, 0); assert(!fixture.files.has(current.driveFileId)); assert.equal(state.profiles[0].documents.uploads.length, 0); assert.equal(state.profiles[0].documents.history.length, 2);
+  });
+  await check("canonical move failures retain a readable pending-folder binding and recover idempotently", async () => {
+    const { api, placement, fixture, uploadLoad } = uploadHarness(), done = await api.uploadSmallDocument(actor(), { bytes: Buffer.from("Invented old folder document"), name: "old.txt", uploadId: uploadUuid(1) });
+    const upload = state.profiles[0].documents.uploads[0], desired = upload.driveFolderId;
+    upload.driveFolderId = "invented-old-category-folder"; fixture.files.get(upload.driveFileId).parents = [upload.driveFolderId];
+    const update = ClientProfile.updateOne; let interrupted = false;
+    ClientProfile.updateOne = async (filter, changes) => { if (!interrupted && changes.$set?.["documents.uploads.$.driveFolderId"]) { interrupted = true; throw new Error("Invented metadata write outage"); } return update(filter, changes); };
+    try {
+      const pending = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(pending.failed, 1); assert.equal(upload.pendingDriveFolderId, desired); assert.equal(upload.driveFolderId, "invented-old-category-folder"); assert.deepEqual(fixture.files.get(upload.driveFileId).parents, [desired]);
+      const response = await uploadLoad("src/app/api/client-documents/file/[id]/route.js").GET(request(done.document.url), { params: { id: String(upload.storageId) } }); assert.equal(response.status, 200);
+    } finally { ClientProfile.updateOne = update; }
+    const recovered = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(recovered.synced, true); assert.equal(upload.driveFolderId, desired); assert.equal(upload.pendingDriveFolderId, undefined);
+  });
+  await check("placement honors current leases and never deletes replicas with conflicting ownership metadata", async () => {
+    state.profiles[0].sharedWithUserIds = [ids.otherRm];
+    const { api, placement, fixture } = uploadHarness(); await api.uploadSmallDocument(actor(), { bytes: Buffer.from("Invented leased shared file"), name: "leased.txt", uploadId: uploadUuid(1) });
+    const copiedId = state.replicas[0].driveFileId, before = fixture.calls.copies.length;
+    state.profiles[0].storagePlacement = { leaseToken: "another-request", leaseUntil: new Date(Date.now() + 60000) };
+    const deferred = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(deferred.deferred, 1); assert.equal(fixture.calls.copies.length, before); assert(fixture.files.has(copiedId));
+    state.profiles[0].storagePlacement = { leaseToken: "", leaseUntil: null }; state.profiles[0].sharedWithUserIds = [];
+    fixture.files.get(copiedId).appProperties.companyId = ids.otherCompany;
+    const conflict = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(conflict.failed, 1); assert.equal(state.replicas[0].status, "cleanup_pending"); assert.equal(state.replicas[0].purgeAt, undefined); assert(fixture.files.has(copiedId));
+    fixture.files.get(copiedId).appProperties.companyId = ids.company;
+    const retried = await placement.synchronizeClientDocumentPlacement(ids.profile); assert.equal(retried.synced, true); assert(!fixture.files.has(copiedId));
   });
   await check("storage monitoring is restricted to current active superadmins and redacts upstream failures", async () => {
     const { uploadLoad, fixture } = uploadHarness(), api = uploadLoad("src/app/api/storage/status/route.js"); session = null; assert.equal((await api.GET(request())).status, 401);

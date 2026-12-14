@@ -27,116 +27,175 @@ async function main() {
   const mongoose = require("mongoose");
   const runId = randomUUID();
   const companyId = new mongoose.Types.ObjectId(), clientId = new mongoose.Types.ObjectId();
-  const profileId = new mongoose.Types.ObjectId(), actorId = new mongoose.Types.ObjectId();
-  const ownedFileIds = new Set();
-  const cleanupFailures = [];
+  const profileId = new mongoose.Types.ObjectId(), managerId = new mongoose.Types.ObjectId(), sharedManagerId = new mongoose.Types.ObjectId();
+  const companyName = `Cosmosis integration ${runId}`;
+  const clientName = `Invented Client ${runId}`, managerName = `Invented Manager ${runId}`, sharedManagerName = `Invented Shared Manager ${runId}`;
+  const ownedFileIds = new Set(), cleanupFailures = [];
   const result = { runId, success: false, checks: {}, cleanup: {} };
-  let storage, StorageFolder, ClientProfile, safeStorageError;
+  let storage, safeStorageError, StorageFolder, ClientProfile, StorageReplica, DocumentUploadSession, StorageCleanup, Company, User;
+  const profileFilter = { _id: profileId, companyId, userId: clientId };
+  const collectOwnedFiles = async () => {
+    if (DocumentUploadSession) for (const row of await DocumentUploadSession.find({ companyId, profileId }).select("driveFileId").lean()) if (row.driveFileId) ownedFileIds.add(row.driveFileId);
+    if (StorageReplica) for (const row of await StorageReplica.find({ companyId, profileId }).lean()) {
+      if (row.driveFileId) ownedFileIds.add(row.driveFileId);
+      if (row.sourceDriveFileId) ownedFileIds.add(row.sourceDriveFileId);
+    }
+    if (ClientProfile) {
+      const profile = await ClientProfile.findOne(profileFilter).select("documents").lean();
+      for (const upload of [...profile?.documents?.uploads || [], ...profile?.documents?.history || []]) if (upload.driveFileId) ownedFileIds.add(upload.driveFileId);
+    }
+  };
   try {
     const service = loadServerModule("src/lib/storage/googleDriveStorage.js");
     safeStorageError = service.safeStorageError;
     const { getDocumentProvider } = loadServerModule("src/lib/storage/documentProvider.js");
     const { connectToDatabase } = loadServerModule("src/lib/mongodb.js");
+    const uploads = loadServerModule("src/lib/documentUploads.js");
+    const placement = loadServerModule("src/lib/storage/documentPlacement.js");
+    const fileApi = loadServerModule("src/app/api/client-documents/file/[id]/route.js");
     StorageFolder = loadServerModule("src/models/StorageFolder.js").default;
     ClientProfile = loadServerModule("src/models/ClientProfile.js").default;
+    StorageReplica = loadServerModule("src/models/StorageReplica.js").default;
+    DocumentUploadSession = loadServerModule("src/models/DocumentUploadSession.js").default;
+    StorageCleanup = loadServerModule("src/models/StorageCleanup.js").default;
+    Company = loadServerModule("src/models/Company.js").default;
+    User = loadServerModule("src/models/User.js").default;
     storage = service.getDriveStorage();
     assert((await storage.testConnection()).connected);
     const quota = await storage.getStorageQuota();
     result.quota = { totalBytes: quota.totalBytes, usedBytes: quota.usedBytes, availableBytes: quota.availableBytes };
     result.rootFolderId = await storage.ensureRootFolder();
     result.checks.authenticationAndQuota = true;
+    await connectToDatabase();
+    await Company.create({ _id: companyId, name: companyName, tenantKey: `drive-live-${runId}`, createdBy: managerId });
+    const passwordHash = require("bcryptjs").hashSync(randomUUID(), 4);
+    await User.create([
+      { _id: managerId, username: `drive-live-manager-${runId}`, passwordHash, role: "rm", companyId, companyName, fullName: managerName, isActive: true },
+      { _id: sharedManagerId, username: `drive-live-shared-${runId}`, passwordHash, role: "rm", companyId, companyName, fullName: sharedManagerName, isActive: true },
+      { _id: clientId, username: `drive-live-client-${runId}`, passwordHash, role: "client", companyId, companyName, fullName: clientName, isActive: true },
+    ]);
+    await ClientProfile.create({ ...profileFilter, companyName, createdByUserId: managerId, assignedToUserId: managerId,
+      sharedWithUserIds: [sharedManagerId], isShared: true, createdByNameSnapshot: managerName, status: "ongoing", onboardingType: "individual" });
+    const identity = { id: String(clientId), companyId: String(companyId), role: "client" };
     const binding = { companyId: String(companyId), clientId: String(clientId), profileId: String(profileId), cosmosisTestRun: runId };
-    const requestFolder = (category) => ({ companyId: String(companyId), clientId: String(clientId), category });
-    // Different service instances exercise MongoDB's unique-key claim, rather
-    // than relying on an in-process promise to prevent duplicate folders.
+    const requestFolder = (category, shared = false) => ({ companyId: String(companyId), companyName,
+      managerId: String(shared ? sharedManagerId : managerId), managerName: shared ? sharedManagerName : managerName,
+      clientId: String(clientId), clientName, category });
     const second = service.createGoogleDriveStorage({ rootFolderId: result.rootFolderId });
     const concurrent = await Promise.all([
-      storage.ensureClientFolder(requestFolder("Identity")), second.ensureClientFolder(requestFolder("Identity")),
-      storage.ensureClientFolder(requestFolder("Identity")),
+      storage.ensureClientFolder(requestFolder("Identity")), second.ensureClientFolder(requestFolder("Identity")), storage.ensureClientFolder(requestFolder("Proof of Address")),
     ]);
     assert.equal(new Set(concurrent).size, 1);
-    const folders = new Map([["Identity", concurrent[0]]]);
-    for (const category of service.DOCUMENT_CATEGORIES) folders.set(category, await storage.ensureClientFolder(requestFolder(category)));
-    for (const [category, id] of folders) assert.equal(await second.ensureClientFolder(requestFolder(category)), id);
+    const clientFolderId = concurrent[0];
+    for (const category of service.DOCUMENT_CATEGORIES) assert.equal(await second.ensureClientFolder(requestFolder(category)), clientFolderId);
+    const sharedFolderId = await storage.ensureClientFolder(requestFolder("Identity", true));
+    assert.notEqual(clientFolderId, sharedFolderId);
     const rows = await StorageFolder.find({ companyId }).lean();
-    assert.equal(rows.length, 10); assert.equal(new Set(rows.map((row) => row.driveFolderId)).size, 10);
-    result.checks.folderHierarchyAndAllCategories = true;
+    assert.equal(rows.length, 5); assert.equal(new Set(rows.map((row) => row.driveFolderId)).size, 5);
+    const clientFolder = await storage.getFileMetadata(clientFolderId), managerFolder = await storage.getFileMetadata(clientFolder.parents[0]);
+    const companyFolder = await storage.getFileMetadata(managerFolder.parents[0]);
+    assert.equal(clientFolder.name, `${clientName} [${clientId}]`); assert.equal(managerFolder.name, `${managerName} [${managerId}]`); assert.equal(companyFolder.name, `${companyName} [${companyId}]`);
+    result.checks.namedCompanyManagerClientHierarchy = true;
+    result.checks.categoriesDoNotCreateSubfolders = true;
     result.checks.concurrentFolderIdempotence = true;
-    await connectToDatabase();
-    await ClientProfile.create({ _id: profileId, userId: clientId, companyId,
-      companyName: `Cosmosis integration test ${runId}`, createdByUserId: actorId, assignedToUserId: actorId,
-      createdByNameSnapshot: `Invented integration ${runId}`, status: "ongoing", onboardingType: "individual" });
     const pdf = dummyPdf(`Invented Cosmosis storage test ${runId}`);
     const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII=", "base64");
-    const upload = async (name, mimeType, bytes, category) => {
-      const fileId = await storage.generateFileId(); ownedFileIds.add(fileId);
-      const storageId = new mongoose.Types.ObjectId(), uploadId = randomUUID();
-      const folderId = folders.get(category);
-      const file = await storage.uploadFile({ fileId, folderId, name, mimeType, bytes,
-        appProperties: { ...binding, storageId: String(storageId), uploadId, category } });
-      assert.equal(file.id, fileId);
-      return { uploadId, storageId, storageProvider: "google-drive", driveFileId: fileId, driveFolderId: folderId,
-        companyId, clientId, uploadedBy: actorId, category, status: "uploaded", version: 1,
-        originalName: name, label: name, url: `/api/client-documents/file/${storageId}`, mimeType,
-        sizeBytes: bytes.length, sha256: hash(bytes), uploadedAt: new Date() };
+    const upload = async (name, bytes, category, replaceStorageId) => {
+      const done = await uploads.uploadSmallDocument(identity, { name, bytes, category, uploadId: randomUUID(), replaceStorageId });
+      await collectOwnedFiles();
+      assert.equal(done.complete, true); assert.notEqual(done.storageSyncPending, true);
+      const profile = await ClientProfile.findOne(profileFilter).lean();
+      const document = profile.documents.uploads.find((row) => String(row.storageId) === done.document.url.split("/").at(-1));
+      assert(document); assert.equal(document.driveFolderId, clientFolderId); assert.equal(String(document.driveManagerId), String(managerId));
+      return document;
     };
-    const firstPdf = await upload("cosmosis-dummy.pdf", "application/pdf", pdf, "Identity");
-    const sameName = await upload("cosmosis-dummy.pdf", "application/pdf", pdf, "Identity");
-    const image = await upload("cosmosis-dummy.png", "image/png", png, "Proof of Address");
+    const firstPdf = await upload("cosmosis-dummy.pdf", pdf, "Identity");
+    const sameName = await upload("cosmosis-dummy.pdf", pdf, "Identity");
+    const image = await upload("cosmosis-dummy.png", png, "Proof of Address");
     assert.notEqual(firstPdf.driveFileId, sameName.driveFileId);
-    result.checks.pdfAndPngUploads = true;
+    result.checks.applicationPdfAndPngUploads = true;
     result.checks.duplicateFilenameIsolation = true;
-    const metadata = await storage.getFileMetadata(firstPdf.driveFileId);
-    assert.equal(metadata.appProperties.companyId, String(companyId));
-    assert.equal(metadata.appProperties.clientId, String(clientId));
-    assert.equal(metadata.appProperties.profileId, String(profileId));
-    const saved = await ClientProfile.findOneAndUpdate({ _id: profileId, companyId, userId: clientId },
-      { $push: { "documents.uploads": { $each: [firstPdf, sameName, image] } } }, { new: true, runValidators: true }).lean();
-    assert.equal(saved.documents.uploads.length, 3);
-    assert.equal(saved.documents.uploads[0].driveFileId, firstPdf.driveFileId);
-    assert.equal(saved.documents.uploads[0].storageProvider, "google-drive");
+    const saved = await ClientProfile.findOne(profileFilter).lean();
+    assert.equal(saved.documents.uploads.length, 3); assert.equal(saved.documents.uploads[0].storageProvider, "google-drive");
+    const readyReplicas = async () => StorageReplica.find({ companyId, profileId, status: "ready" }).lean();
+    const copies = await readyReplicas(); assert.equal(copies.length, 3);
+    for (const replica of copies) {
+      const file = await storage.getFileMetadata(replica.driveFileId), source = saved.documents.uploads.find((entry) => entry.driveFileId === replica.sourceDriveFileId);
+      assert(source); assert(file.parents.includes(sharedFolderId)); assert.equal(file.appProperties.companyId, String(companyId)); assert.equal(file.appProperties.clientId, String(clientId));
+      assert.deepEqual(await content(await storage.getFileStream(replica.driveFileId)), source.mimeType === "image/png" ? png : pdf);
+    }
+    const beforeRetryIds = copies.map((row) => row.driveFileId).sort();
+    await placement.synchronizeClientDocumentPlacement(String(profileId));
+    assert.deepEqual((await readyReplicas()).map((row) => row.driveFileId).sort(), beforeRetryIds);
+    result.checks.sharedManagerPhysicalCopiesAndRetryIdempotence = true;
     result.checks.mongoMetadataRoundtrip = true;
-    const provider = getDocumentProvider(saved.documents.uploads[0]);
-    const normalized = await provider.getMetadata();
-    assert.equal(normalized.companyId, String(companyId)); assert.equal(normalized.storageId, String(firstPdf.storageId));
-    assert.equal(normalized.sizeBytes, pdf.length);
+    const provider = getDocumentProvider(firstPdf), normalized = await provider.getMetadata();
+    assert.equal(normalized.companyId, String(companyId)); assert.equal(normalized.storageId, String(firstPdf.storageId)); assert.equal(normalized.sizeBytes, pdf.length);
     assert.deepEqual(await content(await provider.openReadStream({ start: 0, end: 4 })), Buffer.from("%PDF-"));
     assert.deepEqual(await content(await provider.openReadStream()), pdf);
-    assert.deepEqual(await content(await storage.getFileStream(image.driveFileId)), png);
-    result.checks.protectedProviderMetadataAndRangedRead = true;
-    result.checks.fullPdfAndImageDownload = true;
-    const replacement = dummyPdf(`Replacement for invented test ${runId}`);
-    const replaced = await storage.replaceFile({ fileId: firstPdf.driveFileId, name: "cosmosis-replacement.pdf", mimeType: "application/pdf", bytes: replacement });
-    assert.equal(replaced.id, firstPdf.driveFileId);
-    assert.deepEqual(await content(await storage.getFileStream(firstPdf.driveFileId)), replacement);
-    const resaved = await ClientProfile.findOneAndUpdate({ _id: profileId, companyId }, { $set: {
-      "documents.uploads.0.originalName": "cosmosis-replacement.pdf", "documents.uploads.0.sizeBytes": replacement.length,
-      "documents.uploads.0.sha256": hash(replacement), "documents.uploads.0.version": 2,
-    } }, { new: true, runValidators: true }).lean();
-    assert.equal(resaved.documents.uploads[0].version, 2);
-    result.checks.serviceReplacementAndVersionMetadata = true;
-    await storage.deleteFile(image.driveFileId);
+    const jwt = require("jsonwebtoken");
+    const requestFor = (actor, storageId, options = {}) => new Request(`https://storage-live.example.test/api/client-documents/file/${storageId}${options.download ? "?download=1" : ""}`, {
+      headers: { ...(actor ? { Authorization: `Bearer ${jwt.sign(actor, process.env.JWT_SECRET, { expiresIn: "5m" })}` } : {}), ...(options.range ? { Range: options.range } : {}) },
+    });
+    const contextFor = (id) => ({ params: { id: String(id) } });
+    const managers = [managerId, sharedManagerId].map((id) => ({ id: String(id), companyId: String(companyId), role: "rm" }));
+    for (const actor of [identity, ...managers]) {
+      const response = await fileApi.GET(requestFor(actor, firstPdf.storageId), contextFor(firstPdf.storageId)); assert.equal(response.status, 200); assert.deepEqual(Buffer.from(await response.arrayBuffer()), pdf);
+    }
+    const range = await fileApi.GET(requestFor(identity, firstPdf.storageId, { range: "bytes=0-4" }), contextFor(firstPdf.storageId)); assert.equal(range.status, 206); assert.equal(await range.text(), "%PDF-");
+    const head = await fileApi.HEAD(requestFor(identity, firstPdf.storageId), contextFor(firstPdf.storageId)); assert.equal(head.status, 200); assert.equal(head.body, null);
+    const download = await fileApi.GET(requestFor(identity, image.storageId, { download: true }), contextFor(image.storageId)); assert(download.headers.get("content-disposition").startsWith("attachment;")); assert.deepEqual(Buffer.from(await download.arrayBuffer()), png);
+    assert.equal((await fileApi.GET(requestFor(null, firstPdf.storageId), contextFor(firstPdf.storageId))).status, 401);
+    assert.equal((await fileApi.GET(requestFor({ ...managers[0], companyId: String(new mongoose.Types.ObjectId()) }, firstPdf.storageId), contextFor(firstPdf.storageId))).status, 403);
+    result.checks.protectedApplicationViewingDownloadingAndSecurity = true;
+    await ClientProfile.updateOne(profileFilter, { $set: { assignedToUserId: sharedManagerId, sharedWithUserIds: [managerId], "documents.driveLayoutPending": true } });
+    await placement.synchronizeClientDocumentPlacement(String(profileId)); await collectOwnedFiles();
+    const reassigned = await ClientProfile.findOne(profileFilter).lean(); assert(reassigned.documents.uploads.every((entry) => entry.driveFolderId === sharedFolderId));
+    assert.equal((await readyReplicas()).length, 3); assert((await readyReplicas()).every((entry) => String(entry.managerId) === String(managerId)));
+    assert.equal(reassigned.documents.uploads[0].driveFileId, firstPdf.driveFileId);
+    await ClientProfile.updateOne(profileFilter, { $set: { sharedWithUserIds: [], isShared: false, "documents.driveLayoutPending": true } });
+    await placement.synchronizeClientDocumentPlacement(String(profileId));
+    assert.equal((await readyReplicas()).length, 0); assert.equal((await fileApi.GET(requestFor(managers[0], firstPdf.storageId), contextFor(firstPdf.storageId))).status, 404);
+    await ClientProfile.updateOne(profileFilter, { $set: { assignedToUserId: managerId, sharedWithUserIds: [sharedManagerId], isShared: true, "documents.driveLayoutPending": true } });
+    await placement.synchronizeClientDocumentPlacement(String(profileId)); await collectOwnedFiles();
+    assert.equal((await readyReplicas()).length, 3);
+    result.checks.assignmentSharingChangesAndResharing = true;
+    const replacementBytes = dummyPdf(`Replacement for invented test ${runId}`);
+    const replaced = await upload("cosmosis-replacement.pdf", replacementBytes, "Identity", String(firstPdf.storageId));
+    assert.equal(replaced.version, 2); assert.notEqual(replaced.driveFileId, firstPdf.driveFileId);
+    assert(!(await readyReplicas()).some((row) => row.sourceDriveFileId === firstPdf.driveFileId));
+    const replacementCopy = (await readyReplicas()).find((row) => row.sourceDriveFileId === replaced.driveFileId); assert(replacementCopy);
+    assert.deepEqual(await content(await storage.getFileStream(replacementCopy.driveFileId)), replacementBytes);
+    // The global reconciler also visits real profiles. This live test only
+    // removes the explicitly tracked synthetic superseded source instead.
+    await storage.deleteFile(firstPdf.driveFileId);
+    await assert.rejects(storage.getFileMetadata(firstPdf.driveFileId), (error) => error.code === "STORAGE_NOT_FOUND");
+    result.checks.applicationReplacementUpdatesAllCopies = true;
+    const deletion = await fileApi.DELETE(requestFor(identity, image.storageId), contextFor(image.storageId)); assert.equal(deletion.status, 200);
+    await placement.synchronizeClientDocumentPlacement(String(profileId));
+    assert(!(await readyReplicas()).some((row) => row.sourceDriveFileId === image.driveFileId));
     await assert.rejects(storage.getFileMetadata(image.driveFileId), (error) => error.code === "STORAGE_NOT_FOUND");
-    result.checks.documentDeletion = true;
-    const large = Buffer.alloc(3 * 1024 * 1024 + 8192, 32); pdf.copy(large);
-    const largeId = await storage.generateFileId(); ownedFileIds.add(largeId);
-    const session = await storage.startResumableUpload({ fileId: largeId, folderId: folders.get("Other Documents"),
-      name: "cosmosis-chunked-dummy.pdf", mimeType: "application/pdf", sizeBytes: large.length,
-      appProperties: { ...binding, storageId: String(new mongoose.Types.ObjectId()), uploadId: randomUUID() } });
+    result.checks.applicationDeletionRemovesAllCopies = true;
+    const legacyFolderId = await storage.generateFileId();
+    await storage.createFolder({ fileId: legacyFolderId, name: "Invented old category folder", parentId: clientFolderId, appProperties: binding });
+    await storage.moveFile({ fileId: sameName.driveFileId, folderId: legacyFolderId });
+    await ClientProfile.updateOne({ ...profileFilter, "documents.uploads.storageId": sameName.storageId }, { $set: { "documents.uploads.$.driveFolderId": legacyFolderId, "documents.driveLayoutPending": true } });
+    await placement.synchronizeClientDocumentPlacement(String(profileId));
+    const organized = (await ClientProfile.findOne(profileFilter).lean()).documents.uploads.find((entry) => String(entry.storageId) === String(sameName.storageId));
+    assert.equal(organized.driveFileId, sameName.driveFileId); assert.equal(organized.driveFolderId, clientFolderId); assert((await storage.getFileMetadata(sameName.driveFileId)).parents.includes(clientFolderId));
+    result.checks.existingDocumentOrganizationPreservesIdentity = true;
+    const large = Buffer.alloc(3 * 1024 * 1024 + 8192, 65), largeUploadId = randomUUID();
+    const started = await uploads.initializeDocumentUpload(identity, { name: "cosmosis-chunked-dummy.txt", sizeBytes: large.length, sha256: hash(large), uploadId: largeUploadId, category: "Other Documents" });
     const chunk = 3 * 1024 * 1024;
-    const partial = await storage.uploadChunk({ sessionUrl: session.sessionUrl, bytes: large.subarray(0, chunk), start: 0, total: large.length });
+    const partial = await uploads.receiveDocumentChunk(identity, started.uploadSessionId, { bytes: large.subarray(0, chunk), start: 0, total: large.length });
     assert.equal(partial.complete, false); assert.equal(partial.nextOffset, chunk);
-    const progress = await storage.getUploadStatus({ sessionUrl: session.sessionUrl, total: large.length });
-    assert.equal(progress.nextOffset, chunk);
-    const complete = await storage.uploadChunk({ sessionUrl: session.sessionUrl, bytes: large.subarray(chunk), start: chunk, total: large.length });
-    assert.equal(complete.complete, true);
-    assert.equal(hash(await content(await storage.getFileStream(largeId))), hash(large));
-    result.checks.resumableThreeMiBChunksAndRecoveryStatus = true;
-    const orphan = await upload("cosmosis-cleanup-dummy.txt", "text/plain", Buffer.from("Invented failed database write cleanup"), "Other Documents");
-    // Simulate a rejected metadata write only for this tracked dummy upload.
-    await storage.deleteFile(orphan.driveFileId);
-    await assert.rejects(storage.getFileMetadata(orphan.driveFileId), (error) => error.code === "STORAGE_NOT_FOUND");
-    result.checks.failedMetadataWriteCleanup = true;
+    assert.equal((await uploads.getDocumentUploadStatus(identity, started.uploadSessionId)).nextOffset, chunk);
+    const complete = await uploads.receiveDocumentChunk(identity, started.uploadSessionId, { bytes: large.subarray(chunk), start: chunk, total: large.length });
+    assert.equal(complete.complete, true); assert.notEqual(complete.storageSyncPending, true); await collectOwnedFiles();
+    const largeSaved = (await ClientProfile.findOne(profileFilter).lean()).documents.uploads.find((entry) => entry.uploadId === largeUploadId);
+    const largeCopy = (await readyReplicas()).find((entry) => entry.sourceDriveFileId === largeSaved.driveFileId); assert(largeCopy);
+    assert.equal(hash(await content(await storage.getFileStream(largeCopy.driveFileId))), hash(large));
+    result.checks.applicationResumableChunksAndSharedCopy = true;
     result.success = true;
   } catch (error) {
     const safe = safeStorageError?.(error);
@@ -144,6 +203,7 @@ async function main() {
       message: error?.name === "AssertionError" ? "A dummy-document integration check did not pass." : safe?.message || "The live dummy-document checks could not complete." };
     process.exitCode = 1;
   } finally {
+    try { await collectOwnedFiles(); } catch { cleanupFailures.push({ type: "dummy-file-records", id: String(profileId) }); }
     if (storage) {
       for (const id of ownedFileIds) {
         try { await storage.deleteFile(id); } catch { cleanupFailures.push({ type: "dummy-file", id }); }
@@ -151,20 +211,34 @@ async function main() {
       if (StorageFolder) {
         try {
           const rows = await StorageFolder.find({ companyId }).lean();
-          const companyFolder = rows.find((row) => !row.clientId && row.name === String(companyId));
+          const companyFolder = rows.find((row) => !row.clientId && !row.managerId);
           if (companyFolder) {
             const metadata = await storage.getFileMetadata(companyFolder.driveFolderId);
             if (metadata.appProperties?.companyId !== String(companyId)) throw new Error("Unconfirmed test folder ownership");
             await storage.deleteFile(companyFolder.driveFolderId);
           }
-          if (!cleanupFailures.length) await StorageFolder.deleteMany({ companyId });
           result.cleanup.syntheticFolderHierarchyRemoved = Boolean(companyFolder);
+          if (!cleanupFailures.length) {
+            await StorageFolder.deleteMany({ companyId });
+            await StorageReplica?.deleteMany({ companyId, profileId });
+            await DocumentUploadSession?.deleteMany({ companyId, profileId });
+            await StorageCleanup?.deleteMany({ companyId, profileId });
+            result.cleanup.syntheticStorageRecordsRemoved = true;
+          }
         } catch { cleanupFailures.push({ type: "dummy-company-folders", id: String(companyId) }); }
       }
     }
     if (ClientProfile) {
-      try { await ClientProfile.deleteOne({ _id: profileId, companyId, userId: clientId }); result.cleanup.dummyProfileRemoved = true; }
+      try { await ClientProfile.deleteOne(profileFilter); result.cleanup.dummyProfileRemoved = true; }
       catch { cleanupFailures.push({ type: "dummy-profile", id: String(profileId) }); }
+    }
+    if (User) {
+      try { await User.deleteMany({ _id: { $in: [clientId, managerId, sharedManagerId] }, companyId }); result.cleanup.syntheticAccountsRemoved = true; }
+      catch { cleanupFailures.push({ type: "dummy-accounts", id: String(companyId) }); }
+    }
+    if (Company) {
+      try { await Company.deleteOne({ _id: companyId, tenantKey: `drive-live-${runId}` }); result.cleanup.syntheticCompanyRemoved = true; }
+      catch { cleanupFailures.push({ type: "dummy-company", id: String(companyId) }); }
     }
     result.cleanup.trackedDummyFiles = ownedFileIds.size;
     result.cleanup.rootFolderRetained = true;

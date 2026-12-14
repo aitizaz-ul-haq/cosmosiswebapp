@@ -90,7 +90,8 @@ function TextDocumentPreview({ url }) {
   const [truncated, setTruncated] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
+    let pendingReader = null;
     setLoading(true);
     setFailed(false);
     setText("");
@@ -98,38 +99,49 @@ function TextDocumentPreview({ url }) {
     const load = async () => {
       try {
         const sameOrigin = new URL(url, window.location.origin).origin === window.location.origin;
-        const response = await fetch(url, { signal: controller.signal, credentials: sameOrigin ? "include" : "omit", cache: "no-store" });
+        const response = await fetch(url, { credentials: sameOrigin ? "include" : "omit", cache: "no-store" });
+        if (!active) {
+          await response.body?.cancel().catch(() => {});
+          return;
+        }
         if (!response.ok) throw new Error("Preview unavailable");
         // Read only the displayed part of a text file. Legacy document links can
         // point to files larger than the current upload limit.
         const reader = response.body?.getReader();
+        pendingReader = reader;
         let content = "";
         if (reader) {
           const decoder = new TextDecoder();
           try {
-            while (content.length <= TEXT_PREVIEW_LIMIT) {
+            while (active && content.length <= TEXT_PREVIEW_LIMIT) {
               const { value, done } = await reader.read();
               if (done) { content += decoder.decode(); break; }
               content += decoder.decode(value, { stream: true });
             }
           } finally {
             await reader.cancel().catch(() => {});
+            reader.releaseLock();
+            pendingReader = null;
           }
         } else {
           content = await response.text();
         }
-        if (!controller.signal.aborted) {
+        if (active) {
           setText(content.slice(0, TEXT_PREVIEW_LIMIT));
           setTruncated(content.length > TEXT_PREVIEW_LIMIT);
         }
       } catch (error) {
-        if (error?.name !== "AbortError") setFailed(true);
+        if (active && error?.name !== "AbortError") setFailed(true);
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (active) setLoading(false);
       }
     };
     load();
-    return () => controller.abort();
+    return () => {
+      // Ignore late responses without aborting fetch during preview cleanup.
+      active = false;
+      pendingReader?.cancel().catch(() => {});
+    };
   }, [url, attempt]);
   if (loading) return <p className="submitted-documents-preview-message" role="status"><UiText text={"Loading document…"} /></p>;
   if (failed) return <div className="submitted-documents-preview-message"><p role="alert"><UiText text={"This document could not be previewed. Retry or use Open Document to view it in a new tab."} /></p><ModalButton icon="clock" onClick={() => setAttempt((value) => value + 1)} data-log-title="Retry submitted text preview"><UiText text={"Retry Preview"} /></ModalButton></div>;
@@ -144,21 +156,21 @@ function PdfDocumentPreview({ url, name }) {
   const [status, setStatus] = useState("loading");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     setStatus("loading");
     const check = async () => {
       try {
         // Check the authenticated file endpoint before embedding it, so a
         // removed file or an expired session does not become a blank viewer.
-        const response = await fetch(url, { method: "HEAD", credentials: "include", cache: "no-store", signal: controller.signal });
+        const response = await fetch(url, { method: "HEAD", credentials: "include", cache: "no-store" });
         if (!response.ok || response.headers.get("content-type")?.split(";", 1)[0] !== "application/pdf") throw new Error("Preview unavailable");
-        if (!controller.signal.aborted) setStatus("ready");
+        if (active) setStatus("ready");
       } catch (error) {
-        if (!controller.signal.aborted) setStatus("failed");
+        if (active) setStatus("failed");
       }
     };
     check();
-    return () => controller.abort();
+    return () => { active = false; };
   }, [url, attempt]);
   if (status === "loading") return <p className="submitted-documents-preview-message" role="status"><UiText text={"Loading PDF preview…"} /></p>;
   if (status === "failed") return <div className="submitted-documents-preview-message"><p role="alert"><UiText text={"This PDF could not be previewed. Retry or use Open Document to view it in a new tab."} /></p><ModalButton icon="clock" onClick={() => setAttempt((value) => value + 1)} data-log-title="Retry submitted PDF preview"><UiText text={"Retry Preview"} /></ModalButton></div>;

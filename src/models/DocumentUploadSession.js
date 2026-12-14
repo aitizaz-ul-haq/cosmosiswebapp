@@ -15,6 +15,7 @@ const DocumentUploadSessionSchema = new mongoose.Schema({
   mimeType: { type: String, default: "" },
   driveFolderId: { type: String, default: "" },
   driveFileId: { type: String, default: "", index: true },
+  driveManagerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   sessionUrl: { type: String, default: "", select: false },
   receivedBytes: { type: Number, default: 0, min: 0 },
   status: { type: String, enum: ["initializing", "uploading", "validating", "completed", "cleanup_pending", "cancelled", "failed"], default: "initializing", index: true },

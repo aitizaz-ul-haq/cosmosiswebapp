@@ -13,8 +13,8 @@ function createServerModuleLoader({ root = path.resolve(__dirname, "../.."), ove
     let absolute = path.isAbsolute(filename) ? filename : path.resolve(root, filename);
     if (!path.extname(absolute)) absolute += ".js";
     if (cache.has(absolute)) return cache.get(absolute).exports;
-    const module = { exports: {}, filename: absolute };
-    cache.set(absolute, module);
+    const loadedModule = { exports: {}, filename: absolute };
+    cache.set(absolute, loadedModule);
     const source = fs.readFileSync(absolute, "utf8");
     const code = babel.core().transformSync(source, {
       plugins: [babel.pluginTransformModulesCommonjs()], configFile: false, babelrc: false,
@@ -28,9 +28,9 @@ function createServerModuleLoader({ root = path.resolve(__dirname, "../.."), ove
     };
     try {
       const wrapper = vm.runInThisContext(Module.wrap(code), { filename: absolute });
-      wrapper(module.exports, localRequire, module, absolute, path.dirname(absolute));
+      wrapper(loadedModule.exports, localRequire, loadedModule, absolute, path.dirname(absolute));
     } catch (error) { cache.delete(absolute); throw error; }
-    return module.exports;
+    return loadedModule.exports;
   }
   return load;
 }

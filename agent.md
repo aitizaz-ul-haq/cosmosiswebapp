@@ -4,14 +4,74 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-11. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-14. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 11 Dec 2026
+## Latest handoff for GitHub Copilot — 14 Dec 2026
+
+- **Submitted Documents preview cleanup:** `SubmittedDocumentsPage.js` text GET and private-PDF
+  HEAD effects use local active guards instead of cleanup-triggered AbortController cancellation.
+  This shared viewer serves client, Investment Manager and Compliance Officer dashboards. Late
+  success/error responses are ignored after close, URL changes or retry. Text previews retain the
+  200,000-character limit and cancel/release their stream reader on cleanup/completion; a response
+  arriving after cleanup has its body cancelled without updating state. Other document read paths
+  have no remaining explicit AbortControllers. Upload and notification-write cancellation remain.
+  Targeted lint and **11 fixture-only Chromium cases pass**: all three roles' delayed text/PDF
+  close/switch flows, text/PDF retry, a late previous-document error, truncation and pending-stream
+  cleanup. Zero read-signal aborts, page errors, unhandled rejections or runtime overlays. Baseline
+  native Chromium recorded the previous GET aborts but did not reproduce the host-specific overlay.
+  Results/harness: `/tmp/cosmosis-abort-browser/{submitted-results.json,check-submitted.cjs}`.
+  The isolated preview was stopped/removed; the user's server and live documents were untouched.
+
+- **Phase 6 cleanup AbortError:** `ClientDocumentUploads.js` no longer aborts its read-only
+  `/api/client-documents/mine` load during cleanup. This follows the existing Notifications,
+  PassKeyGate and dashboard loader convention for the development error overlay. Effect-local
+  active and current-account guards discard late success/error/loading updates. Cleanup invalidates
+  the upload operation and clears the controller ref before cancelling an actual upload, so further
+  chunks and stale account updates remain blocked. Form design and server storage APIs are unchanged.
+  Targeted ESLint, seven upload-transport checks and six fixture-only Chromium lifecycle cases pass:
+  StrictMode close/reopen, small/chunked upload cancellation, stale previous-account success/error
+  responses and role changes. Zero page errors, unhandled rejections or runtime overlays. Native
+  Chromium did not reproduce the original host's overlay before the fix, but baseline GET aborts
+  were observed; the patched read path emits none. Results/harness:
+  `/tmp/cosmosis-abort-browser/{results.json,check.cjs}`. The isolated preview was stopped/removed;
+  the user's development server remains running and no live data was accessed.
+
+- **Google Drive integration recovered and reviewed:** compared the 11 Dec implementation with the
+  original supplied “Cosmosis – Google Drive Document Storage Integration” document. New uploads
+  use private Drive storage; existing GridFS files remain readable and are not migrated or deleted.
+  The service supports OAuth refresh, idempotent root/company/client/category folders, private streams,
+  replacement/deletion and quota monitoring. Existing frontend designs are preserved as requested;
+  replacement/deletion and Super Admin quota are backend/API capabilities, without new controls.
+- Uploads above 3 MiB use protected resumable requests, capped at 3 MiB per request and 20 MiB per
+  file. Server-side validation verifies content signatures, SHA-256, ownership and folder bindings.
+  Durable upload sessions and deletion intents retain cleanup/recovery information until settled.
+- **Verification repair:** the interrupted session left a test mock that matched alias imports but
+  missed relative imports of the same Drive module. Fixed `scripts/check-document-storage.cjs`
+  and added five cleanup/cron regression cases: all **49 offline checks pass**. The browser transport
+  separately passes seven mocked scenarios. Renamed lint-rejected `module` bindings in this check,
+  `scripts/lib/load-server-module.cjs` and `scripts/setup-google-drive.cjs`.
+- Live read-only verification confirms working Google authentication, an accessible configured root
+  folder, and 5 GiB total capacity with approximately 5 GiB available. All **12 live dummy-test groups**
+  pass: hierarchy/categories, concurrency, PDF/PNG, MongoDB, range/full reads, replacement, deletion,
+  resumable chunks and failed-write cleanup. All five tracked dummy files, synthetic company folders,
+  cache rows and dummy profile were removed with zero cleanup failures; the root was retained.
+  Root setup was run twice successfully with the same root ID and no environment-file changes.
+  Production build passes in an isolated temporary copy (removed afterward); source plus maintenance-script ESLint passes with only the
+  existing Profile hook warning. The existing `/api/logs` build diagnostic is non-fatal.
+- **Deployment still needs configuration:** `.env.local` has the four Google variables, but lacks
+  `CRON_SECRET`. Added `vercel.json` with daily `GET /api/cron/reconcile-documents` at 00:00 UTC
+  (approximately 05:00 Asia/Karachi); it becomes active only after production deployment. Configure
+  the private bearer secret and Google variables in the hosting environment. Super Admin can also trigger
+  `POST /api/storage/reconcile`. Do not claim unattended cleanup or Vercel deployment is verified.
+  Existing application-wide release issues in §11 are separate from this storage review.
+- Full implementation/deployment reference: `docs/google-drive-storage.md`.
+
+## Previous handoff — 11 Dec 2026
 
 - **Phase 1 form spacing / Phase 6 upload width:** `Phase1PersonalDetails.js` has a scoped
   `.onb-phase1-personal-details` root. Holder 1/2 and Adviser 1/2 fields receive 0.5rem top/bottom
@@ -1328,7 +1388,9 @@ also remain in the technical examples below.
 | `CREDENTIALS_SECRET` | AES key for stored scheduled passwords (falls back to `JWT_SECRET`). **Do not change after data exists** — stored passwords become undecryptable |
 | `SMTP_USER`, `SMTP_PASS` | Gmail sender for credentials/registration emails (`SMTP_PASS` must be a Google App Password) |
 | `APP_URL` | public base URL for email links (login link, logo); falls back to the request origin |
-| `CRON_SECRET` | Bearer token required by `/api/cron/dispatch-scheduled` |
+| `CRON_SECRET` | Bearer token required by `/api/cron/dispatch-scheduled` and `/api/cron/reconcile-documents` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` | Server-only Google OAuth credentials for private Drive storage (`drive.file` scope) |
+| `GOOGLE_DRIVE_FOLDER_ID` | Private `Cosmosis Documents` root folder ID; `node scripts/setup-google-drive.cjs` creates/reuses and configures it |
 | `EMAIL_USER`, `EMAIL_PASS` | contact-form mailer (`api/contact`) |
 | `SUPERADMIN_EMAIL` | recipient of demo-request emails (`api/requestdemo`) |
 
@@ -1384,6 +1446,13 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
   - `onboarding`: `{ status (not_started|in_progress|submitted|approved|rejected), currentStep (1–6), completedSteps[], progress 0–100, submittedAt, approvedAt, rejectedAt, rejectionReason }`.
   - Large sub-documents for the form data (`accountHolders`, `investmentServices`, `externalAdvisers`, `sourceOfWealth`, `financialProfile`, `riskProfile`, signature, documents…). **Ordinary form fields are not written yet** (§11); Phase 6 uploads persist under `documents.uploads`.
   - `rmRemarks`.
+- **StorageFolder** — unique folder claim key, Drive folder ID, parent/company/client/category and
+  readiness. Preallocated IDs and unique claims prevent duplicate folders across processes.
+- **DocumentUploadSession** — company/client/profile, UUID, storage ID, expected hash/size/type,
+  Drive references, private resumable URL, lease/progress/status and replacement references.
+  Unique `{companyId,userId,uploadId}` and storage ID; TTL applies only after settlement.
+- **StorageCleanup** — unique durable Drive deletion intent with ownership references, status,
+  attempts and safe error code. Pending tasks have no TTL; settled tasks expire later.
 - **Team** — `companyId`, `name`, normalized `nameKey`, exactly one `leaderUserId`, distinct
   nonempty `memberUserIds` (excluding leader), `createdByUserId`, timestamps. Unique index on
   `{companyId, nameKey}`; all assigned users must be active Investment Managers in that tenant.
@@ -1421,7 +1490,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 - `/api/logout` is also public by exact path match, for idempotent session cleanup.
 - Everything else under `/dashboard/*` and `/api/*` needs a valid `token`; missing/invalid → redirect to `/login`.
 - `ROLE_RULES` = allowed **path prefixes per role** (non-matching → JSON 403):
-  - superadmin: `/dashboard, /api/companies, /api/users, /api/clients, /api/log, /api/logs, /api/demo-requests, /api/demo-users, /api/me, /api/logout, /api/verify-password`
+  - superadmin: `/dashboard, /api/companies, /api/users, /api/clients, /api/log, /api/logs, /api/demo-requests, /api/demo-users, /api/me, /api/logout, /api/verify-password, /api/storage`
   - supervisor: `/dashboard, /api/users, /api/companies, /api/clients, /api/teams, /api/team-assessments, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
   - rm: `/dashboard, /api/users, /api/clients, /api/teams, /api/team-assessments, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
   - client: `/dashboard, /api/me, /api/clients/me, /api/client-documents/mine, /api/client-documents/upload, /api/client-documents/file, /api/logout, /api/log`
@@ -1446,7 +1515,10 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `clients/registry` | POST PATCH | Investment Manager only. POST registers a client now, or `action:"schedule"` (stores encrypted password + schedule, `isActive=false`); PATCH edits basic details before registration |
 | `clients/scheduled` | GET PATCH | Investment Manager only. GET decrypts credentials for the details modal; PATCH re-schedules |
 | `clients/me` | GET | **client only**: own profile + onboarding + `assignedRm: { name, email } \| null` from the assigned Investment Manager in the same tenant (safe contact projection only) |
-| `client-documents`, `client-documents/mine`, `client-documents/upload`, `client-documents/file/[id]` | GET / GET / POST / GET+HEAD | Officer company-scoped list and Investment Manager assigned/shared-client list, client's own list/upload, private GridFS file streaming with role/tenant/profile/ownership checks and byte ranges. Client uploads require active ongoing onboarding; validated file types/size and idempotent upload IDs. |
+| `client-documents`, `client-documents/mine`, `client-documents/upload`, `client-documents/file/[id]` | GET / GET / POST / GET+HEAD+DELETE | Officer company-scoped list and Investment Manager assigned/shared-client list, client's own list/upload; private Drive/legacy GridFS streams with role/tenant/profile/provider bindings and byte ranges. New uploads use Drive, validated types/content/hash/size and idempotent UUIDs. Optional `replaceStorageId` creates a new version and preserves history. DELETE requires an own ongoing Drive document; durable cleanup intent protects retries. |
+| `client-documents/upload/[id]` | GET PUT DELETE | Owning-client resumable upload status, bounded 3 MiB chunks and cancellation; private Drive session URLs stay server-side. |
+| `storage/status`, `storage/reconcile` | GET / POST | Active Super Admin only: quota/connection/80-90-95% thresholds and bounded manual document reconciliation. |
+| `cron/reconcile-documents` | GET | Bearer `CRON_SECRET` required; removes abandoned uploads and superseded/deleted Drive files only after checking active references. Daily production schedule in `vercel.json`. |
 | `cron/dispatch-scheduled` | GET | Needs `Authorization: Bearer <CRON_SECRET>`; sends all due scheduled onboardings |
 | `log`, `log/batch`, `logs` | POST / POST / GET | Write audit entries; `logs` GET is superadmin only |
 | `demo-requests`, `demo-users`, `requestdemo`, `contact` | | Public-site/demo machinery *(not reviewed in detail)*. `demo-users` returns password hashes (superadmin only via middleware). `contact` is not in `PUBLIC_PATHS`, so anonymous calls are redirected — nothing in the UI calls it |
@@ -1558,6 +1630,13 @@ approval/registration workflow. Approval pending, Under review, Awaiting registr
 `—` without a phase tooltip or progress bar; the Progress search accessor follows the same rule.
 
 ### Submitted Documents (persisted uploads)
+New Phase 6 uploads use the primary Google Drive provider; legacy GridFS uploads remain readable.
+`ClientDocumentUploads` sends small multipart requests or resumable chunks through protected APIs.
+`documents.uploads` retains provider/file/folder IDs, owner/category/uploader, size/hash/status/version
+and approval/compliance metadata; `documents.history` preserves replaced/deleted record snapshots.
+API replacement and deletion do not add controls or alter existing review screens. See
+`docs/google-drive-storage.md` for endpoint payloads, setup, cleanup scheduling and verification.
+
 `SubmittedDocumentsPage` serves Compliance Officer and Investment Manager roles with a fresh page-scoped pass key gate (`PassKeyGate`, `section="documents"`, Pass Key 2) →
 company client table for officers, assigned/shared-client table for Investment Managers (Client Name, Documents Uploaded, Total Storage Used) → Review Documents
 selection → Document Viewer. Counts and byte totals come from persisted upload records;
@@ -1639,6 +1718,45 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 14 Dec 2026 — Fix shared Submitted Documents preview cleanup AbortError
+
+- Replaced text-preview GET/PDF-preview HEAD cleanup aborts with per-effect active guards in
+  `SubmittedDocumentsPage.js`, covering the client/RM/CO views. Retained text stream cancellation,
+  reader lock release, preview truncation, authenticated file checks, retry and existing layout.
+- Audited all `src` document-read paths: no additional read-fetch AbortControllers remain. Remaining
+  controllers cancel actual upload/notification mutations and were preserved.
+- Targeted ESLint and 11 fixture-only browser cases pass for client/RM/CO, delayed text/PDF close
+  and switch, both retry paths, late HTTP errors, text truncation and pending reader cancellation.
+  Zero read-signal aborts/runtime errors/unhandled rejections/overlays. Baseline native Chromium
+  observed the removed GET aborts without reproducing the original host-specific overlay. Isolated
+  preview stopped/removed, no live data accessed; results in `/tmp/cosmosis-abort-browser/submitted-results.json`.
+
+### 14 Dec 2026 — Fix Phase 6 document-list cleanup AbortError
+
+- Removed the read loader's AbortController/signal from `ClientDocumentUploads.js`; let requests
+  finish and ignore results after unmount, effect replacement or account changes. This addresses
+  the reported `signal is aborted without reason` overlay at cleanup's `controller.abort()`.
+- Strengthened account guards around load success/error/finally and invalidated upload operation
+  state before cancelling its request. Actual upload cancellation and existing layouts are retained.
+- Targeted ESLint, the seven existing mocked upload-transport checks and six isolated Chromium
+  lifecycle cases pass. Close/reopen no longer aborts read GETs; multipart/chunk cancellation remains
+  active, with no second chunk sent after close. New-account data survives late old-account success
+  and 503 responses; role changes hide the UI. No runtime overlay/unhandled rejection/page error.
+  Original overlay did not reproduce in native baseline Chromium; its abort trigger was observed
+  before the fix and is absent afterward. Preview stopped/removed; no live requests or data writes.
+
+### 14 Dec 2026 — Complete interrupted Google Drive verification and deployment handoff
+
+- Recovered the original specification and reviewed storage service, providers, upload/read/delete
+  routes, schemas, permissions and browser transport. No production document-code defect found.
+- Fixed canonical dependency mocking in `check-document-storage.cjs` and added cleanup/cron cases;
+  49 offline checks and seven browser transport checks pass. Fixed maintenance-script lint errors.
+- All 12 live invented-data groups pass; all test-owned files/folders/cache/profile removed without
+  cleanup failures. Authentication/root/quota work, with approximately 5 GiB available.
+- Source plus integration-script lint: zero errors, one existing Profile hook warning. Isolated
+  production build passes. Added daily Vercel cleanup configuration and `docs/google-drive-storage.md`;
+  production secrets, cron activation and deployed-host smoke checks still require hosting setup.
 
 ### 11 Dec 2026 — Phase 1 field-unit spacing and narrower Phase 6 upload section
 - Scoped extra top/bottom margins to Account Holder 1/2 and Adviser 1/2 `.onb-field` units in
@@ -2733,7 +2851,10 @@ treating historical work as uncommitted.
 5. `middleware.js` uses prefix matching (`/api/log` also matches `/api/logs`; handlers re-check roles).
 
 **Functional gaps**
-- Ordinary client onboarding form fields (phases 1–6) are **not persisted** — no phase save/submit API, `onboarding.currentStep/completedSteps` never advance, so Submissions shows dummy data. Phase 6 document uploads already persist through the private GridFS document API.
+- Ordinary client onboarding form fields (phases 1–6) are **not persisted** — no phase save/submit API, `onboarding.currentStep/completedSteps` never advance, so Submissions shows dummy data. Phase 6 document uploads persist through the private Drive API; legacy GridFS uploads remain readable.
+- Drive production cleanup requires hosting `CRON_SECRET` plus deployment of the daily schedule in
+  `vercel.json`. Higher cleanup volumes need more frequent bounded runs. Google variables are local;
+  hosting environment, OAuth publishing policy and deployed large-file behavior need verification.
 - Subsection submission status is not tracked independently; each phase's subheadings currently share its recorded submission status.
 - Submissions client buttons **Notify Investment Manager** and **Edit** are placeholders (planned: email/in-app notification to the Investment Manager; Edit → open the phase form).
 - Only `individual` onboarding exists; joint/corporate/trust show "coming soon".
@@ -2777,6 +2898,10 @@ treating historical work as uncommitted.
 - Team assessment backend checks: `node scripts/check-team-assessments.cjs` exercises real handlers,
   validation and schema against isolated DB/auth doubles, including leadership/tenant restrictions,
   retained history and concurrent retry-safe assessment/note writes. No live DB or network access.
+- Document backend checks: `node scripts/check-document-storage.cjs` (49 offline cases). Real Drive
+  and MongoDB verification: `node scripts/check-google-drive-live.cjs` creates/deletes invented test
+  data only, leaving the configured root and existing clients intact. Setup:
+  `node scripts/setup-google-drive.cjs`; monitoring: Super Admin `GET /api/storage/status`.
 - Team assessment screenshots: `ROLE=rm` or `ROLE=supervisor`, isolated preview `BASE`, external
   Playwright/sharp `NODE_PATH`, then `node scripts/user-guide/generate-team-assessment-screenshots.cjs`.
   It enables `TEAM_ASSESSMENT_GUIDE=1` to render a fictitious led team and saved assessments; the default

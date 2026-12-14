@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { documentFilename, documentRange, documentSession } from "@/lib/documentStorage";
 import { getDocumentProvider } from "@/lib/storage/documentProvider";
 import { safeStorageError } from "@/lib/storage/googleDriveStorage";
+import { synchronizeClientDocumentPlacement } from "@/lib/storage/documentPlacement";
 import ClientProfile from "@/models/ClientProfile";
 import StorageCleanup from "@/models/StorageCleanup";
 import User from "@/models/User";
@@ -44,7 +45,7 @@ async function serve(req, { params }, head = false) {
     // Both the persisted relationship and the provider metadata must authorize the read.
     if (String(file.companyId) !== user.companyId || String(file.clientId) !== String(profile.userId)
       || String(file.profileId) !== String(profile._id) || String(file.storageId) !== String(storageId)
-      || (upload.storageProvider === "google-drive" && upload.driveFolderId !== file.folderId)) {
+      || (upload.storageProvider === "google-drive" && ![upload.driveFolderId, upload.pendingDriveFolderId].filter(Boolean).includes(file.folderId))) {
       return json({ error: "Document not found." }, 404);
     }
     if (!Number.isSafeInteger(file.sizeBytes) || file.sizeBytes <= 0) return json({ error: "Document is unavailable." }, 404);
@@ -90,7 +91,8 @@ export async function DELETE(req, { params }) {
     const updated = await ClientProfile.findOneAndUpdate({
       _id: profile._id, companyId: user.companyId, userId: user.id, status: "ongoing",
       "documents.uploads": { $elemMatch: { storageId, driveFileId: upload.driveFileId, version: upload.version || 1 } },
-    }, { $pull: { "documents.uploads": { storageId } }, $push: { "documents.history": { ...upload, deletedAt: new Date(), deletedBy: user.id } } }, { new: true, runValidators: true }).select("_id").lean();
+    }, { $pull: { "documents.uploads": { storageId } }, $push: { "documents.history": { ...upload, deletedAt: new Date(), deletedBy: user.id } },
+      $set: { "documents.driveLayoutPending": true } }, { new: true, runValidators: true }).select("_id").lean();
     if (!updated) return json({ error: "Your document changed. Refresh and try again." }, 409);
     let cleanupPending = true;
     try {
@@ -100,6 +102,10 @@ export async function DELETE(req, { params }) {
     } catch (error) {
       await StorageCleanup.updateOne({ key }, { $set: { errorCode: safeStorageError(error).code } }).catch(() => {});
     }
+    try {
+      const placement = await synchronizeClientDocumentPlacement(String(profile._id));
+      cleanupPending = cleanupPending || Boolean(placement?.failed || placement?.deferred);
+    } catch { cleanupPending = true; }
     return json({ success: true, cleanupPending });
   } catch (error) {
     const failure = safeStorageError(error);

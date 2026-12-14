@@ -63,6 +63,10 @@ function safeNumber(value) {
 function properties(input) {
   return Object.fromEntries(Object.entries(input || {}).filter(([, value]) => value !== undefined && value !== null).map(([key, value]) => [key, String(value)]));
 }
+function folderName(value, id, fallback) {
+  const label = String(value || "").normalize("NFC").replace(/[\u0000-\u001f\u007f/\\]/g, " ").replace(/\s+/g, " ").trim() || fallback;
+  return `${Array.from(label).slice(0, 160).join("")} [${id}]`;
+}
 function validateSessionUrl(value) {
   try {
     const url = new URL(value);
@@ -144,7 +148,7 @@ export function createGoogleDriveStorage(options = {}) {
       return existing;
     }
   });
-  const ensureFolder = async ({ key, name, parentId, companyId, clientId, category, existingFolderId }) => {
+  const ensureFolder = async ({ key, name, parentId, companyId, managerId, clientId, category, existingFolderId }) => {
     await connectDatabase();
     await folderStore.init?.();
     let record = await resolveQuery(folderStore.findOne({ key }));
@@ -153,7 +157,7 @@ export function createGoogleDriveStorage(options = {}) {
       try {
         record = await resolveQuery(folderStore.findOneAndUpdate({ key }, { $setOnInsert: {
           key, driveFolderId, name, parentId: parentId || null, companyId: companyId || null,
-          clientId: clientId || null, category: category || "", ready: Boolean(existingFolderId),
+          managerId: managerId || null, clientId: clientId || null, category: category || "", ready: Boolean(existingFolderId),
         } }, { upsert: true, new: true, setDefaultsOnInsert: true }));
       } catch (error) {
         if (error?.code !== 11000) throw error;
@@ -161,9 +165,23 @@ export function createGoogleDriveStorage(options = {}) {
       }
     }
     if (!record?.driveFolderId) throw new StorageError("STORAGE_FOLDER_UNAVAILABLE", "Document storage folders are temporarily unavailable. Please try again.", 503, true);
-    if (record.ready) return requireId(record.driveFolderId);
+    if (record.ready) {
+      const id = requireId(record.driveFolderId);
+      // Folder identity belongs to the stable company/manager/client IDs. Keep
+      // its readable label current without creating another folder on rename.
+      if (record.name !== name) {
+        const existing = await getFileMetadata(id);
+        if (existing.mimeType !== FOLDER_TYPE || (parentId && !existing.parents?.includes(parentId))
+          || (existing.appProperties?.cosmosisKey && existing.appProperties.cosmosisKey !== digest(key))) {
+          throw new StorageError("STORAGE_FOLDER_CONFLICT", "Document storage folders could not be confirmed. Please contact your administrator.", 503);
+        }
+        await drive.files.update({ fileId: id, requestBody: { name }, fields: FILE_FIELDS, supportsAllDrives: true });
+        await folderStore.updateOne({ key, driveFolderId: id }, { $set: { name } });
+      }
+      return id;
+    }
     await createFolder({ fileId: record.driveFolderId, name, parentId, appProperties: {
-      cosmosis: "documents-v1", cosmosisKey: digest(key), companyId, clientId, category,
+      cosmosis: "documents-v1", cosmosisKey: digest(key), companyId, managerId, clientId, category,
     } });
     await folderStore.updateOne({ key, driveFolderId: record.driveFolderId }, { $set: { ready: true } });
     return record.driveFolderId;
@@ -190,13 +208,23 @@ export function createGoogleDriveStorage(options = {}) {
     }).catch((error) => { rootPromise = null; throw error; });
     return rootPromise;
   };
-  const ensureClientFolder = ({ companyId, clientId, category = "Other Documents" }) => run(async () => {
-    if (!/^[a-f\d]{24}$/i.test(companyId || "") || !/^[a-f\d]{24}$/i.test(clientId || "") || !DOCUMENT_CATEGORIES.includes(category)) {
+  const ensureClientFolder = ({ companyId, companyName, managerId, managerName, clientId, clientName, category = "Other Documents" }) => run(async () => {
+    if (!/^[a-f\d]{24}$/i.test(companyId || "") || !/^[a-f\d]{24}$/i.test(clientId || "") || !DOCUMENT_CATEGORIES.includes(category)
+      || (managerId !== undefined && !/^[a-f\d]{24}$/i.test(managerId || ""))) {
       throw new StorageError("STORAGE_INVALID_REQUEST", "Invalid document company, client or category.", 400);
     }
     const company = companyId.toLowerCase(), client = clientId.toLowerCase();
     const root = await ensureRootFolder();
-    const companyFolder = await ensureFolder({ key: `${root}:company:${company}`, name: company, parentId: root, companyId: company });
+    const companyFolder = await ensureFolder({ key: `${root}:company:${company}`, name: managerId ? folderName(companyName, company, "Company") : company, parentId: root, companyId: company });
+    if (managerId) {
+      const manager = managerId.toLowerCase();
+      const managerKey = `${root}:company:${company}:manager:${manager}`;
+      const managerFolder = await ensureFolder({ key: managerKey, name: folderName(managerName, manager, "Investment Manager"), parentId: companyFolder, companyId: company, managerId: manager });
+      return ensureFolder({ key: `${managerKey}:client:${client}`, name: folderName(clientName, client, "Client"), parentId: managerFolder,
+        companyId: company, managerId: manager, clientId: client });
+    }
+    // Older maintenance callers can still address the original category tree.
+    // New application uploads always supply their authoritative manager scope.
     const clientFolder = await ensureFolder({ key: `${root}:company:${company}:client:${client}`, name: client, parentId: companyFolder, companyId: company, clientId: client });
     return ensureFolder({ key: `${root}:company:${company}:client:${client}:category:${category}`, name: category, parentId: clientFolder, companyId: company, clientId: client, category });
   });
@@ -272,6 +300,53 @@ export function createGoogleDriveStorage(options = {}) {
     });
     return response.data;
   });
+  const copyFile = ({ sourceFileId, fileId, folderId, name, appProperties = {} }) => run(async () => {
+    requireId(sourceFileId); requireId(fileId); requireId(folderId);
+    if (sourceFileId === fileId) throw new StorageError("STORAGE_INVALID_REQUEST", "Invalid document copy reference.", 400);
+    const expectedProperties = properties(appProperties);
+    try {
+      const response = await drive.files.copy({ fileId: sourceFileId,
+        requestBody: { id: fileId, parents: [folderId], ...(name ? { name } : {}), appProperties: expectedProperties },
+        fields: FILE_FIELDS, supportsAllDrives: true,
+      });
+      return response.data;
+    } catch (error) {
+      // The caller persists its generated destination ID before requesting a
+      // copy, so an ambiguous success can be retried without duplicate bytes.
+      if (upstreamStatus(error) !== 409) throw error;
+      const existing = await getFileMetadata(fileId);
+      if (!existing.parents?.includes(folderId) || (name && existing.name !== name)
+        || Object.entries(expectedProperties).some(([key, value]) => existing.appProperties?.[key] !== value)) {
+        throw new StorageError("STORAGE_COPY_CONFLICT", "The shared document copy could not be confirmed. Please try again.", 409);
+      }
+      return existing;
+    }
+  });
+  const moveFile = ({ fileId, folderId, name, appProperties }) => run(async () => {
+    requireId(fileId); requireId(folderId);
+    const existing = await getFileMetadata(fileId);
+    const expectedProperties = appProperties ? properties(appProperties) : null;
+    const removedParents = (existing.parents || []).filter((parent) => parent !== folderId);
+    const alreadyInFolder = existing.parents?.includes(folderId);
+    const changes = { ...(name ? { name } : {}), ...(expectedProperties ? { appProperties: { ...existing.appProperties, ...expectedProperties } } : {}) };
+    if (alreadyInFolder && !removedParents.length && (!name || existing.name === name)
+      && (!expectedProperties || Object.entries(expectedProperties).every(([key, value]) => existing.appProperties?.[key] === value))) return existing;
+    try {
+      const response = await drive.files.update({ fileId, requestBody: changes,
+        ...(!alreadyInFolder ? { addParents: folderId } : {}), ...(removedParents.length ? { removeParents: removedParents.join(",") } : {}),
+        fields: FILE_FIELDS, supportsAllDrives: true,
+      });
+      return response.data;
+    } catch (error) {
+      if (upstreamStatus(error) !== 409) throw error;
+      const moved = await getFileMetadata(fileId);
+      if (moved.parents?.length !== 1 || moved.parents[0] !== folderId || (name && moved.name !== name)
+        || (expectedProperties && Object.entries(expectedProperties).some(([key, value]) => moved.appProperties?.[key] !== value))) {
+        throw new StorageError("STORAGE_MOVE_CONFLICT", "The document folder change could not be confirmed. Please try again.", 409, true);
+      }
+      return moved;
+    }
+  });
   const deleteFile = (fileId) => run(async () => {
     try { await drive.files.delete({ fileId: requireId(fileId), supportsAllDrives: true }); }
     catch (error) { if (upstreamStatus(error) !== 404) throw error; }
@@ -293,7 +368,7 @@ export function createGoogleDriveStorage(options = {}) {
     return { connected: true, connectionStatus: "connected" };
   });
   return { generateFileId, createFolder, ensureRootFolder, ensureClientFolder, uploadFile, startResumableUpload,
-    uploadChunk, getUploadStatus, getFileMetadata, getFileStream, replaceFile, deleteFile, testConnection, getStorageQuota };
+    uploadChunk, getUploadStatus, getFileMetadata, getFileStream, replaceFile, copyFile, moveFile, deleteFile, testConnection, getStorageQuota };
 }
 
 let singleton;

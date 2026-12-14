@@ -111,6 +111,8 @@ const UploadSchema = new mongoose.Schema(
     storageProvider: { type: String, enum: ["gridfs", "google-drive"], default: "gridfs" },
     driveFileId: { type: String, trim: true, default: "" },
     driveFolderId: { type: String, trim: true, default: "" },
+    pendingDriveFolderId: { type: String, trim: true, default: "" },
+    driveManagerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     companyId: { type: mongoose.Schema.Types.ObjectId, ref: "Company", default: null },
     clientId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     category: { type: String, enum: DOCUMENT_CATEGORIES, default: "Other Documents" },
@@ -353,6 +355,16 @@ const ClientProfileSchema = new mongoose.Schema(
       otherDocsNotes: { type: String, trim: true, default: "" },
       uploads: { type: [UploadSchema], default: [] },
       history: { type: [UploadSchema], default: [] },
+      driveLayoutPending: { type: Boolean, default: true, index: true },
+      driveLayoutCheckedAt: { type: Date, default: null, index: true },
+      driveLayoutErrorCode: { type: String, default: "" },
+    },
+
+    storagePlacement: {
+      leaseToken: { type: String, default: "" },
+      leaseUntil: { type: Date, default: null },
+      lastSyncedAt: { type: Date, default: null },
+      errorCode: { type: String, default: "" },
     },
 
     /**

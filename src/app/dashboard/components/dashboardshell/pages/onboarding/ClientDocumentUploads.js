@@ -38,7 +38,6 @@ export default function ClientDocumentUploads() {
   useEffect(() => {
     if (user?.role !== "client") return;
     let active = true;
-    const controller = new AbortController();
     setLoading(true);
     setDocuments([]);
     setCanUpload(false);
@@ -52,27 +51,30 @@ export default function ClientDocumentUploads() {
     setAvailabilityMessage("");
     const load = async () => {
       try {
-        const response = await fetch("/api/client-documents/mine", { credentials: "include", cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/client-documents/mine", { credentials: "include", cache: "no-store" });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Unable to load your documents.");
-        if (!active) return;
+        if (!active || identityRef.current !== identity) return;
         setDocuments(Array.isArray(data.documents) ? data.documents : []);
         setCanUpload(data.canUpload === true);
         setAvailabilityMessage(data.message || "");
         setLoadedFor(identity);
       } catch (error) {
-        if (active && error.name !== "AbortError") setLoadError(error.message || "Unable to load your documents.");
+        if (active && identityRef.current === identity && error?.name !== "AbortError") setLoadError(error?.message || "Unable to load your documents.");
       } finally {
-        if (active) setLoading(false);
+        if (active && identityRef.current === identity) setLoading(false);
       }
     };
     load();
     return () => {
       active = false;
-      controller.abort();
-      uploadController.current?.abort();
       operation.current += 1;
       busy.current = false;
+      // Read-only loads can finish; inactive/account guards discard their results.
+      // Aborting them during Strict Mode cleanup can trigger the dev error overlay.
+      const pendingUpload = uploadController.current;
+      uploadController.current = null;
+      pendingUpload?.abort();
     };
   }, [identity, user?.role, reload]);
 

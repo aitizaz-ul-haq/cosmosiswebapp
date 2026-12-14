@@ -8,6 +8,7 @@ const StorageFolderSchema = new mongoose.Schema({
   parentId: { type: String, default: "" },
   name: { type: String, required: true },
   companyId: { type: mongoose.Schema.Types.ObjectId, default: null, index: true },
+  managerId: { type: mongoose.Schema.Types.ObjectId, default: null, index: true },
   clientId: { type: mongoose.Schema.Types.ObjectId, default: null, index: true },
   category: { type: String, default: "" },
   ready: { type: Boolean, default: false },

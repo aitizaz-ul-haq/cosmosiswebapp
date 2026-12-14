@@ -6,6 +6,7 @@ import { DOCUMENT_UPLOAD_HELP, MAX_DOCUMENT_BYTES } from "@/lib/documentUploadRu
 import { normalizeClientDocuments } from "@/lib/clientDocuments";
 import { normalizeDocumentCategory } from "@/lib/storage/documentCategories";
 import { getDriveStorage, StorageError } from "@/lib/storage/googleDriveStorage";
+import { resolveDocumentPlacement, synchronizeClientDocumentPlacement } from "@/lib/storage/documentPlacement";
 import ClientProfile from "@/models/ClientProfile";
 import DocumentUploadSession from "@/models/DocumentUploadSession";
 import User from "@/models/User";
@@ -20,7 +21,7 @@ const UUID = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 const SHA256 = /^[a-f\d]{64}$/i;
 const MIME_BY_EXTENSION = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", txt: "text/plain" };
-const PROFILE_FIELDS = "_id userId companyId status documents.uploads documents.history";
+const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status documents.uploads documents.history documents.driveLayoutPending";
 
 export class DocumentUploadError extends Error {
   constructor(message, status = 400, code = "UPLOAD_INVALID", retryable = false, details = {}) {
@@ -118,11 +119,24 @@ const version = (upload) => Number.isSafeInteger(upload?.version) && upload.vers
 const uploadedById = (profile, uploadId) => uploads(profile).find((upload) => upload.uploadId === uploadId);
 const sessionOwner = (user, id) => ({ _id: id, companyId: user.companyId, userId: user.id });
 
-function completedResponse(profile, upload) {
-  const data = normalizeClientDocuments(profile);
+async function completedResponse(profile, upload) {
+  let current = profile;
+  let storageSyncPending = false;
+  if (profile.documents?.driveLayoutPending !== false) {
+    try {
+      const placement = await synchronizeClientDocumentPlacement(String(profile._id));
+      storageSyncPending = Boolean(placement?.deferred || placement?.failed);
+      current = await ClientProfile.findOne({ _id: profile._id, companyId: profile.companyId, userId: profile.userId }).select(PROFILE_FIELDS).lean() || profile;
+    } catch {
+      // The upload is already committed. Its pending layout marker is durable;
+      // a mirror outage must not turn it into a second upload on the next retry.
+      storageSyncPending = true;
+    }
+  }
+  const data = normalizeClientDocuments(current);
   return { complete: true, document: data.documents.find((document) => document.url === upload.url),
     documents: data.documents, documentCount: data.documentCount, totalSizeBytes: data.totalSizeBytes,
-    knownSizeBytes: data.knownSizeBytes, unknownSizeCount: data.unknownSizeCount };
+    knownSizeBytes: data.knownSizeBytes, unknownSizeCount: data.unknownSizeCount, storageSyncPending };
 }
 
 function sessionResponse(session) {
@@ -214,11 +228,13 @@ async function assertUsable(user, session) {
 async function startSession(session) {
   if (session.sessionUrl) return;
   const storage = getDriveStorage();
-  const folderId = session.driveFolderId || await storage.ensureClientFolder({ companyId: String(session.companyId), clientId: String(session.userId), category: session.category });
+  const profile = await clientProfile({ id: String(session.userId), companyId: String(session.companyId), role: "client" });
+  const placement = await resolveDocumentPlacement(profile);
+  const folderId = session.driveFolderId || placement.primary.folderId || await storage.ensureClientFolder(placement.primary);
   const fileId = session.driveFileId || await storage.generateFileId();
   // Persist both IDs before initiating remote work, so even a lost session URL
   // leaves a durable reconciliation key without any client-visible capability.
-  await setSession(session, { driveFolderId: folderId, driveFileId: fileId });
+  await setSession(session, { driveFolderId: folderId, driveFileId: fileId, driveManagerId: session.driveManagerId || placement.primary.managerId });
   const result = await storage.startResumableUpload({ fileId, folderId, name: session.name, mimeType: session.mimeType,
     sizeBytes: session.sizeBytes, appProperties: { companyId: String(session.companyId), clientId: String(session.userId),
       profileId: String(session.profileId), uploadId: session.uploadId, storageId: String(session.storageId), category: session.category } });
@@ -282,15 +298,16 @@ async function finalizeSession(user, session) {
   const upload = { label: session.name, originalName: session.name,
     url: `/api/client-documents/file/${session.storageId}`, storageId: session.storageId,
     storageProvider: "google-drive", driveFileId: session.driveFileId, driveFolderId: session.driveFolderId,
+    driveManagerId: session.driveManagerId || null,
     mimeType: verified.mimeType, sizeBytes: session.sizeBytes, uploadedAt: new Date(), uploadId: session.uploadId,
     sha256: verified.sha256, companyId: session.companyId, clientId: session.userId, category: session.category,
     uploadedBy: session.userId, status: "uploaded", version: replacement ? version(replacement) + 1 : 1 };
   const query = { _id: session.profileId, userId: user.id, companyId: user.companyId, status: "ongoing", "documents.uploads.uploadId": { $ne: session.uploadId } };
-  let update = { $push: { "documents.uploads": upload } };
+  let update = { $push: { "documents.uploads": upload }, $set: { "documents.driveLayoutPending": true } };
   if (replacement) {
     query["documents.uploads"] = { $elemMatch: { storageId: session.replaceStorageId,
       ...(replacement.version == null ? { $or: [{ version: { $exists: false } }, { version: null }, { version: 1 }] } : { version: session.replaceVersion }) } };
-    update = { $set: { "documents.uploads.$": upload }, $push: { "documents.history": replacement } };
+    update = { $set: { "documents.uploads.$": upload, "documents.driveLayoutPending": true }, $push: { "documents.history": replacement } };
     await setSession(session, { replacedDriveFileId: replacement.storageProvider === "google-drive" ? replacement.driveFileId || "" : "" });
   }
   try {

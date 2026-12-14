@@ -4,6 +4,7 @@ import { getDriveStorage, safeStorageError } from "./googleDriveStorage";
 import ClientProfile from "@/models/ClientProfile";
 import DocumentUploadSession from "@/models/DocumentUploadSession";
 import StorageCleanup from "@/models/StorageCleanup";
+import { isReplicaFileReferenced, reconcileDocumentPlacements } from "./documentPlacement";
 
 const leaseAvailable = (now) => ({ $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }] });
 const expiry = () => new Date(Date.now() + 7 * 86400000);
@@ -11,7 +12,8 @@ const expiry = () => new Date(Date.now() + 7 * 86400000);
 // Always prove an object is unreferenced before removing it. If MongoDB is
 // unavailable, leave the durable intent in place rather than guess at a commit.
 async function activeReference(driveFileId) {
-  return ClientProfile.findOne({ "documents.uploads.driveFileId": driveFileId }).select("_id companyId userId").lean();
+  const primary = await ClientProfile.findOne({ "documents.uploads.driveFileId": driveFileId }).select("_id companyId userId").lean();
+  return primary || await isReplicaFileReferenced(driveFileId);
 }
 
 export async function reconcileDocumentStorage({ limit = 25, now = new Date() } = {}) {
@@ -19,6 +21,10 @@ export async function reconcileDocumentStorage({ limit = 25, now = new Date() } 
   const maximum = Math.min(100, Math.max(1, Number.isSafeInteger(limit) ? limit : 25));
   const storage = getDriveStorage();
   const result = { inspected: 0, removed: 0, recovered: 0, deferred: 0, failed: 0 };
+  // Finish named-folder moves and shared-manager mirrors before retiring old
+  // versions. Replica records protect their own durable cleanup/retry lifecycle.
+  result.placements = await reconcileDocumentPlacements({ limit: maximum, now });
+  for (const key of ["inspected", "removed", "deferred", "failed"]) result[key] += result.placements[key] || 0;
   const sessions = await DocumentUploadSession.find({
     $and: [leaseAvailable(now), { $or: [
       { status: "cleanup_pending" },

@@ -36,9 +36,9 @@ async function main() {
   const mongoose = require("mongoose");
   let safeStorageError;
   try {
-    const module = loadServerModule("src/lib/storage/googleDriveStorage.js");
-    safeStorageError = module.safeStorageError;
-    const storage = module.getDriveStorage();
+    const storageModule = loadServerModule("src/lib/storage/googleDriveStorage.js");
+    safeStorageError = storageModule.safeStorageError;
+    const storage = storageModule.getDriveStorage();
     const connection = await storage.testConnection();
     const quota = await storage.getStorageQuota();
     const rootFolderId = await storage.ensureRootFolder();

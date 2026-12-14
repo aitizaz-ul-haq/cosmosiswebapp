@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { synchronizeClientDocumentPlacement } from "@/lib/storage/documentPlacement";
 import crypto from "crypto";
 import bcrypt from "bcrypt";
 import mongoose from "mongoose";
@@ -737,7 +738,21 @@ export async function PATCH(req) {
       update.isShared = resolvedSharedIds.length > 0;
     }
 
+    const placementChanged = Boolean(assignedToUserId || hasShared);
+    if (placementChanged) update["documents.driveLayoutPending"] = true;
     await ClientProfile.findByIdAndUpdate(profile._id, update, { new: true });
+
+    let storageSyncPending = false;
+    if (placementChanged) {
+      try {
+        const placement = await synchronizeClientDocumentPlacement(String(profile._id));
+        storageSyncPending = Boolean(placement?.failed || placement?.deferred);
+      } catch {
+        // Assignment is saved independently; the durable pending marker lets
+        // reconciliation finish Drive copies after temporary storage failures.
+        storageSyncPending = true;
+      }
+    }
 
     const refreshedProfile = await ClientProfile.findById(profile._id)
       .populate("userId", "username fullName email phone companyId companyName")
@@ -753,7 +768,7 @@ export async function PATCH(req) {
       refreshedProfile?.createdByUserId
     );
 
-    return NextResponse.json({ success: true, client });
+    return NextResponse.json({ success: true, client, storageSyncPending });
   } catch (err) {
     console.error("Update client assignment error:", err);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
