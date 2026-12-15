@@ -13,6 +13,42 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 15 Dec 2026
 
+- **Company View matches Edit size and alignment:** View now shares Edit's 1200px maximum width,
+  760px height and viewport height limit. Its body portal follows the dashboard content-stage
+  bounds through ResizeObserver/window resize, so position and frame also match with a collapsed
+  sidebar. The Edit modal is unchanged. Labels/values use consistent columns and top alignment;
+  identity is beside stacked contact/address cards, storage fields span the full width in paired
+  rows, and Notes spans the bottom. Long labels/values wrap, with responsive stacking on phones.
+  Relevant files: `superadmin/CompanyDetailsModal.js` and `superadmin/company-document-storage.css`.
+  Verification: **10 fixture browser cases pass**, including exact View/Edit frame comparisons at
+  1920×1080, 1440×900, 1104×792 and 390×844; sparse/long data; dark/German layouts; resizing;
+  collapsed sidebar; read-only behavior, close/Escape/focus and no unexpected API calls/runtime
+  errors. Targeted ESLint and whitespace checks pass. Evidence:
+  `/tmp/cosmosis-company-modal-sizing/{baseline.json,results.json,alignment.json,check.cjs}`.
+  English/German label/value top edges align within 2px and value columns share consistent starts.
+  The isolated preview was stopped/removed; the user's development server was retained.
+
+- **Completed Super Admin Companies View/column update:** Companies now has View, Email, Edit and
+  Delete actions. Tenant Key and Phone are omitted from the table and its field filter; the search
+  placeholder now describes name/contact/email. Those values remain available in company details
+  and in the existing create/edit forms.
+- `superadmin/CompanyDetailsModal.js` shows read-only identity/status/registration, primary contact,
+  address, safe stored Drive status/account/root/quota and Notes through ModalKit. It portals above
+  the dashboard, traps button focus and makes the underlying page inert. The parent only displays
+  the selected company for the current Super Admin identity; View does not save or refresh storage.
+  Labels and the corrected search hint have nine-language translations.
+- Finished the interrupted verification: fixed focus restoration by finding the current View button
+  after table cells remount, and by restoring background interaction during layout cleanup before
+  the focus-return frame. Scoped title/subtitle wrapping prevents long names from overflowing View.
+  All **8 fixture browser cases pass**: removed headers/filters, complete/sparse read-only details,
+  Close/Escape and focus return, retained edit fields, tablet long names, mobile and dark mode.
+  No data mutations, page errors or unexpected API calls; the existing table-whitespace console
+  warning remains. Targeted lint and localization (2347 phrases × nine languages) pass.
+  Evidence: `/tmp/cosmosis-company-view/{results.json,check.cjs}`. Relevant files: `CompaniesPage.js`,
+  `superadmin/CompanyDetailsModal.js`, `superadmin/company-document-storage.css`, the shared toolbar
+  and `translations/rootextras.json`. The isolated preview was stopped/removed; the user's
+  development server and existing data were retained.
+
 - **Client document options use one information row:** each on-page choice lays out its file icon,
   name, upload date/time, file type, size and availability in aligned columns with consistent gaps.
   The date/time follows the name instead of sitting below it. Long names use an ellipsis and a
@@ -1876,7 +1912,11 @@ Team Details/member evaluation uses `TeamEvaluationModal`; CO manager details us
 Pending Approvals and Under Review opt into `ClientInfoModal wideDetails`: 1280px maximum,
 body-portaled overlay, intrinsic minimum label columns in the two information cards, and
 stacking at 1100px. Remarks styling and other ClientInfoModal callers retain their defaults.
-Company Add/Edit uses `overlayClassName="mk-company-overlay"` and `mk-company-fields` to fit the
+Company View uses the read-only, body-portaled `CompanyDetailsModal` with a fixed overlay tracking
+the content stage. It shares Edit's `mk-company-overlay` width/height limits, with a 760px card
+clamped to the viewport. Its field grid uses aligned labels/values and responsive sections;
+scoped header wrapping supports long names. Company Add/Edit uses
+`overlayClassName="mk-company-overlay"` and `mk-company-fields` to fit the
 content stage beneath the top bar. Scheduled details uses `mk-scheduled-details-overlay`,
 sharing the 1200px width/positioning while capping height at 640px (company remains 760px).
 Both keep their header/footer visible and scroll the body; other modal sizes retain their rules.
@@ -1899,6 +1939,21 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 15 Dec 2026 — Match Company View to Edit and align information
+
+- View matches Edit's frame and content-stage position, including responsive sizing, live window
+  resize and collapsed sidebar. Company details, contact/address, storage and Notes now use
+  consistent columns, top-aligned labels/values and paired storage rows.
+- Ten fixture browser cases pass, including exact frame comparisons at four viewports and
+  long/translated content. Targeted lint and whitespace checks pass.
+
+### 15 Dec 2026 — Complete Super Admin company View and table columns
+
+- Added read-only Company details through a View action; removed Tenant Key/Phone table columns
+  and filter options, retaining their values in details/create/edit. Updated the search hint and labels.
+- Recovered interrupted verification, repaired close-focus restoration after table remounts and
+  added safe long-name wrapping. Eight mocked browser cases, targeted lint and localization pass.
 
 ### 15 Dec 2026 — Align client document names and metadata horizontally
 

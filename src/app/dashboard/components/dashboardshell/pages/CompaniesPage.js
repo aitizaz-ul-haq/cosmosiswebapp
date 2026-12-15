@@ -61,9 +61,16 @@ export default function CompaniesPage() {
 
   const closeView = () => {
     const owner = identity;
+    const companyId = viewSelection?.id;
     setViewSelection(null);
     requestAnimationFrame(() => {
-      if (identityRef.current === owner && viewTrigger.current?.isConnected) viewTrigger.current.focus();
+      if (identityRef.current !== owner) return;
+      // Table cells may remount when opening/closing the dialog. Resolve the
+      // current View button instead of relying on the original DOM element.
+      const trigger = viewTrigger.current?.isConnected ? viewTrigger.current
+        : [...document.querySelectorAll(".company-management-page [data-company-view-id]")]
+          .find((element) => element.dataset.companyViewId === companyId);
+      trigger?.focus();
     });
   };
 

@@ -1,4 +1,23 @@
 .company-management-page { width: 100%; min-width: 0; }
+.company-details-overlay .mk-title, .company-details-overlay .mk-subtitle { overflow-wrap: anywhere; }
+.mk-overlay.mk-company-overlay.company-details-overlay { position: fixed; }
+.company-details-overlay .mk-card { height: var(--mk-content-max-height, 760px); }
+.company-details-overlay .company-details-grid { align-items: stretch; }
+.company-details-grid > .mk-section, .company-details-contact > .mk-section { min-width: 0; }
+.company-details-contact { display: grid; grid-template-rows: auto 1fr; gap: 1rem; min-width: 0; }
+.company-details-storage, .company-details-notes { grid-column: 1 / -1; }
+.company-details-storage-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; }
+.company-details-overlay .mk-detail-row { grid-template-columns: 10rem minmax(0, 1fr); align-items: start; gap: .75rem; }
+.company-details-overlay .mk-detail-label, .company-details-overlay .mk-detail-value { min-width: 0; font-size: .9rem; line-height: 1.5; }
+.company-details-overlay .mk-detail-label { white-space: normal; }
+.company-details-storage-fields > .mk-detail-row:nth-last-child(-n + 2) { border-bottom: 0; }
+@media (max-width: 1000px) {
+  .company-details-overlay .company-details-grid, .company-details-storage-fields { grid-template-columns: minmax(0, 1fr); }
+  .company-details-storage-fields > .mk-detail-row:nth-last-child(2) { border-bottom: 1px solid var(--mk-line); }
+}
+@media (max-width: 720px) {
+  .company-details-overlay .mk-detail-row { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+}
 .company-document-storage { grid-column: 1 / -1; }
 .company-storage-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
 .company-storage-actions .mk-btn { white-space: normal; }
