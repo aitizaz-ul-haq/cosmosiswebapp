@@ -45,7 +45,7 @@ export default function PhaseModal({
   // Render above the shell's isolated content stage so the sidebar cannot cover the form.
   return createPortal(
     <div className="onb-modal-backdrop onb-v2" onClick={onClose}>
-      <div className="onb-modal" onClick={(e) => e.stopPropagation()}>
+      <div className={`onb-modal${id === 6 ? " onb-documentation-modal" : ""}`} onClick={(e) => e.stopPropagation()}>
         <div className="onb-modal-header">
           <span className="onb-modal-badge">{id}</span>
           <div className="onb-modal-titles">

@@ -119,7 +119,7 @@ export const clientUserGuideTopics = [
   {
     id: "phase-checklist", title: "How to review Phase 6 documentation checklist", section: SECTIONS.onboarding, tone: "blue",
     keywords: ["passport", "utility bill", "address", "certified", "checklist", "notes", "documents"],
-    steps: [...phaseOpen(6), step("phase-6-form", "Read the documentation and certification instructions, passport and recent utility-bill checklist, and notes area. Ask your Investment Manager which documents apply to you."),
+    steps: [...phaseOpen(6), step("phase-6-form", "Read the documentation instructions. The checklist and notes occupy the left half; the upload section occupies the right half. On smaller screens they stack. Ask your Investment Manager which documents apply to you."),
       step("documents-upload", "Use Upload Documents to save actual files. Checklist ticks and notes are not saved yet and do not mark the application complete.")],
   },
   {
@@ -132,7 +132,7 @@ export const clientUserGuideTopics = [
   {
     id: "documents-open", title: "How to open an uploaded document", section: SECTIONS.onboarding, tone: "blue",
     keywords: ["view", "file", "download", "storage", "uploaded", "open", "retry"],
-    steps: [...phaseOpen(6), step("documents-uploaded", "Scroll to Uploaded Documents to see file names, sizes and storage used. Click Open Document to open an available file in a new tab."),
+    steps: [...phaseOpen(6), step("documents-uploaded", "Read Uploaded Documents for file names, sizes and storage used. Click Open Document in New Tab to open an available file."),
       step("documents-uploaded", "If document loading fails, choose Retry. A file marked File unavailable cannot be opened from this list.")],
   },
   {
@@ -167,30 +167,30 @@ export const clientUserGuideTopics = [
   {
     id: "documents-storage", title: "How to review your document storage", section: SECTIONS.documents, tone: "blue",
     keywords: ["files", "uploads", "count", "size", "storage", "search", "own", "documents"],
-    steps: [...documents, step("docs-list", "Your row shows your name, Documents Uploaded and Total Storage Used. Search by any of these fields. Only your own saved uploads are shown."),
-      step("docs-review", "Click Review on your row to see uploaded documents. Review is disabled if you have no uploads.")],
+    steps: [...documents, step("docs-list", "Your saved documents appear directly on this page with their count and storage total. Search by Name, Type, Size or Upload Date; clear the search to restore all choices."),
+      step("docs-review", "Choose an available document on the page to open Document Viewer. If there are no documents, upload them in Phase 6.")],
   },
   {
     id: "documents-review", title: "How to open and view your submitted documents", section: SECTIONS.documents, tone: "blue",
-    keywords: ["review", "select", "radio", "view doc", "open", "files", "preview"],
-    steps: [...documents, step("docs-review", "Click Review on your row to see uploaded documents. Review is disabled if you have no uploads."),
-      step("docs-select", "Select the document you want to open."),
-      step("docs-viewdoc", "Click View Doc to open the Document Viewer."),
+    keywords: ["review", "select", "document options", "open", "files", "preview"],
+    steps: [...documents, step("docs-review", "Choose an available document on the page to open Document Viewer. If there are no documents, upload them in Phase 6."),
+      step("docs-select", "Each document option shows its name, size, upload date and availability."),
+      step("docs-viewdoc", "Click the document option to open its preview in Document Viewer."),
       step("docs-text", "Look at the document in the viewer.")],
   },
   {
     id: "documents-previews", title: "How to preview PDF, image and text documents", section: SECTIONS.documents, tone: "blue",
     keywords: ["pdf", "image", "photo", "text", "txt", "preview", "read", "new tab", "open document"],
-    steps: [...documents, step("docs-review", "Click Review on your row to see uploaded documents. Review is disabled if you have no uploads."),
-      step("docs-pdf", "Select a PDF, image or text document and click View Doc to preview it. File type, size and upload date appear above the preview."),
+    steps: [...documents, step("docs-review", "Choose an available document on the page to open Document Viewer. If there are no documents, upload them in Phase 6."),
+      step("docs-pdf", "Click a PDF, image or text document to preview it. File type, size and upload date appear above the preview."),
       step("docs-image", "Supported images display in the viewer. Use Back to Documents to select another file."),
-      step("docs-open", "Click Open Document to open it in a new browser tab.")],
+      step("docs-open", "Click Open Document in New Tab to open the full file in a new browser tab.")],
   },
   {
     id: "documents-return-retry", title: "How to return to your documents or retry loading", section: SECTIONS.documents, tone: "blue",
     keywords: ["back", "close", "retry", "error", "empty", "missing", "unavailable", "failed", "storage"],
-    steps: [...documents, step("docs-back", "Back to Documents returns to the document list with your selection retained. Close returns to the storage table."),
-      step("docs-retry", "If the document list fails to load, choose Retry. For a failed PDF or text preview, use Retry Preview or Open Document."),
+    steps: [...documents, step("docs-back", "Back to Documents or Close returns to the document choices on the page, retaining your search and selection."),
+      step("docs-retry", "If the document list fails to load, choose Retry. For a failed PDF or text preview, use Retry Preview or Open Document in New Tab."),
       step("docs-empty", "If there are no documents, upload them in Phase 6 of Onboarding. Missing file links cannot be opened.")],
   },
   {

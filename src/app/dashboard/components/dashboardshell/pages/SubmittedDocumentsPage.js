@@ -9,6 +9,8 @@ import { useUser } from "@/app/context/UserContext";
 import { logUIAction } from "@/lib/logUIAction";
 import { formatBytes, safeDocumentUrl } from "@/lib/clientDocuments";
 import GenericTable from "./GenericTable";
+import TablePageLayout from "./pagecomponents/TablePageLayout";
+import ManagementTableToolbar from "./pagecomponents/ManagementTableToolbar";
 import PassKeyGate from "./submissions/PassKeyGate";
 import { Icon, ModalButton, ModalShell } from "./modalkit/ModalKit";
 import "./styles/submitted-documents.css";
@@ -20,6 +22,27 @@ const TEXT_PREVIEW_LIMIT = 200000;
 const clientName = (client) => client?.fullName || client?.username || "Unavailable client";
 const clientId = (client) => String(client?.profileId || client?._id || "");
 const validSize = (value) => Number.isSafeInteger(value) && value >= 0;
+const DOCUMENT_FILTER_COLUMNS = [
+  { accessorKey: "name", header: "Name" },
+  { accessorKey: "type", header: "Type" },
+  { accessorKey: "size", header: "Size" },
+  { accessorKey: "uploadDate", header: "Upload Date", meta: { filterInputType: "date" } },
+];
+
+function matchesDocument(document, field, query) {
+  if (!query.trim()) return true;
+  const date = document.uploadedAt ? new Date(document.uploadedAt) : null;
+  const dateKey = date && !Number.isNaN(date.getTime())
+    ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : "";
+  const values = {
+    name: document.name || "",
+    type: `${document.mimeType || ""} ${fileExtension(document.name || "")}`,
+    size: formatBytes(document.sizeBytes),
+    uploadDate: `${uploadDate(document.uploadedAt)} ${dateKey}`,
+  };
+  const text = field === "all" ? Object.values(values).join(" ") : values[field] || "";
+  return text.toLowerCase().includes(query.trim().toLowerCase());
+}
 
 function ownDocumentsRow(data, userId, fullName, username) {
   const documents = Array.isArray(data.documents) ? data.documents : [];
@@ -226,24 +249,45 @@ function DocumentReviewModal({ client, selectedId, onSelect, onView, onClose }) 
         <ModalButton variant="primary" icon="eye" disabled={!canView} onClick={() => onView(selectedDocument)} data-log-title="View selected submitted document"><UiText text={"View Doc"} /></ModalButton>
       </>}
     >
-      <div className="submitted-documents-review-summary"><span>{documents.length}<UiText text={" document"} />{documents.length === 1 ? "" : "s"}<UiText text={" uploaded"} /></span><span>{storageLabel(client)}</span></div>
-      <p className="submitted-documents-help" id="submitted-documents-selection-help"><UiText text={"Select one document to open it in Document Viewer."} /></p>
-      {documents.length ? <fieldset className="submitted-documents-list" aria-describedby="submitted-documents-selection-help">
-        <legend className="submitted-documents-sr-only"><UiText text={"Choose a document"} /></legend>
-        {documents.map((document, index) => {
-          const available = Boolean(safeDocumentUrl(document.url));
-          return <label key={document.id} className={`submitted-documents-option${selectedId === document.id ? " is-selected" : ""}`}>
-            <input type="radio" name="submittedDocument" value={document.id} checked={selectedId === document.id} onChange={() => onSelect(document.id)} autoFocus={selectedId === document.id || (!selectedId && index === 0)} />
-            <span className="submitted-documents-option-icon"><Icon name="file" size={21} /></span>
-            <span className="submitted-documents-option-copy"><strong>{document.name || "Unnamed document"}</strong><span>{formatBytes(document.sizeBytes)} · {uploadDate(document.uploadedAt)}</span></span>
-            <span className={`submitted-documents-file-status${available ? "" : " is-unavailable"}`}>{available ? <UiText text={"Available"} /> : <UiText text={"Unavailable"} />}</span>
-          </label>;
-        })}
-      </fieldset> : <p className="submitted-documents-notice"><UiText text={"This client has no uploaded documents."} /></p>}
+      <DocumentSelection client={client} documents={documents} selectedId={selectedId} onSelect={onSelect} />
       {selectedDocument && !canView && <p className="submitted-documents-notice" role="status"><UiText text={"The selected document is unavailable. Choose another document to continue."} /></p>}
     </ModalShell>,
     document.body
   );
+}
+
+function DocumentSelection({ client, documents, selectedId, onSelect, onOpen }) {
+  const allDocuments = Array.isArray(client.documents) ? client.documents : [];
+  return <>
+    <div className="submitted-documents-review-summary"><span>{allDocuments.length}<UiText text={" document"} />{allDocuments.length === 1 ? "" : "s"}<UiText text={" uploaded"} /></span><span>{storageLabel(client)}</span></div>
+    <p className="submitted-documents-help" id="submitted-documents-selection-help"><UiText text={"Select one document to open it in Document Viewer."} /></p>
+    {documents.length ? <fieldset className={`submitted-documents-list${onOpen ? " is-inline" : ""}`} aria-describedby="submitted-documents-selection-help">
+      <legend className="submitted-documents-sr-only"><UiText text={"Choose a document"} /></legend>
+      {documents.map((document, index) => {
+        const available = Boolean(safeDocumentUrl(document.url));
+        const contents = <>
+          <span className="submitted-documents-option-icon"><Icon name="file" size={21} /></span>
+          <span className="submitted-documents-option-copy">
+            <strong title={document.name || "Unnamed document"}>{document.name || "Unnamed document"}</strong>
+            {onOpen ? <>
+              <span className="submitted-documents-option-date">{uploadDate(document.uploadedAt)}</span>
+              <span className="submitted-documents-option-type" title={document.mimeType || undefined}>{fileExtension(document.name || "").toUpperCase() || document.mimeType || <UiText text={"Unavailable"} />}</span>
+              <span className="submitted-documents-option-size">{formatBytes(document.sizeBytes)}</span>
+            </> : <span>{formatBytes(document.sizeBytes)} · {uploadDate(document.uploadedAt)}</span>}
+          </span>
+          <span className={`submitted-documents-file-status${available ? "" : " is-unavailable"}`}>{available ? <UiText text={"Available"} /> : <UiText text={"Unavailable"} />}</span>
+        </>;
+        const className = `submitted-documents-option${selectedId === document.id ? " is-selected" : ""}`;
+        return onOpen ? <button key={document.id} type="button" className={className} disabled={!available}
+          onClick={(event) => onOpen(document, event)} data-document-option-id={document.id}
+          data-log-title="View selected submitted document">{contents}</button>
+          : <label key={document.id} className={className}>
+            <input type="radio" name="submittedDocument" value={document.id} checked={selectedId === document.id} onChange={() => onSelect(document.id)} autoFocus={selectedId === document.id || (!selectedId && index === 0)} />
+            {contents}
+          </label>;
+      })}
+    </fieldset> : <p className="submitted-documents-notice" role="status"><UiText text={allDocuments.length ? "No results found" : onOpen ? "No documents uploaded yet." : "This client has no uploaded documents."} /></p>}
+  </>;
 }
 
 export default function SubmittedDocumentsPage({ onCancel }) {
@@ -265,11 +309,14 @@ export default function SubmittedDocumentsPage({ onCancel }) {
   const [reviewId, setReviewId] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [viewingId, setViewingId] = useState(null);
+  const [filterField, setFilterField] = useState("all");
+  const [filterValue, setFilterValue] = useState("");
   const returnFocus = useRef(null);
   const visibleClients = unlocked && loadedFor === identity ? clients : [];
-  const reviewClient = visibleClients.find((client) => clientId(client) === reviewId);
+  const reviewClient = isClient ? visibleClients[0] : visibleClients.find((client) => clientId(client) === reviewId);
   const viewedDocument = reviewClient?.documents?.find((document) => document.id === viewingId);
-  const activeModal = reviewedModalKey(reviewClient, viewedDocument);
+  const activeModal = reviewedModalKey(isClient && !viewedDocument ? null : reviewClient, viewedDocument);
+  const filteredDocuments = (reviewClient?.documents || []).filter((document) => matchesDocument(document, filterField, filterValue));
 
   useEffect(() => {
     setVerifiedFor(null);
@@ -279,6 +326,8 @@ export default function SubmittedDocumentsPage({ onCancel }) {
     setReviewId(null);
     setSelectedId(null);
     setViewingId(null);
+    setFilterField("all");
+    setFilterValue("");
   }, [identity]);
 
   useEffect(() => {
@@ -355,6 +404,15 @@ export default function SubmittedDocumentsPage({ onCancel }) {
     setViewingId(selectedDocument.id);
     logUIAction("document_viewed", { title: `Viewed submitted document: ${clientName(reviewClient)}`, entityType: "client_document", clientProfileId: clientId(reviewClient), documentId: selectedDocument.id });
   };
+  const openOwnDocument = (selectedDocument, event) => {
+    returnFocus.current = event.currentTarget;
+    setSelectedId(selectedDocument.id);
+    openDocument(selectedDocument);
+  };
+  const changeDocumentFilter = (field) => {
+    setFilterValue("");
+    setFilterField(field);
+  };
   const closeReview = () => { setViewingId(null); setReviewId(null); setSelectedId(null); };
   const columns = [
     { id: "clientName", header: "Client Name", accessorFn: clientName, meta: { showTitle: true }, cell: ({ getValue }) => <span className="submitted-documents-cell">{getValue()}</span> },
@@ -367,10 +425,19 @@ export default function SubmittedDocumentsPage({ onCancel }) {
   return <>
     <div className="submitted-documents-protected" aria-hidden={!unlocked} inert={!unlocked ? "" : undefined}>
       {unlocked && loadedFor === identity && error && <div className="submitted-documents-load-error"><p role="alert"><UiText text={error} /></p><ModalButton icon="clock" onClick={() => setLoadVersion((value) => value + 1)} data-log-title="Retry submitted documents"><UiText text={"Retry"} /></ModalButton></div>}
-      <GenericTable title="Submitted Documents" description={isClient ? "Review your uploaded documents and the storage they use." : "Review your clients’ uploaded documents and the storage they use."} className="submitted-documents-page" data={visibleClients} columns={columns} filterableFields={["clientName", "documentCount", "storage"]} loading={unlocked && (loading || loadedFor !== identity)} disableRowModal />
+      {isClient ? <TablePageLayout title="Submitted Documents" description="Review your uploaded documents and the storage they use."
+        className="submitted-documents-page submitted-documents-client-page" loading={loading || loadedFor !== identity}>
+        <ManagementTableToolbar title="Submitted Documents" columns={DOCUMENT_FILTER_COLUMNS}
+          filterableFields={DOCUMENT_FILTER_COLUMNS.map((column) => column.accessorKey)}
+          filterField={filterField} setFilterField={changeDocumentFilter} filterValue={filterValue} setFilterValue={setFilterValue} />
+        <div className="submitted-documents-inline-review">
+          {loading || loadedFor !== identity ? <p className="submitted-documents-notice" role="status"><UiText text={"Loading..."} /></p>
+            : reviewClient && <DocumentSelection client={reviewClient} documents={filteredDocuments} selectedId={selectedId} onOpen={openOwnDocument} />}
+        </div>
+      </TablePageLayout> : <GenericTable title="Submitted Documents" description="Review your clients’ uploaded documents and the storage they use." className="submitted-documents-page" data={visibleClients} columns={columns} filterableFields={["clientName", "documentCount", "storage"]} loading={unlocked && (loading || loadedFor !== identity)} disableRowModal />}
     </div>
     {!unlocked && <PassKeyGate key={identity} section="documents" showKeypadOnDefault={user?.role === "rm"} onVerified={() => setVerifiedFor(identity)} onCancel={onCancel} sectionLabel="Submitted Documents" />}
-    {reviewClient && !viewedDocument && <DocumentReviewModal client={reviewClient} selectedId={selectedId} onSelect={setSelectedId} onView={openDocument} onClose={closeReview} />}
+    {!isClient && reviewClient && !viewedDocument && <DocumentReviewModal client={reviewClient} selectedId={selectedId} onSelect={setSelectedId} onView={openDocument} onClose={closeReview} />}
     {reviewClient && viewedDocument && <DocumentViewerModal key={viewedDocument.id} client={reviewClient} document={viewedDocument} onClose={() => setViewingId(null)} />}
   </>;
 }

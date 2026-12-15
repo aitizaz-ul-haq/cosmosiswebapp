@@ -955,5 +955,137 @@
     "Documentação de Painel, Integração, Informações submetidas, Documentos submetidos, Definições, Guia do utilizador e Ajuda. A pesquisa consulta esta documentação e não os seus registos privados.",
     "Dokumentation för Översikt, Onboarding, Inlämnade uppgifter, Inlämnade dokument, Inställningar, Användarhandbok och Hjälp. Sökningen kontrollerar denna dokumentation, inte dina privata uppgifter.",
     "Panel, Kayıt Süreci, Gönderilen bilgiler, Gönderilen belgeler, Ayarlar, Kullanıcı Kılavuzu ve Yardım için belgeler. Arama bu belgeleri tarar, özel kayıtlarınızı aramaz."
+  ],
+  "Size": [
+    "Größe",
+    "Taille",
+    "Tamaño",
+    "Dimensione",
+    "Rozmiar",
+    "Grootte",
+    "Tamanho",
+    "Storlek",
+    "Boyut"
+  ],
+  "Upload Date": [
+    "Hochladedatum",
+    "Date de téléversement",
+    "Fecha de subida",
+    "Data di caricamento",
+    "Data przesłania",
+    "Uploaddatum",
+    "Data de carregamento",
+    "Uppladdningsdatum",
+    "Yükleme Tarihi"
+  ],
+  "Open Phase 6: Documentation Checklist. Read the checklist and notes on the left, and use Upload Documents on the right. Choose documents selects files; Upload Documents saves them. On smaller screens, uploads appear below the checklist and notes.": [
+    "Öffnen Sie Phase 6: Dokumentencheckliste. Lesen Sie links die Checkliste und Notizen und verwenden Sie rechts Dokumente hochladen. Dokumente auswählen wählt Dateien aus; Dokumente hochladen speichert sie. Auf kleineren Bildschirmen stehen die Uploads unter Checkliste und Notizen.",
+    "Ouvrez la phase 6 : Liste des documents. Lisez la liste et les notes à gauche et utilisez Téléverser des documents à droite. Choisir des documents sélectionne les fichiers ; Téléverser des documents les enregistre. Sur les petits écrans, les téléversements apparaissent sous la liste et les notes.",
+    "Abra la fase 6: Lista de documentación. Lea la lista y las notas a la izquierda y use Subir documentos a la derecha. Elegir documentos selecciona archivos; Subir documentos los guarda. En pantallas pequeñas, la carga aparece debajo de la lista y las notas.",
+    "Apri la fase 6: Elenco documenti. Leggi l'elenco e le note a sinistra e usa Carica documenti a destra. Scegli documenti seleziona i file; Carica documenti li salva. Sugli schermi piccoli, il caricamento appare sotto l'elenco e le note.",
+    "Otwórz etap 6: Lista dokumentów. Przeczytaj listę i notatki po lewej, a po prawej użyj Prześlij dokumenty. Wybierz dokumenty wybiera pliki; Prześlij dokumenty je zapisuje. Na mniejszych ekranach przesyłanie znajduje się pod listą i notatkami.",
+    "Open fase 6: Documentenchecklist. Lees de checklist en notities links en gebruik Documenten uploaden rechts. Documenten kiezen selecteert bestanden; Documenten uploaden slaat ze op. Op kleinere schermen staan de uploads onder de checklist en notities.",
+    "Abra a fase 6: Lista de documentos. Leia a lista e as notas à esquerda e use Carregar documentos à direita. Escolher documentos seleciona ficheiros; Carregar documentos guarda-os. Em ecrãs pequenos, o carregamento aparece abaixo da lista e das notas.",
+    "Öppna fas 6: Dokumentchecklista. Läs checklistan och anteckningarna till vänster och använd Ladda upp dokument till höger. Välj dokument väljer filer; Ladda upp dokument sparar dem. På mindre skärmar visas uppladdningen under checklistan och anteckningarna.",
+    "6. Aşama: Belge Kontrol Listesi'ni açın. Soldaki kontrol listesini ve notları okuyun, sağdaki Belge Yükle'yi kullanın. Belge seç dosyaları seçer; Belge Yükle bunları kaydeder. Küçük ekranlarda yükleme alanı kontrol listesi ve notların altında görünür."
+  ],
+  "Read Uploaded Documents and Storage used below the upload controls. Choose Open Document in New Tab to open a saved file. If loading fails, choose Retry. If an upload fails, check how many files were saved and upload the remaining selection again.": [
+    "Lesen Sie Hochgeladene Dokumente und Belegter Speicher unter den Upload-Steuerelementen. Wählen Sie Dokument in neuem Tab öffnen, um eine gespeicherte Datei zu öffnen. Falls das Laden fehlschlägt, wählen Sie Erneut versuchen. Prüfen Sie bei einem Uploadfehler, wie viele Dateien gespeichert wurden, und laden Sie die übrigen erneut hoch.",
+    "Consultez Documents téléversés et Stockage utilisé sous les commandes de téléversement. Choisissez Ouvrir le document dans un nouvel onglet pour ouvrir un fichier enregistré. Si le chargement échoue, choisissez Réessayer. Si un téléversement échoue, vérifiez combien de fichiers ont été enregistrés et téléversez à nouveau les fichiers restants.",
+    "Consulte Documentos subidos y Almacenamiento usado debajo de los controles de carga. Elija Abrir documento en una nueva pestaña para abrir un archivo guardado. Si falla la carga, elija Reintentar. Si falla una subida, compruebe cuántos archivos se guardaron y vuelva a subir los restantes.",
+    "Leggi Documenti caricati e Spazio utilizzato sotto i controlli di caricamento. Scegli Apri documento in una nuova scheda per aprire un file salvato. Se il caricamento non riesce, scegli Riprova. Se un invio non riesce, controlla quanti file sono stati salvati e carica nuovamente quelli rimasti.",
+    "Sprawdź Przesłane dokumenty i Wykorzystane miejsce pod kontrolkami przesyłania. Wybierz Otwórz dokument w nowej karcie, aby otworzyć zapisany plik. Jeśli wczytywanie się nie powiedzie, wybierz Ponów. Gdy przesyłanie się nie uda, sprawdź liczbę zapisanych plików i prześlij pozostałe ponownie.",
+    "Lees Geüploade documenten en Gebruikte opslag onder de uploadbediening. Kies Document openen in nieuw tabblad om een opgeslagen bestand te openen. Kies Opnieuw proberen als laden mislukt. Controleer bij een uploadfout hoeveel bestanden zijn opgeslagen en upload de resterende selectie opnieuw.",
+    "Consulte Documentos carregados e Armazenamento utilizado abaixo dos controlos de carregamento. Escolha Abrir documento num novo separador para abrir um ficheiro guardado. Se o carregamento falhar, escolha Tentar novamente. Se um envio falhar, verifique quantos ficheiros foram guardados e envie os restantes novamente.",
+    "Läs Uppladdade dokument och Använt lagringsutrymme under uppladdningskontrollerna. Välj Öppna dokument i ny flik för att öppna en sparad fil. Välj Försök igen om inläsningen misslyckas. Om en uppladdning misslyckas, kontrollera hur många filer som sparades och ladda upp de återstående igen.",
+    "Yükleme kontrollerinin altındaki Yüklenen Belgeler ve Kullanılan depolama alanını okuyun. Kaydedilmiş bir dosyayı açmak için Belgeyi Yeni Sekmede Aç'ı seçin. Yüklenmezse Yeniden Dene'yi seçin. Bir dosya yüklemesi başarısız olursa kaydedilen dosya sayısını kontrol edip kalanları yeniden yükleyin."
+  ],
+  "Expand Submissions in the sidebar and choose Submitted Documents. Search the document choices by Name, Type, Size or Upload Date. Clear the search to restore all choices. If loading fails, choose Retry.": [
+    "Erweitern Sie Einreichungen in der Seitenleiste und wählen Sie Eingereichte Dokumente. Durchsuchen Sie die Dokumentauswahl nach Name, Typ, Größe oder Hochladedatum. Löschen Sie die Suche, um alle Optionen wieder anzuzeigen. Falls das Laden fehlschlägt, wählen Sie Erneut versuchen.",
+    "Développez Soumissions dans la barre latérale et choisissez Documents soumis. Recherchez parmi les documents par Nom, Type, Taille ou Date de téléversement. Effacez la recherche pour rétablir tous les choix. Si le chargement échoue, choisissez Réessayer.",
+    "Expanda Envíos en la barra lateral y elija Documentos enviados. Busque documentos por Nombre, Tipo, Tamaño o Fecha de subida. Borre la búsqueda para mostrar todas las opciones. Si falla la carga, elija Reintentar.",
+    "Espandi Invii nella barra laterale e scegli Documenti inviati. Cerca tra i documenti per Nome, Tipo, Dimensione o Data di caricamento. Cancella la ricerca per ripristinare tutte le opzioni. Se il caricamento non riesce, scegli Riprova.",
+    "Rozwiń Zgłoszenia na pasku bocznym i wybierz Przesłane dokumenty. Szukaj dokumentów według nazwy, typu, rozmiaru lub daty przesłania. Wyczyść wyszukiwanie, aby przywrócić wszystkie opcje. Jeśli wczytywanie się nie powiedzie, wybierz Ponów.",
+    "Vouw Inzendingen uit in de zijbalk en kies Ingediende documenten. Doorzoek de documentkeuzes op Naam, Type, Grootte of Uploaddatum. Wis de zoekopdracht om alle keuzes te herstellen. Kies Opnieuw proberen als laden mislukt.",
+    "Expanda Envios na barra lateral e escolha Documentos enviados. Pesquise os documentos por Nome, Tipo, Tamanho ou Data de carregamento. Limpe a pesquisa para repor todas as opções. Se o carregamento falhar, escolha Tentar novamente.",
+    "Expandera Inskickade uppgifter i sidofältet och välj Inskickade dokument. Sök bland dokumenten efter Namn, Typ, Storlek eller Uppladdningsdatum. Rensa sökningen för att visa alla alternativ. Välj Försök igen om inläsningen misslyckas.",
+    "Kenar çubuğunda Gönderimler'i genişletip Gönderilen Belgeler'i seçin. Belgeleri Ad, Tür, Boyut veya Yükleme Tarihi ile arayın. Tüm seçenekleri geri getirmek için aramayı temizleyin. Yüklenmezse Yeniden Dene'yi seçin."
+  ],
+  "Your own saved files, document count and storage usage appear directly on the page. Unknown sizes and an empty document list are identified.": [
+    "Ihre gespeicherten Dateien, die Dokumentanzahl und der Speicherverbrauch erscheinen direkt auf der Seite. Unbekannte Größen und eine leere Dokumentliste werden gekennzeichnet.",
+    "Vos fichiers enregistrés, leur nombre et l'espace utilisé apparaissent directement sur la page. Les tailles inconnues et une liste vide sont signalées.",
+    "Sus archivos guardados, el número de documentos y el almacenamiento usado aparecen directamente en la página. Se indican los tamaños desconocidos y las listas vacías.",
+    "I tuoi file salvati, il numero di documenti e lo spazio utilizzato appaiono direttamente nella pagina. Le dimensioni sconosciute e gli elenchi vuoti sono segnalati.",
+    "Zapisane pliki, liczba dokumentów i wykorzystane miejsce pojawiają się bezpośrednio na stronie. Nieznane rozmiary i pusta lista dokumentów są oznaczone.",
+    "Uw opgeslagen bestanden, documentaantal en opslaggebruik verschijnen direct op de pagina. Onbekende groottes en een lege documentenlijst worden aangegeven.",
+    "Os seus ficheiros guardados, o número de documentos e o espaço utilizado aparecem diretamente na página. Tamanhos desconhecidos e listas vazias são identificados.",
+    "Dina sparade filer, antalet dokument och använt lagringsutrymme visas direkt på sidan. Okända storlekar och en tom dokumentlista markeras.",
+    "Kaydedilen dosyalarınız, belge sayısı ve kullanılan depolama doğrudan sayfada görünür. Bilinmeyen boyutlar ve boş belge listesi belirtilir."
+  ],
+  "Review Documents on the page": [
+    "Dokumente auf der Seite prüfen",
+    "Consulter les documents sur la page",
+    "Revisar documentos en la página",
+    "Esaminare i documenti nella pagina",
+    "Przeglądanie dokumentów na stronie",
+    "Documenten op de pagina bekijken",
+    "Consultar documentos na página",
+    "Granska dokument på sidan",
+    "Sayfada Belgeleri İnceleme"
+  ],
+  "Choose an available document on the page to open Document Viewer. Each option shows the file name, size, upload date and availability. Unavailable documents cannot be opened.": [
+    "Wählen Sie ein verfügbares Dokument auf der Seite, um den Dokumentenbetrachter zu öffnen. Jede Option zeigt Dateinamen, Größe, Hochladedatum und Verfügbarkeit. Nicht verfügbare Dokumente können nicht geöffnet werden.",
+    "Choisissez un document disponible sur la page pour ouvrir le lecteur de documents. Chaque option indique le nom, la taille, la date de téléversement et la disponibilité. Les documents indisponibles ne peuvent pas être ouverts.",
+    "Elija un documento disponible en la página para abrir el visor de documentos. Cada opción muestra el nombre, tamaño, fecha de subida y disponibilidad. Los documentos no disponibles no se pueden abrir.",
+    "Scegli un documento disponibile nella pagina per aprire il visualizzatore. Ogni opzione mostra nome, dimensione, data di caricamento e disponibilità. I documenti non disponibili non possono essere aperti.",
+    "Wybierz dostępny dokument na stronie, aby otworzyć podgląd dokumentów. Każda opcja pokazuje nazwę pliku, rozmiar, datę przesłania i dostępność. Niedostępnych dokumentów nie można otworzyć.",
+    "Kies een beschikbaar document op de pagina om de documentviewer te openen. Elke optie toont bestandsnaam, grootte, uploaddatum en beschikbaarheid. Niet-beschikbare documenten kunnen niet worden geopend.",
+    "Escolha um documento disponível na página para abrir o visualizador. Cada opção mostra o nome, tamanho, data de carregamento e disponibilidade. Os documentos indisponíveis não podem ser abertos.",
+    "Välj ett tillgängligt dokument på sidan för att öppna dokumentvisaren. Varje alternativ visar filnamn, storlek, uppladdningsdatum och tillgänglighet. Otillgängliga dokument kan inte öppnas.",
+    "Belge Görüntüleyici'yi açmak için sayfada kullanılabilir bir belge seçin. Her seçenek dosya adını, boyutunu, yükleme tarihini ve kullanılabilirliğini gösterir. Kullanılamayan belgeler açılamaz."
+  ],
+  "Choosing a document opens a read-only preview. PDF, supported images and plain text can be previewed. Use Retry Preview when a PDF or text load fails, or Open Document in New Tab to open the full file.": [
+    "Die Auswahl eines Dokuments öffnet eine schreibgeschützte Vorschau. PDF, unterstützte Bilder und Klartext können angezeigt werden. Verwenden Sie bei Ladefehlern Vorschau erneut versuchen oder Dokument in neuem Tab öffnen für die vollständige Datei.",
+    "Choisir un document ouvre un aperçu en lecture seule. Les PDF, images prises en charge et textes bruts peuvent être affichés. Utilisez Réessayer l'aperçu si un PDF ou un texte ne charge pas, ou Ouvrir le document dans un nouvel onglet pour le fichier complet.",
+    "Elegir un documento abre una vista previa de solo lectura. Se admiten PDF, imágenes compatibles y texto sin formato. Use Reintentar vista previa si falla un PDF o texto, o Abrir documento en una nueva pestaña para abrir el archivo completo.",
+    "Scegliere un documento apre un'anteprima di sola lettura. Sono supportati PDF, immagini compatibili e testo semplice. Usa Riprova anteprima se un PDF o un testo non si carica, oppure Apri documento in una nuova scheda per il file completo.",
+    "Wybranie dokumentu otwiera podgląd tylko do odczytu. Można wyświetlać pliki PDF, obsługiwane obrazy i zwykły tekst. W razie błędu PDF lub tekstu użyj Ponów podgląd albo Otwórz dokument w nowej karcie, aby otworzyć cały plik.",
+    "Een document kiezen opent een alleen-lezenvoorbeeld. PDF, ondersteunde afbeeldingen en platte tekst kunnen worden weergegeven. Gebruik Voorbeeld opnieuw proberen bij een laadfout, of Document openen in nieuw tabblad voor het volledige bestand.",
+    "Escolher um documento abre uma pré-visualização só de leitura. São suportados PDF, imagens compatíveis e texto simples. Use Tentar pré-visualização novamente se um PDF ou texto falhar, ou Abrir documento num novo separador para o ficheiro completo.",
+    "När du väljer ett dokument öppnas en skrivskyddad förhandsvisning. PDF, bilder som stöds och vanlig text kan visas. Använd Försök förhandsvisa igen om en PDF eller text inte läses in, eller Öppna dokument i ny flik för hela filen.",
+    "Bir belge seçmek salt okunur önizleme açar. PDF, desteklenen görseller ve düz metin önizlenebilir. PDF veya metin yüklenmezse Önizlemeyi Yeniden Dene'yi, dosyanın tamamı için Belgeyi Yeni Sekmede Aç'ı kullanın."
+  ],
+  "The viewer shows your name, document name, type, size, upload time and preview. Text previews show up to 200,000 characters and identify shortened content. Open Document in New Tab provides the full file.": [
+    "Der Betrachter zeigt Ihren Namen, Dokumentnamen, Typ, Größe, Hochladezeit und Vorschau. Textvorschauen zeigen bis zu 200.000 Zeichen und kennzeichnen gekürzte Inhalte. Dokument in neuem Tab öffnen bietet die vollständige Datei.",
+    "Le lecteur affiche votre nom, le nom du document, son type, sa taille, l'heure de téléversement et l'aperçu. Les aperçus de texte affichent jusqu'à 200 000 caractères et signalent le contenu abrégé. Ouvrir le document dans un nouvel onglet donne accès au fichier complet.",
+    "El visor muestra su nombre, el nombre del documento, tipo, tamaño, hora de subida y vista previa. Las vistas de texto muestran hasta 200.000 caracteres e indican el contenido abreviado. Abrir documento en una nueva pestaña ofrece el archivo completo.",
+    "Il visualizzatore mostra il tuo nome, nome del documento, tipo, dimensione, ora di caricamento e anteprima. Le anteprime di testo mostrano fino a 200.000 caratteri e indicano i contenuti abbreviati. Apri documento in una nuova scheda apre il file completo.",
+    "Podgląd pokazuje Twoje imię i nazwisko, nazwę dokumentu, typ, rozmiar, czas przesłania i zawartość. Podgląd tekstu pokazuje do 200 000 znaków i oznacza skróconą treść. Otwórz dokument w nowej karcie udostępnia cały plik.",
+    "De viewer toont uw naam, documentnaam, type, grootte, uploadtijd en voorbeeld. Tekstvoorbeelden tonen maximaal 200.000 tekens en geven verkorte inhoud aan. Document openen in nieuw tabblad biedt het volledige bestand.",
+    "O visualizador mostra o seu nome, nome do documento, tipo, tamanho, hora de carregamento e pré-visualização. O texto apresenta até 200 000 carateres e indica conteúdo abreviado. Abrir documento num novo separador disponibiliza o ficheiro completo.",
+    "Visaren visar ditt namn, dokumentnamn, typ, storlek, uppladdningstid och förhandsvisning. Textförhandsvisningar visar upp till 200 000 tecken och markerar förkortat innehåll. Öppna dokument i ny flik ger hela filen.",
+    "Görüntüleyici adınızı, belge adını, türü, boyutu, yükleme zamanını ve önizlemeyi gösterir. Metin önizlemeleri en fazla 200.000 karakter gösterir ve kısaltılan içeriği belirtir. Belgeyi Yeni Sekmede Aç dosyanın tamamını sağlar."
+  ],
+  "Some file types and external PDF links have no inline preview. Use Open Document in New Tab when the preview message recommends it. Missing or invalid links cannot be opened.": [
+    "Einige Dateitypen und externe PDF-Links haben keine eingebettete Vorschau. Verwenden Sie Dokument in neuem Tab öffnen, wenn die Vorschaumeldung dies empfiehlt. Fehlende oder ungültige Links können nicht geöffnet werden.",
+    "Certains types de fichiers et liens PDF externes n'ont pas d'aperçu intégré. Utilisez Ouvrir le document dans un nouvel onglet lorsque le message le recommande. Les liens manquants ou invalides ne peuvent pas être ouverts.",
+    "Algunos tipos de archivo y enlaces PDF externos no tienen vista previa integrada. Use Abrir documento en una nueva pestaña cuando lo recomiende el mensaje. Los enlaces ausentes o no válidos no se pueden abrir.",
+    "Alcuni tipi di file e collegamenti PDF esterni non hanno un'anteprima integrata. Usa Apri documento in una nuova scheda quando il messaggio lo consiglia. I collegamenti mancanti o non validi non possono essere aperti.",
+    "Niektóre typy plików i zewnętrzne łącza PDF nie mają podglądu na stronie. Użyj Otwórz dokument w nowej karcie, gdy zaleca to komunikat. Brakujących lub nieprawidłowych łączy nie można otworzyć.",
+    "Sommige bestandstypen en externe PDF-links hebben geen ingebouwd voorbeeld. Gebruik Document openen in nieuw tabblad wanneer het voorbeeldbericht dat aanbeveelt. Ontbrekende of ongeldige links kunnen niet worden geopend.",
+    "Alguns tipos de ficheiro e ligações PDF externas não têm pré-visualização integrada. Use Abrir documento num novo separador quando a mensagem o recomendar. Ligações em falta ou inválidas não podem ser abertas.",
+    "Vissa filtyper och externa PDF-länkar saknar inbäddad förhandsvisning. Använd Öppna dokument i ny flik när meddelandet rekommenderar det. Saknade eller ogiltiga länkar kan inte öppnas.",
+    "Bazı dosya türleri ve harici PDF bağlantılarında satır içi önizleme yoktur. Önizleme mesajı önerdiğinde Belgeyi Yeni Sekmede Aç'ı kullanın. Eksik veya geçersiz bağlantılar açılamaz."
+  ],
+  "Back to Documents or Close returns to the document choices on the page. Your search and selected document are retained.": [
+    "Zurück zu Dokumenten oder Schließen führt zur Dokumentauswahl auf der Seite zurück. Ihre Suche und das ausgewählte Dokument bleiben erhalten.",
+    "Retour aux documents ou Fermer vous ramène aux choix de documents sur la page. Votre recherche et le document sélectionné sont conservés.",
+    "Volver a documentos o Cerrar regresa a las opciones de documentos en la página. Se conservan la búsqueda y el documento seleccionado.",
+    "Torna ai documenti o Chiudi riporta alle opzioni dei documenti nella pagina. La ricerca e il documento selezionato vengono mantenuti.",
+    "Powrót do dokumentów lub Zamknij przywraca wybór dokumentów na stronie. Wyszukiwanie i wybrany dokument zostają zachowane.",
+    "Terug naar documenten of Sluiten keert terug naar de documentkeuzes op de pagina. Uw zoekopdracht en geselecteerde document blijven behouden.",
+    "Voltar aos documentos ou Fechar regressa às opções de documentos na página. A pesquisa e o documento selecionado são mantidos.",
+    "Tillbaka till dokument eller Stäng återgår till dokumentalternativen på sidan. Din sökning och det valda dokumentet behålls.",
+    "Belgelere Dön veya Kapat, sayfadaki belge seçeneklerine döner. Aramanız ve seçili belgeniz korunur."
   ]
 }

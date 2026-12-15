@@ -4,14 +4,91 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-14. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-15. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 14 Dec 2026
+## Latest handoff for GitHub Copilot — 15 Dec 2026
+
+- **Client document options use one information row:** each on-page choice lays out its file icon,
+  name, upload date/time, file type, size and availability in aligned columns with consistent gaps.
+  The date/time follows the name instead of sitting below it. Long names use an ellipsis and a
+  full-name tooltip. File type is omitted at ≤1200px; narrower screens simplify/wrap the metadata
+  so the row stays readable. The staff Review Documents modal keeps its existing stacked metadata.
+  Relevant files: `SubmittedDocumentsPage.js` and `styles/submitted-documents.css`.
+  Verification: 13 fixture browser checks pass, covering horizontal alignment/non-overlap at
+  1920/1440/1280/1104px, long-name tooltips, 650/390px layouts, dark mode, viewer return/focus/search
+  and both staff roles. Targeted ESLint and nine-language localization pass. No runtime errors or
+  unexpected API calls. Four affected guide images were refreshed and client guide integrity passes.
+  Evidence: `/tmp/cosmosis-document-rows/{results.json,check.cjs,capture.log}`.
+  The isolated preview was stopped/removed; the user's development server was retained.
+
+- **Phase 6 two-column documentation layout:** checklist checkboxes and Notes share the left half;
+  the entire existing upload panel occupies the right half. Equal grid columns stretch to the same
+  height, with Notes filling the remaining left-panel space. At ≤820px the panels stack. Phase 6
+  retains its measured 80vw × 90vh outer modal size through a scoped `onb-documentation-modal`
+  class in `PhaseModal.js`; other phases keep their existing natural/max-height behavior. The
+  Phase 6 section title wraps safely on phones. Relevant files: `Phase6DocumentationChecklist.js`
+  and `document-uploads.css`; upload transport/storage behavior is unchanged.
+- **Client Submitted Documents shows choices on the page:** the existing heading, description and
+  toolbar remain, while the client table/Review modal are replaced by shared document-selection
+  content directly on the page. Name/Type/Size/Upload Date filters search the choices; switching
+  fields clears the prior query and date matching follows the displayed local calendar date.
+  Available document buttons open the existing Document Viewer; Back/Close restores the choices,
+  selected file, search and focus. Empty/unavailable/error/retry states and account identity guards
+  remain. Staff roles retain their table → Review Documents radio selection → View Doc flow.
+  Relevant files: `SubmittedDocumentsPage.js` and `styles/submitted-documents.css`.
+- Client Help/User Guide instructions, nine-language translations and screenshot capture selectors
+  are updated for the two-column form and direct document selection. These remain documentation
+  for saved Phase 6 uploads; checklist ticks and Notes are still unpersisted ordinary form fields.
+- Verification: **19 fixture-only browser cases pass**, including Phase 6/Phase 2 modal dimensions
+  at 1920×1080, 1440×900, 1104×792 and 390×844; equal desktop column widths/heights; dummy upload;
+  direct selection/viewer return/focus; all search fields; stale account responses; error/retry/empty;
+  dark/mobile; and both staff roles' existing review flow. No page errors or unexpected API calls.
+  All API requests, document previews and uploads were intercepted; no live client data was used.
+  Full-source/capture-script lint has zero errors and the existing Profile hook warning; production
+  build passes in an isolated dummy-config copy. Client guide integrity covers 36 topics/125 steps/
+  71 images, localization passes 2345 phrases × nine languages, and 15 affected guide screenshots
+  were refreshed. Evidence: `/tmp/cosmosis-client-layout/{baseline.json,results.json,check.cjs,build.log,capture.log}`.
+  The temporary preview was stopped/removed and the production build copy removed; the user's
+  development cache/server were retained.
+
+- **Completed the interrupted company-storage follow-up:** recovered the previous session and
+  supplied request. Storage migration/runtime/UI were implemented; its final officer multi-company
+  document access work needed completion and verification. Super Admin can grant up to 20 extra
+  companies when adding officers or editing them through Users or Compliance Officers.
+- Fixed `SupervisorPage.js` to load existing `documentCompanyIds`, allow revocation, clear grants
+  on a role change, remove the primary company from extra grants and omit assignments for other
+  roles. The existing Users editor/add form already handled those cases. Assignment phrases were
+  already translated in `companystorage.json`; all nine languages pass integrity checks.
+- Fixed a confirmed concurrency issue in `api/users`: a pending ordinary profile edit could restore
+  grants revoked by an administrator. PATCH now atomically matches the observed role, primary
+  company and grant array, returning HTTP 409 on concurrent access changes. Added regressions for
+  concurrent revocation, role changes, company changes and accounts predating the grant field.
+- `documentReadScope` reloads active persisted membership/grants for each list/read request;
+  officer access selects the authorized profile's company and document's pinned storage connection.
+  Revoked grants stop subsequent list/GET/HEAD/download requests with the existing JWT. Client/RM
+  restrictions remain, and grants do not enable document writes or other company workflows.
+- Updated `docs/company-specific-google-drive-storage.md` and the schema/API/workflow descriptions
+  below to remove stale claims that multi-company document access was not implemented. Deployment
+  secrets/cron, OAuth publishing and live tests of a second real account remain separate follow-ups.
+- Verification: **143 offline checks** (34 company storage, 67 document storage, 13 document access,
+  29 officer assignments), **7 localhost groups**, **11 officer UI fixture cases**, **15 live Drive groups**, localization
+  (**2323 phrases × nine languages**), full-source/affected-script lint and isolated production build
+  pass. The HTTP smoke now covers real persisted officer creation, grant preservation and same-JWT
+  revocation, with only invented records. The UI preview was stopped/removed; the user's dev server
+  was retained. Evidence: `/tmp/cosmosis-completion-review/` and `/tmp/cosmosis-officer-ui/`.
+  Live cleanup removed all 16 tracked dummy files, both invented manager subtrees and synthetic
+  storage/user/profile records with zero failures. The isolated build copy was removed after success.
+  Final read-only migration verification confirms all four existing documents/four copies, original
+  root and zero ownership conflicts/foreign-company documents; no real file bodies were read.
+  Existing diagnostics: Profile hook warning, non-fatal `/api/logs` build log, table-whitespace browser
+  warning and mobile modal title/close overlap with the fixed top bar; grants and Save remain usable.
+
+## Previous handoff — 14 Dec 2026
 
 - **Company-specific Google Drive storage:** the supplied request is
   `/home/mos/.codex/attachments/740077ef-9e50-40d4-85d0-882aaf406644/Pasted text.txt`.
@@ -36,14 +113,14 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   Super Admin, and its public middleware bypass was removed.
 - Nemesis retains `manager-client-v2` named folders and shared copies. Future company connections
   default to `client-category-v1`; their independent root holds client/category folders. Existing
-  single-company role access is preserved; storage routing uses the authorized document's company
-  and immutable connection, without inventing multi-company account grants.
+  primary-company workflows are preserved; explicit Super Admin assignments extend officers'
+  document reads only. Storage routing uses the authorized document's company and immutable connection.
 - Verification: **34 company-storage offline checks**, **67 document/routing checks**, **17 company
   storage UI fixture cases**, **15 live Drive groups** and **6 localhost API groups** pass. The final
   localhost check repeated successfully after removal of the legacy variables. All 16 tracked dummy
   files, two invented manager subtrees and synthetic records were removed with zero failures.
   All four existing documents passed provider metadata/ownership verification after migration.
-  Source lint has zero errors and the existing Profile hook warning; localization covers 2320
+  Source lint has zero errors and the existing Profile hook warning; localization covers 2323
   phrases × nine languages. An isolated production build passes with the non-fatal logs diagnostic.
   See `docs/company-specific-google-drive-storage.md` for schema/API/UI details, migration,
   evidence, required hosting secrets and remaining production/future-account tests. Preserve the
@@ -1512,7 +1589,8 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
 ## 4. Data models (`src/models`)
 
 - **User** — `username` (unique, lowercase), `passwordHash`, `role`, `companyId`/`companyName`
-  (required unless superadmin; a `pre("validate")` hook enforces it), `fullName`, `email`, `phone`,
+  (required unless superadmin; a `pre("validate")` hook enforces it), hidden `documentCompanyIds`
+  (up to 20 extra companies for officer document reads only), `fullName`, `email`, `phone`,
   `isActive` (default true), `createdBy`, `passKeyHashes.{information,documents}` and `passKeyGuard`
   (4-digit pass key bcrypt hashes + lockout counters, all `select:false`; absent hash = default `0000`), and per-account `preferences.language`/`preferences.theme` (en/light defaults) and `preferences.headingSize`/`preferences.textSize` (`small|default|medium|big`, default `default`). Timestamps.
 - **Company** — `name`, `legalName`, `tenantKey` (unique slug), `status` (active/suspended), contact,
@@ -1595,7 +1673,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `me/passkeys/verify` | POST | Verifies a 4-digit pass key for `information` or `documents`; 409 if still default, 429 when locked (5 failures → 5 min), 401 if wrong |
 | `register` | POST | Active persisted Super Admin required; former public privilege-escalation path closed |
 | `me/preferences` | PATCH | Authenticated account only; strict language/theme allowlists, atomic dot-path writes, no-store response. |
-| `users` | POST GET PATCH DELETE | Manage Compliance Officers/Investment Managers/users within tenant rules (superadmin→Compliance Officers, Compliance Officer→Investment Managers…) |
+| `users` | POST GET PATCH DELETE | Manage Compliance Officers/Investment Managers/users within tenant rules (superadmin→Compliance Officers, Compliance Officer→Investment Managers…). Active Super Admin alone manages/views `documentCompanyIds`; PATCH atomically rejects concurrent role/company/grant changes with 409. |
 | `teams` | GET POST PATCH DELETE | Compliance Officer manages teams; Investment Manager GET is limited to led/member teams; scoped to JWT tenant; create/edit name, leader and members; `?id=` for PATCH/DELETE; safe manager contact projections; duplicate company name409 |
 | `team-assessments` | GET POST PATCH | Active RM/CO only. GET requires teamId and/or memberId, company-scoped; RM sees only own authored assessments. RM POST `{teamId,memberId,rating,remarks,requestId}` requires current leadership/member and saves immutable snapshots. CO PATCH `?id=` with `{remarks,requestId}` appends dated remarks. Both writes are retry-safe; historical reads survive team changes. No edit/delete of original assessments. |
 | `notification-reads` | GET PATCH | Compliance Officer/Investment Manager account+company-scoped receipts. PATCH validates `{profileId,eventType,eventDate}` against the accessible current source event and idempotently records first read time; stale timestamps409. |
@@ -1606,7 +1684,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `clients/registry` | POST PATCH | Investment Manager only. POST registers a client now, or `action:"schedule"` (stores encrypted password + schedule, `isActive=false`); PATCH edits basic details before registration |
 | `clients/scheduled` | GET PATCH | Investment Manager only. GET decrypts credentials for the details modal; PATCH re-schedules |
 | `clients/me` | GET | **client only**: own profile + onboarding + `assignedRm: { name, email } \| null` from the assigned Investment Manager in the same tenant (safe contact projection only) |
-| `client-documents`, `client-documents/mine`, `client-documents/upload`, `client-documents/file/[id]` | GET / GET / POST / GET+HEAD+DELETE | Officer company-scoped list and Investment Manager assigned/shared-client list, client's own list/upload; private Drive/legacy GridFS streams with role/tenant/profile/provider bindings and byte ranges. New uploads use Drive, validated types/content/hash/size and idempotent UUIDs. Optional `replaceStorageId` creates a new version and preserves history. DELETE requires an own ongoing Drive document; durable cleanup intent protects retries. |
+| `client-documents`, `client-documents/mine`, `client-documents/upload`, `client-documents/file/[id]` | GET / GET / POST / GET+HEAD+DELETE | Officer primary+explicitly-granted-company list/reads and Investment Manager assigned/shared-client list, client's own list/upload; active persisted grants reloaded every request. Private Drive/legacy GridFS streams use the authorized profile company and pinned connection with role/profile/provider bindings and byte ranges. New uploads use Drive, validated types/content/hash/size and idempotent UUIDs. Optional `replaceStorageId` creates a new version and preserves history. DELETE requires an own ongoing Drive document; durable cleanup intent protects retries. |
 | `client-documents/upload/[id]` | GET PUT DELETE | Owning-client resumable upload status, bounded 3 MiB chunks and cancellation; private Drive session URLs stay server-side. |
 | `storage/status?companyId=...`, `storage/reconcile` | GET / POST | Active Super Admin only: company quota/connection/80-90-95% thresholds and bounded manual document reconciliation; no global account default. |
 | `cron/reconcile-documents` | GET | Bearer `CRON_SECRET` required; removes abandoned uploads and superseded/deleted Drive files only after checking active references. Daily production schedule in `vercel.json`. |
@@ -1733,19 +1811,27 @@ API replacement and deletion do not add controls or alter existing review screen
 `docs/google-drive-storage.md` for endpoint payloads, setup, cleanup scheduling and verification.
 
 `SubmittedDocumentsPage` serves Compliance Officer and Investment Manager roles with a fresh page-scoped pass key gate (`PassKeyGate`, `section="documents"`, Pass Key 2) →
-company client table for officers, assigned/shared-client table for Investment Managers (Client Name, Documents Uploaded, Total Storage Used) → Review Documents
+primary/explicitly-granted company client table for officers, assigned/shared-client table for Investment Managers (Client Name, Documents Uploaded, Total Storage Used) → Review Documents
 selection → Document Viewer. Counts and byte totals come from persisted upload records;
 unknown legacy sizes are labelled rather than assumed zero. File metadata includes original
 name, MIME type, bytes and uploaded time. Safe images, private PDFs and plain text can preview;
 Open Document in New Tab handles other supported links/types. Viewer Close returns to the selection;
 Review Close returns to the table. These review views have no upload/edit/delete actions.
 Both roles can change Pass Key 1 and Pass Key 2 in Settings → Change Pass Key. RM default keys show the keypad with a setup notice; Compliance Officer default keys retain their standalone setup warning.
-Client sidebar → Submissions → Submitted Documents uses the same table/review/viewer without a
-pass key. It loads only `/api/client-documents/mine` and shows one row for the signed-in client,
-including zero-count/disabled Review for no uploads. It never requests the staff list. Rendered
-rows, errors and dialogs are tied to the current role/company/account identity, and inactive
+Client sidebar → Submissions → Submitted Documents keeps the heading/description/search/filter but
+shows document choices and count/storage summary directly on the page, without a client table or
+Review modal/pass key. Name, Type, Size and Upload Date filters operate on those choices. Clicking
+an available document opens the shared viewer; Back/Close returns to the page with search,
+selection and focus retained. It loads only `/api/client-documents/mine` for the signed-in client,
+with clear empty/unavailable/error/retry states; it never requests the staff list. Rendered
+choices, errors and dialogs are tied to the current role/company/account identity, and inactive
 loads cannot replace a later account’s results. Client uploads remain available in Phase 6,
 separate from the unpersisted form fields above.
+
+Phase 6 places both checklist checkboxes and Notes in one left panel, with the complete upload
+panel on the right. Desktop panels each occupy half the available width and stretch equally in
+height; Notes fills the space below the checkbox choices. At ≤820px they stack in reading order.
+The form preserves its previous modal/header/footer dimensions and uses the existing upload API.
 
 ## 9. UI system and conventions (follow these for any new UI)
 
@@ -1813,6 +1899,34 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 15 Dec 2026 — Align client document names and metadata horizontally
+
+- Client document choices show name, upload date/time and the available type/size/status details
+  in one evenly spaced desktop row. Responsive rules reduce metadata on narrow screens and
+  preserve filename access through a tooltip. Selection, filters and the existing viewer remain.
+
+### 15 Dec 2026 — Balance Phase 6 and show client document selection on the page
+
+- Moved Phase 6 checklist/Notes into the left half and the complete upload section into the right
+  half, with equal panel heights, responsive stacking and safe title wrapping. Scoped modal sizing
+  preserves the existing Phase 6 dimensions without changing the other phase modals.
+- Client Submitted Documents replaces its one-row table/Review window with on-page choices and
+  document-specific toolbar filters. Clicking opens the existing viewer; close/back retains the
+  query/selection and restores focus. Staff table/review/viewer behavior remains.
+- Updated client Help/User Guide content, translations and capture workflow for the final behavior.
+- Verified 19 browser cases with mocked APIs, unchanged modal/header/footer dimensions and equal
+  desktop panels. Refreshed 15 guide images. Source lint, documentation/localization checks and an
+  isolated production build pass; only the existing Profile hook warning/non-fatal logs diagnostic remain.
+
+### 15 Dec 2026 — Complete multi-company officer document access
+
+- Recovered the interrupted prior request, verified the company-specific storage implementation and
+  completed the Compliance Officers editor's assignment state/submission behavior.
+- User PATCH rejects stale observed role/company/grants, preventing concurrent ordinary edits from
+  restoring revoked document grants. Added race and legacy-account regressions.
+- Documented persisted, document-only officer grants and corrected the implementation report's
+  outdated single-company limitation. All assignment labels already have nine-language translations.
 
 ### 14 Dec 2026 — Clarify document link labels
 
@@ -3013,7 +3127,9 @@ treating historical work as uncommitted.
   retained history and concurrent retry-safe assessment/note writes. No live DB or network access.
 - Document backend checks: `node scripts/check-document-storage.cjs` (67 offline cases) and
   `node scripts/check-company-storage.cjs` (34 company configuration/encryption/authorization cases).
-  Localhost company lifecycle: `node scripts/check-company-storage-http.cjs` (6 groups; temporary
+  Officer access: `node scripts/check-company-document-access.cjs` (13 offline cases) and
+  `node scripts/check-officer-document-assignments.cjs` (29 offline cases, including concurrent scope changes).
+  Localhost company lifecycle: `node scripts/check-company-storage-http.cjs` (7 groups; temporary
   invented records only). Real Drive
   and MongoDB verification: `node scripts/check-google-drive-live.cjs` creates/deletes invented test
   data only, leaving the configured root and existing clients intact. Setup:

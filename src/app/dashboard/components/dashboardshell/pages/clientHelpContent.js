@@ -82,13 +82,13 @@ export const clientHelpSections = [
       },
       {
         title: "Phase 6: choose and upload documents",
-        action: "Open Phase 6: Documentation Checklist and read the requested documents. Under Upload Documents, use Choose documents to select one or more files, then choose Upload Documents. Keep the window open and wait for the success message.",
+        action: "Open Phase 6: Documentation Checklist. Read the checklist and notes on the left, and use Upload Documents on the right. Choose documents selects files; Upload Documents saves them. On smaller screens, uploads appear below the checklist and notes.",
         data: "The selected file names and sizes, upload progress and saved document list. Supported files are PDF, JPG, PNG, GIF, WebP and TXT, with a maximum of 20 MB per nonempty file.",
         note: "Upload controls are available only while your account and onboarding permit uploads. Read the availability message if they are disabled and contact your Investment Manager for help.",
       },
       {
         title: "Uploaded Documents and upload errors",
-        action: "Read Uploaded Documents and Storage used below the upload controls. Choose Open Document to open an available file in a new tab. If loading fails, choose Retry. If an upload fails, read how many files were saved and use Upload Documents again for the remaining selection.",
+        action: "Read Uploaded Documents and Storage used below the upload controls. Choose Open Document in New Tab to open a saved file. If loading fails, choose Retry. If an upload fails, check how many files were saved and upload the remaining selection again.",
         data: "Your stored document names, file sizes, document count and storage total. Missing file links or sizes are identified. Files already saved remain in the list if a later file fails.",
         note: "Choosing a file alone does not upload it. Uploaded files persist after a successful upload; this page currently has no delete or replace action.",
       },
@@ -122,24 +122,24 @@ export const clientHelpSections = [
     functions: [
       {
         title: "Browse your document storage",
-        action: "Expand Submissions in the sidebar and choose Submitted Documents. Search your row by Client Name, Documents Uploaded or Total Storage Used. If loading fails, choose Retry.",
-        data: "Only your account's documents, document count and storage usage are shown. Unknown file sizes are identified. Review is disabled when no documents have been uploaded.",
+        action: "Expand Submissions in the sidebar and choose Submitted Documents. Search the document choices by Name, Type, Size or Upload Date. Clear the search to restore all choices. If loading fails, choose Retry.",
+        data: "Your own saved files, document count and storage usage appear directly on the page. Unknown sizes and an empty document list are identified.",
         note: "These are saved uploads from Phase 6, separate from the generated phase summaries in Submitted Information. No staff pass key is required to review your own documents.",
       },
       {
-        title: "Review Documents window",
-        action: "Choose Review on your row. Select one document using its radio button, then choose View Doc. Close returns to your document storage table. View Doc stays disabled until a document with an available link is selected.",
+        title: "Review Documents on the page",
+        action: "Choose an available document on the page to open Document Viewer. Each option shows the file name, size, upload date and availability. Unavailable documents cannot be opened.",
         data: "Client name, total document count and storage; each file’s name, size, upload date and availability. Missing dates, sizes or file links are identified.",
       },
       {
         title: "Document Viewer: PDF, image and text previews",
-        action: "View Doc opens a read-only preview. Stored PDF files, supported raster images and plain text can be previewed. Use Retry Preview when a PDF or text load fails, or use Open Document to open the available file in a new tab.",
-        data: "Client name, document name, file type, file size, upload time and the file preview. Plain-text previews show up to 200,000 characters and identify shortened content; Open Document provides the full file.",
-        note: "Some file types and external PDF links do not have an inline preview. A preview message explains when to use Open Document. Missing or invalid file links cannot be opened.",
+        action: "Choosing a document opens a read-only preview. PDF, supported images and plain text can be previewed. Use Retry Preview when a PDF or text load fails, or Open Document in New Tab to open the full file.",
+        data: "The viewer shows your name, document name, type, size, upload time and preview. Text previews show up to 200,000 characters and identify shortened content. Open Document in New Tab provides the full file.",
+        note: "Some file types and external PDF links have no inline preview. Use Open Document in New Tab when the preview message recommends it. Missing or invalid links cannot be opened.",
       },
       {
         title: "Back to Documents and Close viewer",
-        action: "Back to Documents or the viewer’s Close control returns to Review Documents with the selection retained. Close in Review Documents returns to the client document table.",
+        action: "Back to Documents or Close returns to the document choices on the page. Your search and selected document are retained.",
         data: "The current client’s uploaded files and selected document. This section provides document review; it has no upload, edit or delete document action.",
       },
     ],

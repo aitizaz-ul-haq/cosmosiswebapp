@@ -1186,5 +1186,115 @@
     "Se não houver documentos, carregue-os na fase 6 da Integração. As ligações de ficheiros em falta não podem ser abertas.",
     "Om det inte finns några dokument laddar du upp dem i fas 6 i Onboarding. Saknade fillänkar kan inte öppnas.",
     "Belge yoksa Kayıt Süreci’nin 6. aşamasında yükleyin. Eksik dosya bağlantıları açılamaz."
+  ],
+  "Read the documentation instructions. The checklist and notes occupy the left half; the upload section occupies the right half. On smaller screens they stack. Ask your Investment Manager which documents apply to you.": [
+    "Lesen Sie die Dokumentationshinweise. Checkliste und Notizen stehen in der linken Hälfte, der Uploadbereich in der rechten. Auf kleineren Bildschirmen stehen sie untereinander. Fragen Sie Ihren Investmentmanager, welche Dokumente Sie benötigen.",
+    "Lisez les instructions relatives aux documents. La liste et les notes occupent la moitié gauche, le téléversement la moitié droite. Sur les petits écrans, ils s'empilent. Demandez à votre gestionnaire quels documents vous concernent.",
+    "Lea las instrucciones de documentación. La lista y las notas ocupan la mitad izquierda; la carga ocupa la mitad derecha. En pantallas pequeñas se apilan. Pregunte a su gestor qué documentos le corresponden.",
+    "Leggi le istruzioni sui documenti. Elenco e note occupano la metà sinistra; il caricamento occupa la metà destra. Sugli schermi piccoli si dispongono uno sotto l'altro. Chiedi al gestore quali documenti ti servono.",
+    "Przeczytaj instrukcje dotyczące dokumentów. Lista i notatki zajmują lewą połowę, a przesyłanie prawą. Na mniejszych ekranach są ułożone pionowo. Zapytaj swojego doradcę inwestycyjnego, które dokumenty są wymagane.",
+    "Lees de documentatie-instructies. Checklist en notities staan op de linkerhelft; het uploadgedeelte op de rechterhelft. Op kleinere schermen staan ze onder elkaar. Vraag uw beleggingsmanager welke documenten voor u gelden.",
+    "Leia as instruções sobre os documentos. A lista e as notas ocupam a metade esquerda; o carregamento ocupa a metade direita. Em ecrãs pequenos ficam empilhados. Pergunte ao seu gestor quais os documentos necessários.",
+    "Läs dokumentanvisningarna. Checklistan och anteckningarna upptar vänster halva, uppladdningen höger halva. På mindre skärmar staplas de. Fråga din investeringsförvaltare vilka dokument som gäller dig.",
+    "Belge talimatlarını okuyun. Kontrol listesi ve notlar sol yarıyı, yükleme alanı sağ yarıyı kaplar. Küçük ekranlarda alt alta dizilirler. Hangi belgelerin gerekli olduğunu Yatırım Yöneticinize sorun."
+  ],
+  "Read Uploaded Documents for file names, sizes and storage used. Click Open Document in New Tab to open an available file.": [
+    "Unter Hochgeladene Dokumente finden Sie Dateinamen, Größen und Speicherverbrauch. Klicken Sie auf Dokument in neuem Tab öffnen, um eine verfügbare Datei zu öffnen.",
+    "Consultez Documents téléversés pour voir les noms, tailles et l'espace utilisé. Cliquez sur Ouvrir le document dans un nouvel onglet pour ouvrir un fichier disponible.",
+    "Consulte Documentos subidos para ver nombres, tamaños y almacenamiento usado. Haga clic en Abrir documento en una nueva pestaña para abrir un archivo disponible.",
+    "Consulta Documenti caricati per nomi, dimensioni e spazio utilizzato. Fai clic su Apri documento in una nuova scheda per aprire un file disponibile.",
+    "Sprawdź Przesłane dokumenty, aby zobaczyć nazwy, rozmiary i wykorzystane miejsce. Kliknij Otwórz dokument w nowej karcie, aby otworzyć dostępny plik.",
+    "Lees Geüploade documenten voor bestandsnamen, groottes en gebruikte opslag. Klik op Document openen in nieuw tabblad om een beschikbaar bestand te openen.",
+    "Consulte Documentos carregados para ver nomes, tamanhos e espaço utilizado. Clique em Abrir documento num novo separador para abrir um ficheiro disponível.",
+    "Läs Uppladdade dokument för filnamn, storlekar och använt utrymme. Klicka på Öppna dokument i ny flik för att öppna en tillgänglig fil.",
+    "Dosya adları, boyutları ve kullanılan depolama için Yüklenen Belgeler'e bakın. Kullanılabilir bir dosyayı açmak için Belgeyi Yeni Sekmede Aç'a tıklayın."
+  ],
+  "Your saved documents appear directly on this page with their count and storage total. Search by Name, Type, Size or Upload Date; clear the search to restore all choices.": [
+    "Ihre gespeicherten Dokumente erscheinen direkt auf dieser Seite mit Anzahl und gesamtem Speicherverbrauch. Suchen Sie nach Name, Typ, Größe oder Hochladedatum; löschen Sie die Suche, um alle Optionen wieder anzuzeigen.",
+    "Vos documents enregistrés apparaissent directement sur cette page avec leur nombre et l'espace total utilisé. Recherchez par Nom, Type, Taille ou Date de téléversement ; effacez la recherche pour rétablir tous les choix.",
+    "Sus documentos guardados aparecen directamente en esta página con su número y almacenamiento total. Busque por Nombre, Tipo, Tamaño o Fecha de subida; borre la búsqueda para recuperar todas las opciones.",
+    "I documenti salvati appaiono direttamente in questa pagina con il numero e lo spazio totale. Cerca per Nome, Tipo, Dimensione o Data di caricamento; cancella la ricerca per ripristinare tutte le opzioni.",
+    "Zapisane dokumenty pojawiają się bezpośrednio na tej stronie z ich liczbą i łącznym rozmiarem. Szukaj według nazwy, typu, rozmiaru lub daty przesłania; wyczyść wyszukiwanie, aby przywrócić wszystkie opcje.",
+    "Uw opgeslagen documenten verschijnen direct op deze pagina met hun aantal en totale opslag. Zoek op Naam, Type, Grootte of Uploaddatum; wis de zoekopdracht om alle keuzes te herstellen.",
+    "Os documentos guardados aparecem diretamente nesta página com o número e o espaço total. Pesquise por Nome, Tipo, Tamanho ou Data de carregamento; limpe a pesquisa para repor todas as opções.",
+    "Dina sparade dokument visas direkt på den här sidan med antal och totalt lagringsutrymme. Sök efter Namn, Typ, Storlek eller Uppladdningsdatum; rensa sökningen för att återställa alla alternativ.",
+    "Kaydedilen belgeleriniz, sayıları ve toplam depolama alanıyla doğrudan bu sayfada görünür. Ad, Tür, Boyut veya Yükleme Tarihi ile arayın; tüm seçenekleri geri getirmek için aramayı temizleyin."
+  ],
+  "Choose an available document on the page to open Document Viewer. If there are no documents, upload them in Phase 6.": [
+    "Wählen Sie ein verfügbares Dokument auf der Seite, um den Dokumentenbetrachter zu öffnen. Sind keine Dokumente vorhanden, laden Sie diese in Phase 6 hoch.",
+    "Choisissez un document disponible sur la page pour ouvrir le lecteur de documents. Si aucun document n'est présent, téléversez-les à la phase 6.",
+    "Elija un documento disponible en la página para abrir el visor. Si no hay documentos, súbalos en la fase 6.",
+    "Scegli un documento disponibile nella pagina per aprire il visualizzatore. Se non ci sono documenti, caricali nella fase 6.",
+    "Wybierz dostępny dokument na stronie, aby otworzyć podgląd. Jeśli nie ma dokumentów, prześlij je w etapie 6.",
+    "Kies een beschikbaar document op de pagina om de documentviewer te openen. Zijn er geen documenten, upload ze dan in fase 6.",
+    "Escolha um documento disponível na página para abrir o visualizador. Se não houver documentos, carregue-os na fase 6.",
+    "Välj ett tillgängligt dokument på sidan för att öppna dokumentvisaren. Om dokument saknas laddar du upp dem i fas 6.",
+    "Belge Görüntüleyici'yi açmak için sayfada kullanılabilir bir belge seçin. Belge yoksa 6. Aşama'da yükleyin."
+  ],
+  "Each document option shows its name, size, upload date and availability.": [
+    "Jede Dokumentoption zeigt Name, Größe, Hochladedatum und Verfügbarkeit.",
+    "Chaque option de document indique son nom, sa taille, sa date de téléversement et sa disponibilité.",
+    "Cada opción de documento muestra su nombre, tamaño, fecha de subida y disponibilidad.",
+    "Ogni opzione mostra nome, dimensione, data di caricamento e disponibilità del documento.",
+    "Każda opcja dokumentu pokazuje jego nazwę, rozmiar, datę przesłania i dostępność.",
+    "Elke documentoptie toont naam, grootte, uploaddatum en beschikbaarheid.",
+    "Cada opção de documento mostra nome, tamanho, data de carregamento e disponibilidade.",
+    "Varje dokumentalternativ visar namn, storlek, uppladdningsdatum och tillgänglighet.",
+    "Her belge seçeneği adını, boyutunu, yükleme tarihini ve kullanılabilirliğini gösterir."
+  ],
+  "Click the document option to open its preview in Document Viewer.": [
+    "Klicken Sie auf die Dokumentoption, um ihre Vorschau im Dokumentenbetrachter zu öffnen.",
+    "Cliquez sur l'option du document pour ouvrir son aperçu dans le lecteur de documents.",
+    "Haga clic en la opción del documento para abrir su vista previa en el visor.",
+    "Fai clic sull'opzione del documento per aprire l'anteprima nel visualizzatore.",
+    "Kliknij opcję dokumentu, aby otworzyć jego podgląd.",
+    "Klik op de documentoptie om het voorbeeld in de documentviewer te openen.",
+    "Clique na opção do documento para abrir a pré-visualização no visualizador.",
+    "Klicka på dokumentalternativet för att öppna förhandsvisningen i dokumentvisaren.",
+    "Önizlemesini Belge Görüntüleyici'de açmak için belge seçeneğine tıklayın."
+  ],
+  "Click a PDF, image or text document to preview it. File type, size and upload date appear above the preview.": [
+    "Klicken Sie auf ein PDF-, Bild- oder Textdokument, um eine Vorschau anzuzeigen. Dateityp, Größe und Hochladedatum erscheinen über der Vorschau.",
+    "Cliquez sur un PDF, une image ou un document texte pour l'aperçu. Le type, la taille et la date de téléversement apparaissent au-dessus.",
+    "Haga clic en un PDF, imagen o texto para previsualizarlo. El tipo, tamaño y fecha de subida aparecen encima de la vista previa.",
+    "Fai clic su un PDF, un'immagine o un documento di testo per l'anteprima. Tipo, dimensione e data di caricamento appaiono sopra.",
+    "Kliknij dokument PDF, obraz lub tekst, aby go podejrzeć. Typ pliku, rozmiar i data przesłania pojawiają się nad podglądem.",
+    "Klik op een PDF, afbeelding of tekstdocument voor een voorbeeld. Bestandstype, grootte en uploaddatum staan boven het voorbeeld.",
+    "Clique num PDF, imagem ou documento de texto para o pré-visualizar. Tipo, tamanho e data de carregamento aparecem acima da pré-visualização.",
+    "Klicka på en PDF, bild eller textfil för att förhandsvisa den. Filtyp, storlek och uppladdningsdatum visas ovanför förhandsvisningen.",
+    "Önizlemek için bir PDF, görsel veya metin belgesine tıklayın. Dosya türü, boyutu ve yükleme tarihi önizlemenin üzerinde görünür."
+  ],
+  "Click Open Document in New Tab to open the full file in a new browser tab.": [
+    "Klicken Sie auf Dokument in neuem Tab öffnen, um die vollständige Datei in einem neuen Browsertab zu öffnen.",
+    "Cliquez sur Ouvrir le document dans un nouvel onglet pour ouvrir le fichier complet dans un nouvel onglet du navigateur.",
+    "Haga clic en Abrir documento en una nueva pestaña para abrir el archivo completo en otra pestaña del navegador.",
+    "Fai clic su Apri documento in una nuova scheda per aprire il file completo in una nuova scheda del browser.",
+    "Kliknij Otwórz dokument w nowej karcie, aby otworzyć cały plik w nowej karcie przeglądarki.",
+    "Klik op Document openen in nieuw tabblad om het volledige bestand in een nieuw browsertabblad te openen.",
+    "Clique em Abrir documento num novo separador para abrir o ficheiro completo num novo separador do navegador.",
+    "Klicka på Öppna dokument i ny flik för att öppna hela filen i en ny webbläsarflik.",
+    "Dosyanın tamamını yeni bir tarayıcı sekmesinde açmak için Belgeyi Yeni Sekmede Aç'a tıklayın."
+  ],
+  "Back to Documents or Close returns to the document choices on the page, retaining your search and selection.": [
+    "Zurück zu Dokumenten oder Schließen führt zur Dokumentauswahl auf der Seite zurück und behält Ihre Suche und Auswahl bei.",
+    "Retour aux documents ou Fermer vous ramène aux choix de documents sur la page, en conservant votre recherche et votre sélection.",
+    "Volver a documentos o Cerrar regresa a las opciones de documentos en la página y conserva la búsqueda y la selección.",
+    "Torna ai documenti o Chiudi riporta alle opzioni dei documenti nella pagina, mantenendo ricerca e selezione.",
+    "Powrót do dokumentów lub Zamknij przywraca wybór dokumentów na stronie, zachowując wyszukiwanie i zaznaczenie.",
+    "Terug naar documenten of Sluiten keert terug naar de documentkeuzes op de pagina, met behoud van uw zoekopdracht en selectie.",
+    "Voltar aos documentos ou Fechar regressa às opções de documentos na página, mantendo a pesquisa e a seleção.",
+    "Tillbaka till dokument eller Stäng återgår till dokumentalternativen på sidan och behåller din sökning och ditt val.",
+    "Belgelere Dön veya Kapat, aramanızı ve seçiminizi koruyarak sayfadaki belge seçeneklerine döner."
+  ],
+  "If the document list fails to load, choose Retry. For a failed PDF or text preview, use Retry Preview or Open Document in New Tab.": [
+    "Falls die Dokumentliste nicht geladen wird, wählen Sie Erneut versuchen. Verwenden Sie bei einer fehlgeschlagenen PDF- oder Textvorschau Vorschau erneut versuchen oder Dokument in neuem Tab öffnen.",
+    "Si la liste des documents ne charge pas, choisissez Réessayer. Si l'aperçu PDF ou texte échoue, utilisez Réessayer l'aperçu ou Ouvrir le document dans un nouvel onglet.",
+    "Si no se carga la lista de documentos, elija Reintentar. Si falla una vista previa de PDF o texto, use Reintentar vista previa o Abrir documento en una nueva pestaña.",
+    "Se l'elenco documenti non si carica, scegli Riprova. Se l'anteprima PDF o testo non riesce, usa Riprova anteprima o Apri documento in una nuova scheda.",
+    "Jeśli lista dokumentów się nie wczyta, wybierz Ponów. W razie błędu podglądu PDF lub tekstu użyj Ponów podgląd albo Otwórz dokument w nowej karcie.",
+    "Kies Opnieuw proberen als de documentenlijst niet laadt. Gebruik bij een mislukte PDF- of tekstweergave Voorbeeld opnieuw proberen of Document openen in nieuw tabblad.",
+    "Se a lista de documentos não carregar, escolha Tentar novamente. Se a pré-visualização PDF ou texto falhar, use Tentar pré-visualização novamente ou Abrir documento num novo separador.",
+    "Välj Försök igen om dokumentlistan inte läses in. Vid misslyckad PDF- eller textförhandsvisning använder du Försök förhandsvisa igen eller Öppna dokument i ny flik.",
+    "Belge listesi yüklenmezse Yeniden Dene'yi seçin. PDF veya metin önizlemesi başarısız olursa Önizlemeyi Yeniden Dene ya da Belgeyi Yeni Sekmede Aç'ı kullanın."
   ]
 }

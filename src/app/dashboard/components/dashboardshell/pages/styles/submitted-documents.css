@@ -1,4 +1,25 @@
 .submitted-documents-protected { min-width: 0; }
+.submitted-documents-inline-review {
+  --mk-ink: #1a1a1a;
+  --mk-slate: #6d7692;
+  --mk-line: #eef0f5;
+  --mk-card-line: #e6e9f1;
+  --mk-soft: #f6f7fb;
+  --mk-green-deep: #17b89b;
+  --mk-green-tint: #e3f8f2;
+  min-width: 0;
+  padding: 0 24px 24px;
+}
+.submitted-documents-list.is-inline .submitted-documents-option { display: grid; grid-template-columns: 40px minmax(0, 1fr) 90px; gap: 24px; width: 100%; font: inherit; text-align: left; }
+.submitted-documents-list.is-inline .submitted-documents-option-copy { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(0, .6fr) minmax(0, .6fr); align-items: center; gap: 24px; }
+.submitted-documents-list.is-inline .submitted-documents-option-copy > * { min-width: 0; }
+.submitted-documents-list.is-inline .submitted-documents-option-copy strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.submitted-documents-list.is-inline .submitted-documents-option-copy > span { white-space: nowrap; }
+.submitted-documents-list.is-inline .submitted-documents-option-type { overflow: hidden; text-overflow: ellipsis; }
+.submitted-documents-list.is-inline .submitted-documents-file-status { justify-self: end; }
+.submitted-documents-list.is-inline .submitted-documents-option:disabled { cursor: not-allowed; }
+.submitted-documents-list.is-inline .submitted-documents-option:not(:disabled):hover { border-color: var(--mk-green-deep); }
+.submitted-documents-list.is-inline .submitted-documents-option:focus-visible { outline: 2px solid var(--mk-green-deep); outline-offset: 3px; }
 .submitted-documents-page .generic-table { width: 100%; min-width: 0; table-layout: fixed; }
 .submitted-documents-page .generic-table th:nth-child(1) { width: 30%; }
 .submitted-documents-page .generic-table th:nth-child(2) { width: 23%; }
@@ -34,6 +55,27 @@
 .submitted-documents-text-preview { max-height: min(58vh, 640px); margin: 0; padding: 18px; overflow: auto; border: 1px solid var(--mk-card-line); border-radius: 10px; background: var(--mk-soft); color: var(--mk-ink); font-family: inherit; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
 .submitted-documents-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 html[data-dashboard-theme="dark"] .submitted-documents-load-error { background: var(--dm-red-bg); border-color: var(--dm-border); color: #ff91a1; }
+html[data-dashboard-theme="dark"] .submitted-documents-inline-review {
+  --mk-ink: var(--dm-text);
+  --mk-slate: var(--dm-muted);
+  --mk-line: var(--dm-border);
+  --mk-card-line: var(--dm-border);
+  --mk-soft: var(--dm-input);
+  --mk-green-deep: var(--dm-teal);
+  --mk-green-tint: var(--dm-green-bg);
+}
+
+@media (max-width: 1200px) {
+  .submitted-documents-list.is-inline .submitted-documents-option-copy { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .5fr); }
+  .submitted-documents-list.is-inline .submitted-documents-option-type { display: none; }
+}
+
+@media (max-width: 1000px) {
+  .submitted-documents-list.is-inline .submitted-documents-option { gap: 14px; grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .submitted-documents-list.is-inline .submitted-documents-option-copy { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .submitted-documents-list.is-inline .submitted-documents-option-copy > span { white-space: normal; }
+  .submitted-documents-list.is-inline .submitted-documents-option-size { display: none; }
+}
 
 @media (max-width: 900px) {
   .submitted-documents-page .generic-table { display: block; }
@@ -58,6 +100,9 @@ html[data-dashboard-theme="dark"] .submitted-documents-load-error { background: 
   .submitted-documents-option { flex-wrap: wrap; gap: 12px; padding: 14px; }
   .submitted-documents-option-copy { flex-basis: calc(100% - 86px); }
   .submitted-documents-file-status { margin-left: 84px; }
+  .submitted-documents-inline-review { padding-right: 16px; padding-left: 16px; }
+  .submitted-documents-list.is-inline .submitted-documents-option { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; }
+  .submitted-documents-list.is-inline .submitted-documents-file-status { grid-column: 2; justify-self: start; margin-left: 0; }
   .submitted-documents-overlay .mk-btn { white-space: normal; }
   .submitted-documents-load-error { margin-right: 16px; margin-left: 16px; }
   .submitted-documents-page .generic-table td { grid-template-columns: 110px minmax(0, 1fr); gap: 10px; }

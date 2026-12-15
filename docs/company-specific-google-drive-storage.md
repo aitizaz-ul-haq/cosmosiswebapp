@@ -35,6 +35,7 @@ The encryption key must be the **same private value on every server that accesse
 | `ClientProfile.documents.uploads/history` | `storageConnectionId` pins each Drive document to its original account. Existing GridFS records retain their provider and remain readable. |
 | `DocumentUploadSession` | Current and replaced connection pins keep upload recovery and old-version cleanup on the correct account. |
 | `StorageFolder`, `StorageReplica`, `StorageCleanup` | Connection pin ensures cached folders, physical mirrors and cleanup tasks cannot resolve through another company's credentials. |
+| `User.documentCompanyIds` | Hidden, validated additional document-read assignments for Compliance Officers, limited to 20 companies. Primary company membership remains in `companyId`. |
 
 Ordinary company responses use explicit safe serializers. Neither plaintext tokens, ciphertext, credential revisions nor internal configuration revisions appear in company API responses.
 
@@ -64,6 +65,7 @@ Quota metrics distinguish actual Google account capacity/usage from tracked curr
 | `POST /api/companies/[id]/storage` | `connect`, `reconnect`, `update_token`, `test`, `refresh`, `disconnect` actions |
 | `POST /api/storage/test-connection` | Protected draft validation, verified Google email/account identity, quota and idempotent root creation/reuse |
 | `GET /api/storage/status?companyId=...` | Protected company-scoped quota/status; no global account default |
+| `POST/PATCH /api/users`, `GET /api/users` | Active Super Admin can manage/view officer `documentCompanyIds`; other actors cannot supply or receive these grants. Updates reject concurrent changes to the observed access scope with HTTP 409. |
 | Existing upload/file/reconciliation APIs | Same application URLs and designs, now routed through stored company/connection pins |
 
 Storage configuration changes are audited using company/connection IDs and action names, without credentials. Invalid JSON, unsupported input and authorization failures return sanitized responses.
@@ -83,6 +85,14 @@ Legacy remote file metadata without a connection marker is accepted only with th
 Account/root identity is immutable during ordinary credential updates. A replacement token must verify as the same Google account. A different account/root is rejected with an explicit migration-required response, preserving existing references. Disconnect preserves documents and encrypted credentials and requires an explicit reconnect action.
 
 Google Testing-mode refresh tokens can expire after approximately seven days. The affected connection is then marked Authentication Expired and new operations report that reconnection is required. Stale failures from an older credential revision cannot expire a newer working token. No Google Cloud publishing or OAuth application changes were attempted. See [Google's refresh-token expiration documentation](https://developers.google.com/identity/protocols/oauth2#expiration).
+
+## Compliance Officers assigned to multiple companies
+
+Super Admin can select **Additional document access** when adding an officer or editing one through either Users or Compliance Officers. Both editors load existing assignments, support removal, clear grants on a role change and exclude the primary company from additional selections. Other workflows retain the officer's primary company scope.
+
+The existing submitted-document list and private GET/HEAD/download routes use `documentReadScope` to load the active officer's persisted grants on every request. Storage is selected from the authorized profile's company and the document's immutable connection, rather than the officer's primary company or frontend parameters. Revocation applies to the next list/read request with the same JWT; bytes already delivered cannot be recalled. Grants do not permit uploads, replacement, deletion or storage configuration. Client own-document and Investment Manager assigned/shared restrictions are retained.
+
+User updates atomically match the role, primary company and grants observed at the start of the request. If an administrator changes that scope concurrently, the pending update returns HTTP 409 and must be reloaded. This prevents an ordinary profile edit from restoring revoked grants or undoing an administrator's membership change. Grant changes produce credential-free server audit records.
 
 ## Migration and maintenance
 
@@ -106,29 +116,36 @@ Setup now refreshes the selected protected company connection. Reorganization us
 |---|---|
 | `node scripts/check-company-storage.cjs` | **34 offline cases pass**: encryption/AAD/tamper, safe DTOs, configuration lifecycle, invalid replacements, account/root isolation, independent OAuth clients, expiry/version races, quotas, company CRUD and administrator guards |
 | `node scripts/check-document-storage.cjs` | **67 offline cases pass**: existing document flows plus company routing, concurrent independent credentials, historical connection pins and future-company category layout |
+| `node scripts/check-company-document-access.cjs` | **13 offline cases pass**: multiple granted companies, stored connection routing, private HEAD/range/download, immediate revocation, stale/forged claims and unchanged client/manager/deletion restrictions |
+| `node scripts/check-officer-document-assignments.cjs` | **29 offline cases pass**: actual user handlers/schema, protected grants, normalization, audit, invalid input, legacy accounts and concurrent revocation/role/company changes |
 | Company UI fixture browser checks | **17 pass**: registration with/without storage, all actions, expiry/invalid replacement, preview-only behavior, stale identity responses, quota states, credential handling and desktop/mobile layouts |
 | `node scripts/check-google-drive-live.cjs` | **15 live groups pass** on Nemesis's actual connection with invented users/documents; both legacy globals removed inside the process |
-| `node scripts/check-company-storage-http.cjs` | **6 localhost groups pass**: company registration/edit/status, safe migrated listing, unconfigured-company upload denial without Nemesis fallback, authorization/registration guards and company deletion |
+| `node scripts/check-company-storage-http.cjs` | **7 localhost groups pass**: company registration/edit/status, safe migrated listing, unconfigured-company upload denial without Nemesis fallback, persisted officer grants/revocation with the same JWT, authorization/registration guards and company deletion |
+| Officer assignment browser fixtures | **11 cases pass**: Users and Compliance Officers editors preserve/add/remove/reopen grants; primary-company and role changes, officer creation and mobile saving. All API requests intercepted; no runtime errors. |
 | Production build | **Passes** in an isolated copy with dummy configuration, leaving the live development cache intact |
-| Lint/localization | Targeted checks pass; localization covers **2320 phrases × nine languages**. Full-source lint retains the existing Profile hook warning. |
+| Lint/localization | Targeted checks pass; localization covers **2323 phrases × nine languages**, including officer assignment labels. Full-source lint retains the existing Profile hook warning. |
 
 The live run covered PDFs/images, private role-authorized full/range/HEAD/download requests, server-side shared copies, reassignment/unsharing/resharing, replacement/deletion, moves and resumable uploads. All **16 tracked dummy files**, two invented manager subtrees, synthetic profiles/users and storage rows were removed with zero cleanup failures. Nemesis's company/root/connection and original files were retained. The localhost smoke removed all of its invented records.
 
 Existing real document verification uses provider metadata and ownership bindings; real document bodies were not downloaded for testing. The final available quota is approximately **5 GiB of 5 GiB total**. Detailed byte values are available from the protected per-company status API.
 
-Evidence is retained locally in `/tmp/cosmosis-company-storage-{migration,migration-repeat,live,http,ui-results}.json`, `/tmp/cosmosis-company-existing-documents.json` and `/tmp/cosmosis-company-build.log`. The build has the existing non-fatal `/api/logs` dynamic-render diagnostic and Profile hook warning; neither prevents a successful build.
+The original 14 Dec run recorded evidence at `/tmp/cosmosis-company-storage-{migration,migration-repeat,live,http,ui-results}.json`, `/tmp/cosmosis-company-existing-documents.json` and `/tmp/cosmosis-company-build.log`; these temporary paths are not durable across system restarts. The build has the existing non-fatal `/api/logs` dynamic-render diagnostic and Profile hook warning; neither prevents a successful build.
+
+The 15 Dec completion review retains current evidence in `/tmp/cosmosis-completion-review/` and `/tmp/cosmosis-officer-ui/{results.json,check.cjs}`. All **15 live Drive groups** passed again, including upload/view/download/replace/delete, resumable chunks and shared copies without global credentials. All **16 tracked dummy files**, both invented manager subtrees and synthetic storage/user/profile records were removed with zero cleanup failures. The isolated production build and full-source/affected-script lint pass with the existing Profile hook warning. Browser fixtures also record an existing table-whitespace console warning and a mobile modal title/close overlap with the fixed top bar; grant controls and saving remain accessible. The temporary preview and build copy were removed without changing the user's development server.
+
+After dummy cleanup, read-only migration verification confirmed **four existing documents and four shared copies**, zero foreign-company documents or ownership conflicts, and the original root. It read metadata only and did not reapply migration or change references. Available capacity was **5,365,955,237 bytes out of 5,368,709,120 bytes** (approximately 5 GiB).
 
 ## Files created and modified
 
 Created: `StorageConnection.js`; `credentialEncryption.js`, `storageConnections.js`, `companyStorage.js`; company storage and draft-test API routes; `CompanyDocumentStorage.js` and its CSS; `companystorage.json`; `migrate-company-google-drive.cjs`, `check-company-storage.cjs`, `check-company-storage-http.cjs`; this report.
 
-Modified: Company and document/session/folder/replica/cleanup schemas; Drive factory/provider/placement/reconciliation/upload helpers; company CRUD, document file, storage status, registration and middleware routes; CompaniesPage, GenericTable, SuperadminForms and the localization catalog; setup/reorganization/live/document-check scripts; `agent.md` and the earlier Drive report. Existing document viewers retain their preceding abort fixes and Open Document in New Tab wording.
+Modified: Company, User and document/session/folder/replica/cleanup schemas; Drive factory/provider/placement/reconciliation/upload helpers; company CRUD, user management, document list/file, storage status, registration and middleware routes; CompaniesPage, UserPage, SupervisorPage, GenericTable, SuperadminForms and the localization catalog; setup/reorganization/live/document-check scripts; `agent.md` and the earlier Drive report. Officer access also adds `documentAccess.js`, `check-company-document-access.cjs` and `check-officer-document-assignments.cjs`. Existing document viewers retain their preceding abort fixes and Open Document in New Tab wording.
 
 ## Remaining deployment and future-account checks
 
 - Configure the **existing encryption key** and shared OAuth client settings securely in the hosting environment before deploying. No global company refresh token/root folder should be configured there. The repository's daily reconciliation still requires a production `CRON_SECRET` and deployed schedule; it was not activated on Vercel by this task.
 - Only Nemesis has a live configured Google account. Independent account routing, conflicting account claims and historical pins were tested with simulated configurations. Repeat live connect/upload/view/download/replace/delete and simultaneous routing tests when a second company connects its real account. No additional account or OAuth credentials were created for this implementation.
-- Existing user authorization assigns one primary company per account. Per-document storage routing is ready for an authorized company supplied by the access layer, but a new multi-company Compliance Officer assignment UI/permission model was not introduced. Existing company access was not broadened implicitly.
+- Each account retains one primary company for ordinary workflows. Explicit Super Admin grants extend only Compliance Officers' document reads to additional companies; they do not broaden other company permissions.
 - The Vercel code path retains bounded 3 MiB upload requests, a 20 MiB per-file limit and protected streaming downloads. A production-host test of large uploads/downloads is still required; localhost and an isolated production build are not a deployed Vercel test.
 - Cosmosis usage metrics represent active recorded documents and ready shared copies with known sizes. They exclude historical/orphan/pending-cleanup bytes; Google account quota includes those and other Google-account storage. The company UI explains that scope and unknown/pooled limits.
 - OAuth publishing remains a separate user-managed task. An actual change to a company's Google account/root requires an explicit storage migration rather than editing its token.

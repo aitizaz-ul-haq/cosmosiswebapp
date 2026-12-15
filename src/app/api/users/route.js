@@ -462,10 +462,17 @@ export async function PATCH(req) {
       ? await documentAssignments(body, nextRole, nextCompanyId)
       : nextRole === "supervisor" ? previousAssignments.filter((value) => String(value) !== String(nextCompanyId)) : [];
 
-    const updatedUser = await User.findByIdAndUpdate(id, update, {
+    // A concurrent administrator edit may revoke grants or change membership
+    // after the read above. Never restore that older access scope with this edit.
+    const observedScope = { _id: id, role: user.role, companyId: user.companyId || null,
+      ...(previousAssignments.length ? { documentCompanyIds: previousAssignments }
+        : { $or: [{ documentCompanyIds: [] }, { documentCompanyIds: { $exists: false } }] }),
+    };
+    const updatedUser = await User.findOneAndUpdate(observedScope, update, {
       new: true,
       runValidators: true,
     }).select(`username fullName email phone role companyId companyName${tokenUser.role === "superadmin" ? " +documentCompanyIds" : ""}`);
+    if (!updatedUser) return NextResponse.json({ error: "User access changed. Reload the user and try again." }, { status: 409 });
     if (tokenUser.role === "superadmin") await auditDocumentAssignments(tokenUser, id, nextCompanyId, previousAssignments, update.documentCompanyIds);
 
     const { documentCompanyIds: updatedAssignments, ...safeUpdatedUser } = updatedUser?.toObject() || {};

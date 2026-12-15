@@ -1,4 +1,4 @@
-// Localhost-only integration smoke: invented users/company/profile, no Google
+// Localhost-only integration smoke: invented users/companies/profile, no Google
 // account creation and no real document contents. All tracked records are removed.
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -20,6 +20,7 @@ async function main() {
   const Profile = loadServerModule("src/models/ClientProfile.js").default;
   const Session = loadServerModule("src/models/DocumentUploadSession.js").default;
   const nonce = randomUUID(), adminId = new mongoose.Types.ObjectId(), managerId = new mongoose.Types.ObjectId(), clientId = new mongoose.Types.ObjectId(), profileId = new mongoose.Types.ObjectId();
+  const primaryCompanyId = new mongoose.Types.ObjectId(), officerUsername = `storage-http-officer-${nonce}`;
   const ownedUsers = [adminId, managerId, clientId];
   let companyId;
   const result = { success: false, checks: {}, cleanup: {} };
@@ -66,6 +67,29 @@ async function main() {
     assert.equal(upload.response.status, 503); assert.equal(upload.data.code, "STORAGE_NOT_CONFIGURED");
     assert.equal(await Session.countDocuments({ companyId, profileId }), 0);
     result.checks.unconfiguredCompanyCannotUseNemesisDrive = true;
+    await Company.create({ _id: primaryCompanyId, name: `Invented Officer Primary ${nonce}`, tenantKey: `storage-http-primary-${nonce}`, createdBy: adminId });
+    const officerCreated = await request("/api/users", admin, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: officerUsername, password: randomUUID(), fullName: "Invented HTTP Officer",
+        email: "storage-officer@example.test", phone: "123", role: "supervisor", companyId: String(primaryCompanyId), documentCompanyIds: [companyId] }) });
+    assert.equal(officerCreated.response.status, 200);
+    const officerId = officerCreated.data.user._id;
+    ownedUsers.push(officerId);
+    assert.deepEqual(officerCreated.data.user.documentCompanyIds, [companyId]);
+    const officer = token(officerId, "supervisor", primaryCompanyId);
+    const grantedList = await request("/api/client-documents", officer);
+    assert.equal(grantedList.response.status, 200);
+    assert.deepEqual(grantedList.data.clients.map((row) => row.userId), [String(clientId)]);
+    const ordinaryEdit = await request(`/api/users?id=${officerId}`, officer, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: "456" }) });
+    assert.equal(ordinaryEdit.response.status, 200);
+    assert(!Object.hasOwn(ordinaryEdit.data.user, "documentCompanyIds"));
+    const persistedOfficer = await User.findById(officerId).select("+documentCompanyIds").lean();
+    assert.deepEqual(persistedOfficer.documentCompanyIds.map(String), [companyId]);
+    const revoked = await request(`/api/users?id=${officerId}`, admin, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ documentCompanyIds: [] }) });
+    assert.equal(revoked.response.status, 200);
+    assert.deepEqual(revoked.data.user.documentCompanyIds, []);
+    const revokedList = await request("/api/client-documents", officer);
+    assert.equal(revokedList.response.status, 200); assert.deepEqual(revokedList.data.clients, []);
+    result.checks.officerGrantsPersistAndRevokeWithoutNewSession = true;
     const forbidden = await request(`/api/companies/${nemesis._id}/storage`, manager);
     assert.equal(forbidden.response.status, 403);
     const unauthenticated = await request("/api/register", null, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -76,8 +100,9 @@ async function main() {
     const deleted = await request(`/api/companies?id=${companyId}`, admin, { method: "DELETE" });
     assert.equal(deleted.response.status, 200); result.checks.authorizedCompanyDeletion = true;
     result.success = true;
-  } catch {
+  } catch (error) {
     result.error = "A localhost company-storage smoke check failed.";
+    result.failureLocation = error?.stack?.split("\n").find((line) => line.includes("check-company-storage-http.cjs"))?.trim();
     process.exitCode = 1;
   } finally {
     if (companyId) {
@@ -85,7 +110,8 @@ async function main() {
       await Profile.deleteOne({ _id: profileId, userId: clientId, companyId }).catch(() => { result.cleanup.failed = true; });
     }
     await Company.deleteOne({ ...(companyId ? { _id: companyId } : {}), tenantKey: `storage-http-${nonce}` }).catch(() => { result.cleanup.failed = true; });
-    await User.deleteMany({ _id: { $in: ownedUsers } }).catch(() => { result.cleanup.failed = true; });
+    await Company.deleteOne({ _id: primaryCompanyId, tenantKey: `storage-http-primary-${nonce}` }).catch(() => { result.cleanup.failed = true; });
+    await User.deleteMany({ $or: [{ _id: { $in: ownedUsers } }, { username: officerUsername }] }).catch(() => { result.cleanup.failed = true; });
     result.cleanup.syntheticRecordsRemoved = !result.cleanup.failed;
     if (result.cleanup.failed) { result.success = false; process.exitCode = 1; }
     await mongoose.disconnect().catch(() => {});

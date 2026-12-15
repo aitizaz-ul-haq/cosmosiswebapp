@@ -7,6 +7,9 @@ const ids = { a: id(1), b: id(2), c: id(3), missing: id(4), admin: id(10), inact
 let state, checks = 0;
 const copy = (value) => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 const matches = (row, filter) => Object.entries(filter).every(([key, value]) => {
+  if (key === "$or") return value.some((clause) => matches(row, clause));
+  if (Array.isArray(value)) return JSON.stringify((row[key] || []).map(String)) === JSON.stringify(value.map(String));
+  if (value && typeof value === "object" && "$exists" in value) return (row[key] !== undefined) === value.$exists;
   if (value && typeof value === "object" && "$ne" in value) return String(row[key]) !== String(value.$ne);
   if (value && typeof value === "object" && "$in" in value) return value.$in.map(String).includes(String(row[key]));
   return String(row[key]) === String(value);
@@ -50,8 +53,8 @@ Object.assign(FakeUser, {
   findOne: (filter) => query(() => state.users.find((user) => matches(user, filter)), { users: true }),
   findById: (value) => query(() => state.users.find((user) => user._id === String(value)), { users: true }),
   find: (filter) => query(() => state.users.filter((user) => matches(user, filter)), { users: true }),
-  findByIdAndUpdate: (value, update) => query(() => {
-    const row = state.users.find((user) => user._id === String(value));
+  findOneAndUpdate: (filter, update) => query(() => {
+    const row = state.users.find((user) => matches(user, filter));
     if (row) Object.assign(row, copy(update));
     return row;
   }, { users: true }),
@@ -118,6 +121,42 @@ async function main() {
   await check("Changing officer role clears its document-only grants", async (api) => {
     const response = await api.PATCH(request("PATCH", { role: "rm" })); assert.equal(response.status, 200);
     assert.equal(target().role, "rm"); assert.deepEqual(target().documentCompanyIds, []);
+  });
+  for (const concurrentChange of [
+    { name: "grant revocation", body: { documentCompanyIds: [] }, expected: { documentCompanyIds: [] } },
+    { name: "role change", body: { role: "rm" }, expected: { role: "rm", documentCompanyIds: [] } },
+    { name: "company change", body: { companyId: ids.b }, expected: { companyId: ids.b, documentCompanyIds: [] } },
+  ]) {
+    await check(`A stale ordinary edit cannot undo concurrent ${concurrentChange.name}`, async (api) => {
+      const originalUpdate = FakeUser.findOneAndUpdate;
+      let release, ready;
+      const paused = new Promise((resolve) => { ready = resolve; });
+      const resume = new Promise((resolve) => { release = resolve; });
+      FakeUser.findOneAndUpdate = (filter, update) => {
+        if (update.phone !== "concurrent-edit") return originalUpdate(filter, update);
+        ready();
+        return { select: () => ({ then: (resolve, reject) => resume
+          .then(() => originalUpdate(filter, update)).then(resolve, reject) }) };
+      };
+      try {
+        const staleEdit = api.PATCH(request("PATCH", { phone: "concurrent-edit" }, "officer"));
+        await paused;
+        assert.equal((await api.PATCH(request("PATCH", concurrentChange.body))).status, 200);
+        release();
+        assert.equal((await staleEdit).status, 409);
+        for (const [key, value] of Object.entries(concurrentChange.expected)) assert.deepEqual(target()[key], value);
+        assert.equal(target().phone, "123");
+      } finally {
+        release();
+        FakeUser.findOneAndUpdate = originalUpdate;
+      }
+    });
+  }
+  await check("Legacy accounts without explicit grants can still be edited", async (api) => {
+    delete target().documentCompanyIds;
+    const response = await api.PATCH(request("PATCH", { phone: "456" }));
+    assert.equal(response.status, 200); assert.equal(target().phone, "456");
+    assert.deepEqual(target().documentCompanyIds, []);
   });
   for (const grants of [null, {}, "company", ["invalid"], Array.from({ length: 21 }, () => ids.b)]) {
     await check(`Malformed grants ${JSON.stringify(grants).slice(0, 35)} reject atomically`, async (api) => {

@@ -21,7 +21,7 @@ export default function ManagementTableToolbar({
   const selectedColumn = columns.find((column) => (column.accessorKey || column.id) === filterField);
   const dateFilter = (selectedColumn?.meta?.filterInputType || (filterField.toLowerCase().includes("date") ? "date" : "search")) === "date";
   const placeholders = {
-    Companies: "Search companies by name, contact, email, or phone...",
+    Companies: "Search companies by name, contact, or email...",
     "Compliance Officers": "Search compliance officers by name, email, company, or role...",
     Users: "Search users by name, email, company, or role...",
     Clients: fields.includes("onboardingType")

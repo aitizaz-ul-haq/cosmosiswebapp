@@ -10,6 +10,7 @@ import { Icon, ModalButton, ModalShell } from "./modalkit/ModalKit";
 import { CompanyFormFields } from "./superadmin/SuperadminForms";
 import { logUIAction } from "@/lib/logUIAction";
 import { companyStorageStatusLabel } from "./superadmin/CompanyDocumentStorage";
+import CompanyDetailsModal from "./superadmin/CompanyDetailsModal";
 
 export default function CompaniesPage() {
   const { t: tUi } = useTranslation();
@@ -22,6 +23,10 @@ export default function CompaniesPage() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editCompanyId, setEditCompanyId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [viewSelection, setViewSelection] = useState(null);
+  const viewTrigger = useRef(null);
+  const viewedCompany = user?.role === "superadmin" && viewSelection?.identity === identity
+    ? companies.find((company) => company._id === viewSelection.id) : null;
   const [editSaving, setEditSaving] = useState(false);
   const [storageBusy, setStorageBusy] = useState(false);
   const editOperation = useRef(0);
@@ -47,7 +52,20 @@ export default function CompaniesPage() {
     notes: "",
   });
 
-  //keith brown Helloworld
+  const openView = (company, event) => {
+    if (!company?._id) return;
+    viewTrigger.current = event.currentTarget;
+    setViewSelection({ id: company._id, identity });
+    logUIAction("record_viewed", { title: `Viewed company: ${company.name || company._id}`, entityType: "company", entity: { id: company._id, name: company.name } });
+  };
+
+  const closeView = () => {
+    const owner = identity;
+    setViewSelection(null);
+    requestAnimationFrame(() => {
+      if (identityRef.current === owner && viewTrigger.current?.isConnected) viewTrigger.current.focus();
+    });
+  };
 
   const handleDelete = (id) => {
     if (!id) return;
@@ -182,6 +200,7 @@ export default function CompaniesPage() {
   useEffect(() => {
     let active = true;
     setCompanies([]); setLoading(true); setShowEditModal(false); setEditCompanyId(null); setDeleteTarget(null);
+    setViewSelection(null);
     editOperation.current += 1; editPending.current = false; setEditSaving(false); setStorageBusy(false);
     if (user?.role !== "superadmin") { setLoading(false); return () => { active = false; }; }
     fetch("/api/companies", { credentials: "include", cache: "no-store" })
@@ -199,10 +218,8 @@ export default function CompaniesPage() {
   const columns = [
     { accessorKey: "name", header: "Name" },
     { accessorKey: "legalName", header: "Legal Name" },
-    { accessorKey: "tenantKey", header: "Tenant Key" },
     { accessorKey: "primaryContact.fullName", header: "Primary Contact" },
     { accessorKey: "primaryContact.email", header: "Email" },
-    { accessorKey: "primaryContact.phone", header: "Phone" },
     { id: "documentStorage", header: "Document Storage", accessorFn: (company) => `${companyStorageStatusLabel(company.documentStorage)} ${company.documentStorage?.accountEmail || ""}`,
       cell: ({ row }) => <span className="company-storage-table"><span><UiText text={companyStorageStatusLabel(row.original.documentStorage)} /></span><small>{row.original.documentStorage?.accountEmail || ""}</small></span> },
     {
@@ -210,6 +227,11 @@ export default function CompaniesPage() {
       header: "Actions",
       cell: ({ row }) => (
         <div className="management-row-actions">
+          <button type="button" onClick={(event) => openView(row.original, event)}
+            title={tUi("Company details")} className="management-row-action is-info"
+            data-company-view-id={row.original._id} data-log-title={`View company details: ${row.original._id}`}>
+            <Icon name="eye" size={16} /><UiText text="View" />
+          </button>
           <button
             type="button"
             onClick={() => handleEmail(row?.original?.primaryContact?.email)}
@@ -249,6 +271,8 @@ export default function CompaniesPage() {
         onCompanyCreated={(newCompany) => setCompanies((prev) => [newCompany, ...prev])}
         disableRowModal
       />
+
+      {viewedCompany && <CompanyDetailsModal company={viewedCompany} onClose={closeView} />}
 
       {showEditModal && (
         <ModalShell
