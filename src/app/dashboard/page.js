@@ -7,6 +7,8 @@ import { getRoleLabel } from "@/lib/roles";
 import { useTranslation, UiText } from "@/app/context/LanguageContext";
 import { useUser } from "../context/UserContext";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ClientOnboardingAccessProvider } from "../context/ClientOnboardingAccessContext";
+import ClientOnboardingGate from "./components/dashboardshell/pages/ClientOnboardingGate";
 
 import ActionLogger from "./components/ActionLogger";
 import RMsPage from "./components/dashboardshell/pages/RMsPage";
@@ -201,7 +203,9 @@ function Dashboard() {
 
     if (menuParam && menuKeys.includes(menuParam)) {
       setActiveMenu(menuParam);
-      router.replace("/dashboard");
+      const formQuery = new URLSearchParams();
+      for (const key of ["phase", "section"]) if (/^\d+$/.test(searchParams.get(key) || "")) formQuery.set(key, searchParams.get(key));
+      router.replace(formQuery.size ? `/dashboard?${formQuery}` : "/dashboard");
       return;
     }
 
@@ -234,6 +238,7 @@ function Dashboard() {
   const awaitingTeamLink = user.role === "rm" && searchParams?.get("menu") === "teams" && !membershipSettled;
 
   return (
+    <ClientOnboardingAccessProvider key={accountIdentity} user={user}>
     <DashboardShell
       config={config}
       onLogout={handleLogout}
@@ -243,7 +248,10 @@ function Dashboard() {
     >
       {/* 🔒 Tracks every button/menu interaction in the dashboard for the audit log */}
       <ActionLogger context="dashboard" />
-      {awaitingTeamLink ? <p><UiText text="Loading..." /></p> : getPageMap(user.role, navigate, teams)[visibleMenu] || <div><UiText text="Welcome" /> {getRoleLabel(user.role)}!</div>}
+      <ClientOnboardingGate enabled={user.role === "client" && ["onboarding", "submissions", "documents"].includes(visibleMenu)} title={visibleMenu === "onboarding" ? "Client Onboarding" : visibleMenu === "documents" ? "Submitted Documents" : "Submitted Information"}>
+        {awaitingTeamLink ? <p><UiText text="Loading..." /></p> : getPageMap(user.role, navigate, teams)[visibleMenu] || <div><UiText text="Welcome" /> {getRoleLabel(user.role)}!</div>}
+      </ClientOnboardingGate>
     </DashboardShell>
+    </ClientOnboardingAccessProvider>
   );
 }

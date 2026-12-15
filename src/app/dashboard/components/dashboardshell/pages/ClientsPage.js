@@ -24,6 +24,7 @@ import {
 import { STATUS_COLORS } from "./clientStatusShared";
 import { scaledText } from "../fontScale";
 import { logUIAction } from "@/lib/logUIAction";
+import { watchVisibleRefresh } from "@/lib/liveRefresh";
 
 // Form controls that keep the native `required` attribute on the input itself.
 function FormInput({ label, icon, hint, id, required, ...inputProps }) {
@@ -281,7 +282,7 @@ export default function ClientsPage() {
     ) return null;
     const step = Number(client?.onboarding?.currentStep) || 1;
     const clamped = Math.min(Math.max(step, 1), 6);
-    return PHASE_CONFIG[clamped - 1];
+    return { ...PHASE_CONFIG[clamped - 1], pct: Math.min(100, Math.max(0, Number(client?.onboarding?.progress) || 0)) };
   };
 
   // Status badge: colored pill (ongoing/on_hold/cancelled) with hover description
@@ -341,8 +342,8 @@ export default function ClientsPage() {
 
   useEffect(() => {
     let isMounted = true;
+    setLoading(true);
     const loadClients = async () => {
-      setLoading(true);
       setError("");
       try {
         const res = await fetch("/api/clients", {
@@ -367,15 +368,20 @@ export default function ClientsPage() {
         }
       }
     };
-    if (user) {
-      loadClients();
-    } else {
-      setLoading(false);
-    }
+    const stop = user ? watchVisibleRefresh(loadClients, 3000) : () => {};
+    if (!user) setLoading(false);
     return () => {
       isMounted = false;
+      stop();
     };
   }, [user?.companyId, user]);
+
+  useEffect(() => {
+    if (!showInfoModal || !infoClient) return;
+    const current = clients.find((client) => String(client.profileId || client._id) === String(infoClient.profileId || infoClient._id));
+    if (current) setInfoClient(current);
+    else { setShowInfoModal(false); setInfoClient(null); }
+  }, [clients, showInfoModal, infoClient]);
 
   useEffect(() => {
     if ((!showAddModal && !showEditModal) || !canAssignRm || !user?.companyId) {

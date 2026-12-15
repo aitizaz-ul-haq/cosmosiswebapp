@@ -25,18 +25,19 @@ function offsetOf(data, fileSize) {
   return data.nextOffset;
 }
 
-export async function uploadClientDocument(file, { uploadId, signal }) {
+export async function uploadClientDocument(file, { uploadId, signal, category = "Other Documents" }) {
   if (file.size <= CLIENT_DOCUMENT_CHUNK_BYTES) {
     const body = new FormData();
     body.append("file", file);
     body.append("uploadId", uploadId);
+    body.append("category", category);
     return completeUpload(await uploadRequest("/api/client-documents/upload", { method: "POST", body }, signal));
   }
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   if (signal?.aborted) throw new DOMException("Upload interrupted.", "AbortError");
   const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   let data = await uploadRequest("/api/client-documents/upload", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ uploadId, name: file.name, sizeBytes: file.size, sha256 }) }, signal);
+    body: JSON.stringify({ uploadId, name: file.name, sizeBytes: file.size, sha256, category }) }, signal);
   if (data.complete) return completeUpload(data);
   if (typeof data.uploadSessionId !== "string" || !/^[a-f\d]{24}$/i.test(data.uploadSessionId)) throw new Error("Unable to upload this document. Please try again.");
   const url = `/api/client-documents/upload/${data.uploadSessionId}`;

@@ -1,4 +1,5 @@
 "use client";
+import { OnboardingSection } from "../FormAnswerContext";
 import { UiText } from "@/app/context/LanguageContext";
 
 
@@ -21,14 +22,16 @@ export default function Phase5Signature({ companyName }) {
   const firm = companyName || "the Firm";
   return (
     <div>
-      <SectionTitle icon="pen"><UiText text={"Signatures"} /></SectionTitle>
-      <p className="onb-agreement"><UiText text={"Our agreement with you comprises this document, the Terms of Business, Engagement Letter and any other ancillary documents. You have been classified by us as a retail customer for all transactions, unless we have agreed in writing that you are a professional investor for specific investments. You agree that "} />{firm}<UiText text={" will rely on the information given in this form, and you appoint "} />{firm}<UiText text={" to manage your account(s) in accordance with the instructions you have given. You agree to notify "} />{firm}<UiText text={" of any significant changes to your circumstances which may affect the management of your account(s)."} /></p>
-      <Note><UiText text={"I/We confirm that I am/we are the beneficial owners of the assets in the account(s)."} /></Note>
+      <OnboardingSection index={0}>
+        <SectionTitle icon="pen"><UiText text={"Signatures"} /></SectionTitle>
+        <p className="onb-agreement"><UiText text={"Our agreement with you comprises this document, the Terms of Business, Engagement Letter and any other ancillary documents. You have been classified by us as a retail customer for all transactions, unless we have agreed in writing that you are a professional investor for specific investments. You agree that "} />{firm}<UiText text={" will rely on the information given in this form, and you appoint "} />{firm}<UiText text={" to manage your account(s) in accordance with the instructions you have given. You agree to notify "} />{firm}<UiText text={" of any significant changes to your circumstances which may affect the management of your account(s)."} /></p>
+        <Note><UiText text={"I/We confirm that I am/we are the beneficial owners of the assets in the account(s)."} /></Note>
 
-      <div className="onb-sig-grid">
-        <SignatureBlock prefix="signature.holder1" title="Account Holder 1" />
-        <SignatureBlock prefix="signature.holder2" title="Account Holder 2" />
-      </div>
+        <div className="onb-sig-grid">
+          <SignatureBlock prefix="signature.holder1" title="Account Holder 1" />
+          <SignatureBlock prefix="signature.holder2" title="Account Holder 2" />
+        </div>
+      </OnboardingSection>
     </div>
   );
 }

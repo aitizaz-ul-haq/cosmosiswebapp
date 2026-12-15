@@ -961,6 +961,18 @@
   min-width: 0;
 }
 
+.mk-submission-overlay .sub-section-save-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem .75rem;
+  margin-bottom: .75rem;
+  color: var(--mk-slate);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+.mk-submission-overlay .sub-saved-document-link { display: block; margin-top: .4rem; color: var(--mk-green-deep); font-size: .8rem; }
+
 .mk-submission-overlay .mk-section {
   min-width: 0;
   padding: .9rem 1rem;

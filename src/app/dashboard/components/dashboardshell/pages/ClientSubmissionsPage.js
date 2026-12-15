@@ -7,7 +7,8 @@ import { useUser } from "@/app/context/UserContext";
 import GenericTableLoader from "./pagecomponents/generictablecomps/generictableloader";
 import TablePageLayout from "./pagecomponents/TablePageLayout";
 import ManagementTableToolbar from "./pagecomponents/ManagementTableToolbar";
-import { buildDummySubmissions } from "./submissions/dummySubmissions";
+import { buildSavedSubmissions } from "@/lib/onboarding/contract";
+import useSavedOnboarding from "./submissions/useSavedOnboarding";
 import SubmissionViewModal from "./submissions/SubmissionViewModal";
 import PhaseRow from "./submissions/PhaseRow";
 import "./styles/generictable.css";
@@ -24,40 +25,19 @@ const FILTER_COLUMNS = [
 export default function ClientSubmissionsPage() {
   const { t: tUi } = useTranslation();
   const { user } = useUser();
-  const [submissions, setSubmissions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [viewing, setViewing] = useState(null);
+  const identity = `${user?.role || ""}:${user?.companyId || ""}:${user?.id || user?._id || ""}`;
+  const { own, loading, error, retry } = useSavedOnboarding({ identity, enabled: user?.role === "client" });
+  const submissions = useMemo(() => own ? buildSavedSubmissions(own) : [], [own]);
+  const [viewingPhase, setViewingPhase] = useState(null);
+  const viewing = submissions.find((submission) => submission.phase === viewingPhase);
   const [filterField, setFilterField] = useState("all");
   const [filterValue, setFilterValue] = useState("");
 
   useEffect(() => {
-    let isMounted = true;
-    const load = async () => {
-      try {
-        const res = await fetch("/api/clients/me", { credentials: "include", cache: "no-store" });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) throw new Error(data?.error || "Failed to fetch submissions");
-        if (isMounted) {
-          setSubmissions(
-            buildDummySubmissions({
-              onboardingType: data.onboardingType,
-              onboarding: data.onboarding,
-              createdAt: data.profile?.createdAt,
-            })
-          );
-        }
-      } catch (err) {
-        if (isMounted) setError(err?.message || "Failed to fetch submissions");
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-    load();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    setViewingPhase(null);
+    setFilterField("all");
+    setFilterValue("");
+  }, [identity]);
 
   const filteredSubmissions = useMemo(() => {
     const needle = filterValue.trim().toLowerCase();
@@ -91,7 +71,7 @@ export default function ClientSubmissionsPage() {
         searchPlaceholder="Search submissions by phase, name, or status..."
       />
 
-      {error ? <div className="sub-error"><UiText text={error} /></div> : null}
+      {error ? <div className="sub-error" role="alert"><UiText text={error} /> <button type="button" className="management-row-action is-neutral" onClick={retry}><UiText text="Retry" /></button></div> : null}
 
       {loading ? <GenericTableLoader /> : filteredSubmissions.length === 0 ? (
         <div className="sub-empty">{error ? "" : submissions.length === 0 ? <UiText text={"You have not submitted any phases yet."} /> : <UiText text={"No submissions match your search."} />}</div>
@@ -110,7 +90,7 @@ export default function ClientSubmissionsPage() {
               key={s.phase}
               submission={s}
               logLabel={ownerName}
-              onView={(sub) => setViewing(sub)}
+              onView={(sub) => setViewingPhase(sub.phase)}
             />
           ))}
         </div>
@@ -121,7 +101,7 @@ export default function ClientSubmissionsPage() {
           clientName={ownerName}
           clientActions
           submission={viewing}
-          onClose={() => setViewing(null)}
+          onClose={() => setViewingPhase(null)}
         />
       ) : null}
     </TablePageLayout>

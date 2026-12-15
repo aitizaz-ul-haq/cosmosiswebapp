@@ -5,6 +5,7 @@ import { UiText, useTranslation } from "@/app/context/LanguageContext";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
 import { getDashboardPageSize } from "@/lib/dashboardPagination";
+import { watchVisibleRefresh } from "@/lib/liveRefresh";
 import GenericTableLoader from "./pagecomponents/generictablecomps/generictableloader";
 import TablePageLayout from "./pagecomponents/TablePageLayout";
 import ManagementTablePagination from "./pagecomponents/ManagementTablePagination";
@@ -14,6 +15,7 @@ import {
   PHASE_SECTIONS,
   STATUS_COLORS,
   getPhaseConfig,
+  getOnboardingSectionStatus,
   onboardingTypeLabel,
 } from "./clientStatusShared";
 import "./styles/generictable.css";
@@ -151,12 +153,10 @@ function PhaseTimeline({ client }) {
   const completed = new Set(
     (client.onboarding?.completedSteps || []).map((n) => Number(n))
   );
-  const formDone = ["submitted", "approved"].includes(client.onboarding?.status);
   const currentPhase = getPhaseConfig(client).phase;
-  // Prerequisites aren't saved; infer them only after the client moves past them.
-  const prerequisitesDone = completed.size > 0 || currentPhase > 1;
+  const prerequisitesDone = Boolean(client.onboarding?.prerequisitesCompletedAt || client.onboarding?.prerequisitesReadAt);
   const isDone = (phase) =>
-    formDone || (phase === 0 ? prerequisitesDone : completed.has(phase));
+    phase === 0 ? prerequisitesDone : completed.has(phase);
   const phaseState = (phase) =>
     isDone(phase) ? "done" : phase === currentPhase ? "current" : "pending";
 
@@ -179,16 +179,15 @@ function PhaseTimeline({ client }) {
         <div className="onbs-tl-grid">
           {TIMELINE_PHASES.map((p) => (
             <div className="onbs-tl-col" key={p.phase}>
-              {(PHASE_SECTIONS[p.phase] || []).map((section) => (
-                <div
-                  key={section}
-                  className={`onbs-tag ${phaseState(p.phase)}`}
-                  title={isDone(p.phase) ? tUi("Submitted") : tUi("Not submitted yet")}
-                >
-                  {isDone(p.phase) ? <TickIcon /> : <span className="onbs-pending-dot" aria-hidden="true" />}
+              {(PHASE_SECTIONS[p.phase] || []).map((section, index) => {
+                const savedStatus = p.phase === 0 ? prerequisitesDone ? "completed" : "not_started" : getOnboardingSectionStatus(client, p.phase, index);
+                const state = savedStatus === "completed" ? "done" : savedStatus === "draft" ? "current" : "pending";
+                return <div key={section} className={`onbs-tag ${state}`}
+                  title={tUi(savedStatus === "completed" ? "Completed" : savedStatus === "draft" ? "Saved" : "Not submitted yet")}>
+                  {savedStatus === "completed" ? <TickIcon /> : <span className="onbs-pending-dot" aria-hidden="true" />}
                   <span><UiText text={section} /></span>
-                </div>
-              ))}
+                </div>;
+              })}
             </div>
           ))}
         </div>
@@ -657,8 +656,13 @@ function ClientRow({
 
 export default function OnboardingStatusPage({ onNavigate }) {
   const { user } = useUser();
+  const identity = `${user?.role || ""}:${user?.companyId || ""}:${user?.id || user?._id || ""}`;
+  const identityRef = useRef(identity);
+  identityRef.current = identity;
+  const refreshGeneration = useRef(0);
   const pageSize = getDashboardPageSize(user?.role);
   const [clients, setClients] = useState([]);
+  const [loadedFor, setLoadedFor] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filterValue, setFilterValue] = useState("");
@@ -688,6 +692,8 @@ export default function OnboardingStatusPage({ onNavigate }) {
   };
 
   const changeStatus = async (row, status) => {
+    const owner = identity;
+    refreshGeneration.current += 1;
     const id = getRowId(row);
     setUpdatingId(id);
     setError("");
@@ -699,50 +705,59 @@ export default function OnboardingStatusPage({ onNavigate }) {
         body: JSON.stringify({ status }),
       });
       const data = await res.json().catch(() => ({}));
+      if (identityRef.current !== owner) return;
       if (!res.ok || !data.client) throw new Error(data?.error || "Failed to update status");
       setClients((prev) =>
         prev.map((c) => (String(c.profileId || c.userId) === id ? data.client : c))
       );
     } catch (err) {
-      setError(err?.message || "Failed to update status");
+      if (identityRef.current === owner) setError(err?.message || "Failed to update status");
     } finally {
-      setUpdatingId(null);
+      if (identityRef.current === owner) { refreshGeneration.current += 1; setUpdatingId(null); }
     }
   };
 
   useEffect(() => {
     let isMounted = true;
+    setClients([]);
+    setLoadedFor("");
+    setOpenId(null);
+    setUpdatingId(null);
+    setLoading(true);
+    setError("");
     const load = async () => {
-      setLoading(true);
-      setError("");
+      const generation = refreshGeneration.current;
       try {
         const res = await fetch("/api/clients", { credentials: "include", cache: "no-store" });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.error || "Failed to fetch onboarding status");
-        if (isMounted) setClients(data.clients || []);
+        if (!res.ok) {
+          if (isMounted && [401, 403].includes(res.status)) setClients([]);
+          throw new Error(data?.error || "Failed to fetch onboarding status");
+        }
+        if (isMounted && generation === refreshGeneration.current) { setClients(data.clients || []); setLoadedFor(identity); setError(""); }
       } catch (err) {
         if (isMounted) {
-          setClients([]);
           setError(err?.message || "Failed to fetch onboarding status");
         }
       } finally {
         if (isMounted) setLoading(false);
       }
     };
-    if (user) load();
-    else setLoading(false);
+    const stopRefresh = user ? watchVisibleRefresh(load) : () => {};
+    if (!user) setLoading(false);
     return () => {
       isMounted = false;
+      stopRefresh();
     };
-  }, [user]);
+  }, [identity, user]);
 
   const rows = useMemo(
     () =>
-      clients
+      (loadedFor === identity ? clients : [])
         .filter((c) => ENGAGED_STATUSES.has(c.status || "ongoing"))
         .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
         .map(toRow),
-    [clients]
+    [clients, loadedFor, identity]
   );
 
   const filteredRows = useMemo(() => {

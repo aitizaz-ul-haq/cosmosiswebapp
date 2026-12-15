@@ -9,6 +9,9 @@ import User from "@/models/User";
 import Company from "@/models/Company";
 import ClientProfile from "@/models/ClientProfile";
 import { dispatchScheduledOnboardings } from "@/lib/dispatchScheduledOnboardings";
+import { deriveOnboardingState } from "@/lib/onboarding/contract";
+
+export const dynamic = "force-dynamic";
 
 const ALLOWED_CREATOR_ROLES = new Set(["supervisor", "rm", "superadmin"]);
 const LIST_STATUS_FILTERS = new Set([
@@ -21,20 +24,6 @@ const LIST_STATUS_FILTERS = new Set([
   "cancelled",
 ]);
 const ALLOWED_ONBOARDING_TYPES = new Set(["individual", "joint", "corporate", "trust"]);
-
-// Phase-to-progress mapping per onboarding type.
-// Individual form has 6 phases with these completion percentages.
-const PHASE_PROGRESS = {
-  individual: [20, 35, 50, 65, 80, 100],
-};
-
-// Compute the completion percentage for a given onboarding type + step (1-based).
-const computeProgress = (onboardingType, currentStep) => {
-  const map = PHASE_PROGRESS[onboardingType] || PHASE_PROGRESS.individual;
-  const step = Number(currentStep) || 1;
-  const clamped = Math.min(Math.max(step, 1), map.length);
-  return map[clamped - 1];
-};
 
 const normalizeString = (value) => (typeof value === "string" ? value.trim() : "");
 
@@ -78,20 +67,7 @@ const buildClientPayload = (profile, user, assignedToUser, createdByUser) => {
     .filter(Boolean);
 
   const resolvedOnboardingType = profile?.onboardingType || "individual";
-  // Ensure progress is always present (backfill legacy records from currentStep)
-  const onboardingData = profile?.onboarding
-    ? {
-        ...(profile.onboarding.toObject
-          ? profile.onboarding.toObject()
-          : profile.onboarding),
-      }
-    : null;
-  if (onboardingData) {
-    onboardingData.progress =
-      typeof onboardingData.progress === "number" && onboardingData.progress > 0
-        ? onboardingData.progress
-        : computeProgress(resolvedOnboardingType, onboardingData.currentStep);
-  }
+  const onboardingData = deriveOnboardingState(profile || {});
 
   return {
     _id: resolvedUserId,
@@ -118,6 +94,7 @@ const buildClientPayload = (profile, user, assignedToUser, createdByUser) => {
     onboardingType: resolvedOnboardingType,
     onboarding: onboardingData,
     createdAt: profile?.createdAt || null,
+    updatedAt: profile?.updatedAt || null,
   };
 };
 
@@ -155,7 +132,6 @@ export async function GET(req) {
       if (companyId) {
         query.companyId = companyId;
       }
-      console.log("[API /clients GET] RM query:", JSON.stringify(query), "tokenUser.id:", tokenUser.id);
     } else if (tokenUser.role === "supervisor") {
       query = { companyId };
     } else if (tokenUser.role === "superadmin" && companyId) {
@@ -170,18 +146,16 @@ export async function GET(req) {
     // If only count is requested, return the count
     if (countOnly === "true") {
       const count = await ClientProfile.countDocuments(query);
-      console.log("[API /clients GET] Count query result:", count);
-      return NextResponse.json({ success: true, count });
+      return NextResponse.json({ success: true, count }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
     const profiles = await ClientProfile.find(query)
+      .select("+onboardingForms")
       .populate("userId", "username fullName email phone companyId companyName")
       .populate("assignedToUserId", "username fullName")
       .populate("createdByUserId", "username fullName role")
       .populate("sharedWithUserIds", "username fullName")
       .lean();
-
-    console.log("[API /clients GET] Found profiles:", profiles.length);
 
     const clients = profiles.map((profile) =>
       buildClientPayload(
@@ -192,7 +166,7 @@ export async function GET(req) {
       )
     );
 
-    return NextResponse.json({ success: true, clients });
+    return NextResponse.json({ success: true, clients }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err) {
     console.error("Fetch clients error:", err);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
@@ -271,7 +245,7 @@ async function createPendingClient(tokenUser, body) {
         status: "not_started",
         currentStep: 1,
         completedSteps: [],
-        progress: computeProgress(onboardingType, 1),
+        progress: 0,
       },
     });
     try {
@@ -436,7 +410,7 @@ export async function POST(req) {
         status: "not_started",
         currentStep: 1,
         completedSteps: [],
-        progress: computeProgress(onboardingType, 1),
+        progress: 0,
       },
     });
 
@@ -551,6 +525,7 @@ async function approveClient(tokenUser, id) {
     await profile.save();
 
     const refreshed = await ClientProfile.findById(profile._id)
+      .select("+onboardingForms")
       .populate("userId", "username fullName email phone companyId companyName")
       .populate("assignedToUserId", "username fullName")
       .populate("createdByUserId", "username fullName role")
@@ -755,6 +730,7 @@ export async function PATCH(req) {
     }
 
     const refreshedProfile = await ClientProfile.findById(profile._id)
+      .select("+onboardingForms")
       .populate("userId", "username fullName email phone companyId companyName")
       .populate("assignedToUserId", "username fullName")
       .populate("createdByUserId", "username fullName role")

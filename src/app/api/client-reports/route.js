@@ -11,7 +11,7 @@ import ClientReport from "@/models/ClientReport";
 import User from "@/models/User";
 
 export const dynamic = "force-dynamic";
-const PROFILE_FIELDS = "_id userId companyId assignedToUserId onboardingType status onboarding";
+const PROFILE_FIELDS = "_id userId companyId assignedToUserId onboardingType status onboarding +onboardingForms documents.uploads accountHolders.isJoint";
 const REPORT_FIELDS = "_id profileId createdAt authorId authorName clientName remarks onboardingType progress phases";
 const json = (body, status = 200) => NextResponse.json(body, {
   status, headers: { "Cache-Control": "private, no-store" },

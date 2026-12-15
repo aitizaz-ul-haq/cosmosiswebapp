@@ -11,7 +11,8 @@ import ManagementTableToolbar from "./pagecomponents/ManagementTableToolbar";
 import ManagementTablePagination from "./pagecomponents/ManagementTablePagination";
 import Icon from "./modalkit/Icon";
 import { STATUS_COLORS, STATUS_LABELS, getPhaseConfig } from "./clientStatusShared";
-import { buildDummySubmissions } from "./submissions/dummySubmissions";
+import { buildSavedSubmissions } from "@/lib/onboarding/contract";
+import useSavedOnboarding from "./submissions/useSavedOnboarding";
 import SubmissionViewModal from "./submissions/SubmissionViewModal";
 import PassKeyGate from "./submissions/PassKeyGate";
 import PhaseRow, { formatCompletedAt } from "./submissions/PhaseRow";
@@ -54,11 +55,14 @@ const toRow = (client) => {
     status: STATUS_LABELS[statusKey] || statusKey,
     phase: cfg ? `Phase ${cfg.phase} · ${cfg.name}` : "—",
     cfg,
-    submissions: buildDummySubmissions(client),
+    submissions: Array.isArray(client.phases) ? client.phases : [],
   };
 };
 
 function SubmissionActions({ row, open, panelId, onView }) {
+  const savedTime = (phase) => Math.max(0, ...phase.sections.flatMap((section) => [section.updatedAt, section.savedAt, section.completedAt])
+    .map((value) => new Date(value || "").getTime()).filter(Number.isFinite));
+  const latest = row.submissions.reduce((previous, phase) => !previous || savedTime(phase) >= savedTime(previous) ? phase : previous, null);
   return (
     <div className="sub-actions">
       <button
@@ -76,7 +80,7 @@ function SubmissionActions({ row, open, panelId, onView }) {
         disabled={row.submissions.length === 0}
         onClick={(event) => {
           event.stopPropagation();
-          onView(row, row.submissions[row.submissions.length - 1]);
+          if (latest) onView(row, latest);
         }}
       >
         <UiText text={"View latest submission"} />
@@ -89,7 +93,9 @@ function SubmissionAccordion({ row, open, onToggle, onView }) {
   const { t: tUi } = useTranslation();
   const panelId = useId();
   const colors = STATUS_COLORS[row.statusKey] || STATUS_COLORS.ongoing;
-  const activity = row.client.onboarding?.submittedAt;
+  const activity = row.submissions.flatMap((phase) => phase.sections.flatMap((section) => [section.updatedAt, section.savedAt, section.completedAt]))
+    .filter((value) => value && !Number.isNaN(new Date(value).getTime()))
+    .sort((left, right) => new Date(right) - new Date(left))[0] || row.client.onboarding?.submittedAt;
   const activityLabel = activity && !Number.isNaN(new Date(activity).getTime())
     ? `Last activity ${formatCompletedAt(activity)}`
     : "Last activity unavailable";
@@ -185,9 +191,6 @@ export default function SubmissionsPage({ onCancel }) {
   const isComplianceOfficer = user?.role === "supervisor";
   const sectionTitle = "Submitted Information";
   const filterableFields = isComplianceOfficer ? COMPLIANCE_FILTERABLE_FIELDS : FILTERABLE_FIELDS;
-  const [clients, setClients] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [filterField, setFilterField] = useState("all");
   const [filterValue, setFilterValue] = useState("");
   const [pageIndex, setPageIndex] = useState(0);
@@ -197,41 +200,13 @@ export default function SubmissionsPage({ onCancel }) {
   // Verification belongs to this account and this visit to the section.
   const [verifiedFor, setVerifiedFor] = useState(null);
   const unlocked = verifiedFor === identity;
+  const { clients, loading, error, retry } = useSavedOnboarding({ identity, enabled: unlocked && ["rm", "supervisor"].includes(user?.role), staff: true });
 
   useEffect(() => {
     setVerifiedFor(null);
-    setClients([]);
-    setError("");
     setOpenIds(new Set());
     setViewing(null);
   }, [identity]);
-
-  useEffect(() => {
-    if (!unlocked) return undefined;
-    let isMounted = true;
-    const load = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const res = await fetch("/api/clients", { credentials: "include", cache: "no-store" });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.error || "Failed to fetch submissions");
-        if (isMounted) setClients(data.clients || []);
-      } catch (err) {
-        if (isMounted) {
-          setClients([]);
-          setError(err?.message || "Failed to fetch submissions");
-        }
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-    if (user) load();
-    else setLoading(false);
-    return () => {
-      isMounted = false;
-    };
-  }, [user, unlocked]);
 
   const rows = useMemo(
     () =>
@@ -250,6 +225,11 @@ export default function SubmissionsPage({ onCancel }) {
       fields.some((f) => String(r[f] ?? "").toLowerCase().includes(needle))
     );
   }, [rows, filterField, filterValue, filterableFields]);
+  const viewingRow = unlocked ? rows.find((row) => row.id === viewing?.profileId) : null;
+  const viewingSummary = viewingRow?.submissions.find((submission) => submission.phase === viewing?.phase);
+  const details = useSavedOnboarding({ identity, enabled: Boolean(unlocked && viewingRow && viewingSummary), profileId: viewingRow?.id || "" });
+  const savedDetails = useMemo(() => details.own ? buildSavedSubmissions(details.own) : [], [details.own]);
+  const viewingSubmission = savedDetails.find((submission) => submission.phase === viewing?.phase);
 
   useEffect(() => {
     setPageIndex(0);
@@ -292,7 +272,7 @@ export default function SubmissionsPage({ onCancel }) {
           />
         </div>
 
-        {error ? <div className="sub-error"><UiText text={error} /></div> : null}
+        {error ? <div className="sub-error" role="alert"><UiText text={error} /> <button type="button" className="management-row-action is-neutral" onClick={retry}><UiText text="Retry" /></button></div> : null}
 
         {unlocked && loading ? <GenericTableLoader /> : !unlocked ? null : pageRows.length === 0 ? (
           <div className="sub-empty">{error ? "" : rows.length === 0 ? <UiText text={"No client submissions to show."} /> : <UiText text={"No submissions match your search."} />}</div>
@@ -311,7 +291,7 @@ export default function SubmissionsPage({ onCancel }) {
                 row={row}
                 open={openIds.has(row.id)}
                 onToggle={() => toggle(row.id)}
-                onView={(r, submission) => setViewing({ clientName: r.username, submission })}
+                onView={(r, submission) => setViewing({ profileId: r.id, phase: submission.phase })}
               />
             ))}
           </div>
@@ -326,10 +306,13 @@ export default function SubmissionsPage({ onCancel }) {
         )}
       </div>
 
-      {unlocked && viewing ? (
+      {unlocked && viewingRow && viewingSummary ? (
         <SubmissionViewModal
-          clientName={viewing.clientName}
-          submission={viewing.submission}
+          clientName={viewingRow.username}
+          submission={viewingSubmission || viewingSummary}
+          loading={details.loading}
+          error={details.error || (details.own && !viewingSubmission ? "No phases submitted yet." : "")}
+          onRetry={details.retry}
           onClose={() => setViewing(null)}
         />
       ) : null}

@@ -9,6 +9,7 @@ import { safeStorageError } from "@/lib/storage/googleDriveStorage";
 import { synchronizeClientDocumentPlacement } from "@/lib/storage/documentPlacement";
 import ClientProfile from "@/models/ClientProfile";
 import StorageCleanup from "@/models/StorageCleanup";
+import { clientOnboardingBlocked, blockedOnboardingResponse } from "@/lib/clientOnboardingAccess";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ async function authorizedDocument(req, params, roles) {
   }).select("_id companyId userId status documents.uploads").lean();
   const upload = profile?.documents?.uploads?.find((entry) => String(entry.storageId) === String(storageId));
   if (!profile || !upload) return { response: json({ error: "Document not found." }, 404) };
+  if (user.role === "client" && clientOnboardingBlocked(profile.status)) return { response: json(blockedOnboardingResponse(profile.status), 409) };
   return { user, profile, upload, storageId };
 }
 

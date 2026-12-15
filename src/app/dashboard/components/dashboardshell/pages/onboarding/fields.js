@@ -5,6 +5,7 @@ import { UiText, useTranslation } from "@/app/context/LanguageContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COUNTRIES } from "./countries";
 import Icon from "../modalkit/Icon";
+import { AnswerInput, AnswerTextarea, useFormAnswers } from "./FormAnswerContext";
 
 // Reusable form primitives for the individual onboarding form.
 // Inputs are uncontrolled (use `name` for future serialization) to keep the
@@ -79,12 +80,14 @@ function HelpIcon({ text }) {
 }
 
 function LabelRow({ label, name, icon, help }) {
+  const form = useFormAnswers();
   if (!label) return null;
   return (
     <div className="onb-field-labelrow">
       <label htmlFor={name} className="onb-field-label">
         {icon && <FieldIcon name={icon} />}
         <span><UiText text={label} /></span>
+        {form?.required?.(name) && <span className="onb-required" aria-hidden="true">*</span>}
       </label>
       <HelpIcon text={help} />
     </div>
@@ -118,6 +121,7 @@ export function Field({
   help,
 }) {
   const { t: tUi } = useTranslation();
+  const form = useFormAnswers();
   const [error, setError] = useState("");
 
   // Telephone: allow only digits and a single leading +, no fixed pattern.
@@ -140,9 +144,9 @@ export function Field({
   const isEmail = type === "email";
 
   return (
-    <div className="onb-field">
+    <div className="onb-field" hidden={form?.inapplicable?.(name)}>
       <LabelRow label={label} name={name} icon={icon} help={help} />
-      <input
+      <AnswerInput
         id={name}
         name={name}
         type={isTel ? "text" : type}
@@ -160,10 +164,11 @@ export function Field({
 
 export function TextArea({ label, name, rows = 3, placeholder, icon, help, half }) {
   const { t: tUi } = useTranslation();
+  const form = useFormAnswers();
   return (
-    <div className={`onb-field${half ? " onb-field-half" : ""}`}>
+    <div className={`onb-field${half ? " onb-field-half" : ""}`} hidden={form?.inapplicable?.(name)}>
       <LabelRow label={label} name={name} icon={icon} help={help} />
-      <textarea id={name} name={name} rows={rows} placeholder={tUi(placeholder)} />
+      <AnswerTextarea id={name} name={name} rows={rows} placeholder={tUi(placeholder)} />
     </div>
   );
 }
@@ -176,10 +181,11 @@ export function SelectField({
   icon,
   help,
 }) {
+  const form = useFormAnswers();
   return (
     <div className="onb-field">
       <LabelRow label={label} name={name} icon={icon} help={help} />
-      <select id={name} name={name} defaultValue={defaultValue}>
+      <select id={name} name={name} {...(form ? { value: form.answers[name] ?? "", onChange: (event) => form.change(name, event.target.value), disabled: form.disabled } : { defaultValue })}>
         <option value=""><UiText text={"Select…"} /></option>
         {options.map((opt) => {
           const value = typeof opt === "string" ? opt : opt.value;
@@ -206,10 +212,18 @@ export function CountrySelect({
   defaultValue = "",
 }) {
   const { t: tUi } = useTranslation();
-  const [query, setQuery] = useState(defaultValue);
-  const [selected, setSelected] = useState(defaultValue);
+  const form = useFormAnswers();
+  const savedValue = form?.answers[name] ?? defaultValue;
+  const [query, setQuery] = useState(savedValue);
+  const [selected, setSelected] = useState(savedValue);
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const typing = useRef(false);
+  useEffect(() => {
+    if (typing.current && savedValue === "") return;
+    typing.current = false;
+    setSelected(savedValue); setQuery(savedValue);
+  }, [savedValue]);
 
   const filtered = useMemo(() => {
     const t = query.trim().toLowerCase();
@@ -226,9 +240,11 @@ export function CountrySelect({
   }, []);
 
   const choose = (c) => {
+    typing.current = false;
     setSelected(c.name);
     setQuery(c.name);
     setOpen(false);
+    form?.change(name, c.name);
   };
 
   return (
@@ -237,30 +253,43 @@ export function CountrySelect({
       <div className="onb-combo">
         <input
           type="text"
+          id={name}
           className="onb-input onb-combo-input"
           value={query}
           placeholder={tUi(placeholder)}
           autoComplete="off"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={`${name}-countries`}
+          disabled={form?.disabled}
           onChange={(e) => {
+            typing.current = true;
             setQuery(e.target.value);
             setSelected("");
+            form?.change(name, "");
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && open) { event.stopPropagation(); setOpen(false); }
+            if (event.key === "Enter" && open && filtered.length) { event.preventDefault(); choose(filtered.find((country) => country.name.toLowerCase() === query.toLowerCase()) || filtered[0]); }
+            if (event.key === "ArrowDown") { event.preventDefault(); setOpen(true); requestAnimationFrame(() => ref.current?.querySelector(".onb-combo-item button")?.focus()); }
+          }}
         />
         {/* Only the plain country name is persisted */}
         <input type="hidden" name={name} value={selected} />
         {open && (
-          <ul className="onb-combo-list">
+          <ul className="onb-combo-list" id={`${name}-countries`} role="listbox">
             {filtered.length > 0 ? (
               filtered.map((c) => (
                 <li
                   key={c.code}
                   className="onb-combo-item"
-                  onClick={() => choose(c)}
                 >
-                  <span className="onb-flag">{c.flag}</span>
-                  <span>{c.name}</span>
+                  <button type="button" role="option" aria-selected={selected === c.name} onClick={() => choose(c)}>
+                    <span className="onb-flag">{c.flag}</span>
+                    <span>{c.name}</span>
+                  </button>
                 </li>
               ))
             ) : (
@@ -286,8 +315,9 @@ export function ChoiceGroup({
   otherInput = false,
 }) {
   const { t: tUi } = useTranslation();
+  const form = useFormAnswers();
   return (
-    <div className="onb-field">
+    <div className="onb-field" hidden={form?.inapplicable?.(name)}>
       {label && <LabelRow label={label} name={name} icon={icon} help={help} />}
       <div
         className={`onb-choice-group${stacked ? " stacked" : ""}${
@@ -300,15 +330,15 @@ export function ChoiceGroup({
           const isOther = otherInput && String(value).toLowerCase() === "other";
           return (
             <label className="onb-choice" key={value}>
-              <input type={type} name={name} value={value} />
+              <AnswerInput type={type} name={name} value={value} />
               <span>{text}</span>
               {isOther && (
-                <input
+                <AnswerInput
                   type="text"
                   className="onb-choice-other-input"
                   name={`${name}.otherText`}
                   placeholder={tUi("Please specify")}
-                  onClick={(e) => e.preventDefault()}
+                  onClick={(e) => e.stopPropagation()}
                 />
               )}
             </label>
@@ -323,7 +353,7 @@ export function ChoiceGroup({
 export function CheckRow({ label, name, big }) {
   return (
     <label className={`onb-choice${big ? " onb-choice-big" : ""}`}>
-      <input type="checkbox" name={name} value="yes" />
+      <AnswerInput type="checkbox" name={name} value="yes" />
       <span><UiText text={label} /></span>
     </label>
   );
@@ -331,16 +361,17 @@ export function CheckRow({ label, name, big }) {
 
 // Inline Yes / No radio pair.
 export function YesNo({ label, name, icon, help }) {
+  const form = useFormAnswers();
   return (
-    <div className="onb-field">
+    <div className="onb-field" hidden={form?.inapplicable?.(name)}>
       {label && <LabelRow label={label} name={name} icon={icon} help={help} />}
       <div className="onb-yesno">
         <label className="onb-choice">
-          <input type="radio" name={name} value="yes" />
+          <AnswerInput type="radio" name={name} value="yes" />
           <span>Yes</span>
         </label>
         <label className="onb-choice">
-          <input type="radio" name={name} value="no" />
+          <AnswerInput type="radio" name={name} value="no" />
           <span>No</span>
         </label>
       </div>

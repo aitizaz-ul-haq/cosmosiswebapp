@@ -29,7 +29,7 @@ function SubmissionIcon({ submitted }) {
 }
 
 // Keep the panels mounted so the grid transition can reverse during rapid clicks.
-export default function PhaseDetails({ phase, expanded, submitted, assignedRm, onStart }) {
+export default function PhaseDetails({ phase, expanded, submitted, locked = false, sectionProgress = [], currentSection = 0, assignedRm, onStart }) {
   const { t: tUi } = useTranslation();
   const sections = PHASE_SECTIONS[phase.id] || [];
   const rmEmail = assignedRm?.email?.trim();
@@ -78,6 +78,7 @@ export default function PhaseDetails({ phase, expanded, submitted, assignedRm, o
                   id={`onb-start-phase-${phase.id}`}
                   className="dash-action-btn dash-btn-green"
                   onClick={() => onStart(phase.id)}
+                  disabled={locked}
                   tabIndex={expanded ? 0 : -1}
                   data-log-title={`Start Phase ${phase.id} button clicked: ${phase.name}`}
                 >
@@ -113,6 +114,8 @@ export default function PhaseDetails({ phase, expanded, submitted, assignedRm, o
               {Array.from({ length: sections.length + 1 }, (_, index) => <span key={index} style={{ left: `${index / sections.length * 100}%` }} />)}
             </li>
             {sections.map((section, index) => {
+              const completed = sectionProgress.find((entry) => Number(entry.index) === index)?.status === "completed";
+              const sectionLocked = locked || (!submitted && index > currentSection);
               return (
                 <li
                   key={section}
@@ -126,13 +129,14 @@ export default function PhaseDetails({ phase, expanded, submitted, assignedRm, o
                   <button
                     type="button"
                     id={`onb-section-${phase.id}-${index}`}
-                    className={`onb-phase-section ${submitted ? "submitted" : "pending"}`}
+                    className={`onb-phase-section ${completed ? "submitted" : "pending"}`}
                     onClick={() => onStart(phase.id, index)}
+                    disabled={sectionLocked}
                     tabIndex={expanded ? 0 : -1}
-                    aria-label={tUi("{value0} — {value1}. Open subsection {value2} of phase {value3}", { value0: section, value1: submitted ? "Submitted" : "Not submitted", value2: index + 1, value3: phase.id })}
+                    aria-label={tUi("{value0} — {value1}. Open subsection {value2} of phase {value3}", { value0: section, value1: completed ? "Submitted" : "Not submitted", value2: index + 1, value3: phase.id })}
                     data-log-title={`Open onboarding phase ${phase.id} subsection ${index + 1}: ${section}`}
                   >
-                    <SubmissionIcon submitted={submitted} />
+                    <SubmissionIcon submitted={completed} />
                     <span className="onb-phase-section-text"><span className="onb-phase-section-mobile-label"><UiText text={"Subsection "} />{index + 1}</span><UiText text={section} /></span>
                     <svg className="onb-phase-section-chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

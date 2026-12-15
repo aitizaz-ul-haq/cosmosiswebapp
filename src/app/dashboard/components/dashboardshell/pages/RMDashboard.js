@@ -8,6 +8,7 @@ import { useUser } from "@/app/context/UserContext";
 import { useDashboardPageLoading } from "./loading/DashboardPageLoading";
 import { DashboardHero, StatCard, Panel, Icon, Badge, StackedBarChart, EmptyState, ActivityTable } from "./dashboard/DashboardUI";
 import { clientId, clientName, clientCompleted, clientInProgress, clientEvents, filterClients, formatDate, monthlyTrend, phaseBars, relativeTime, scheduleParts, submissionRows, validDate } from "./dashboard/data";
+import { watchVisibleRefresh } from "@/lib/liveRefresh";
 
 export default function RMDashboard() {
   const { t: tUi } = useTranslation();
@@ -23,8 +24,8 @@ export default function RMDashboard() {
   useEffect(() => {
     if (!user) return;
     let active = true;
+    setLoading(true);
     const load = async () => {
-      setLoading(true);
       setError("");
       try {
         const response = await fetch("/api/clients", { credentials: "include", cache: "no-store" });
@@ -37,8 +38,8 @@ export default function RMDashboard() {
         if (active) setLoading(false);
       }
     };
-    load();
-    return () => { active = false; };
+    const stop = watchVisibleRefresh(load, 3000);
+    return () => { active = false; stop(); };
   }, [user]);
 
   const navigate = (menu) => router.push(`/dashboard?menu=${menu}`);

@@ -1,4 +1,6 @@
-// Report completion comes from recorded submissions, never from the current form position.
+import { deriveOnboardingState } from "./onboarding/contract";
+
+// Report completion comes from persisted validated subsections.
 export const CLIENT_REPORT_PHASES = Object.freeze([
   Object.freeze({ id: 1, title: "Personal Details", weight: 20 }),
   Object.freeze({ id: 2, title: "Source of Wealth", weight: 15 }),
@@ -40,12 +42,12 @@ export function clientReportScope(user, profileId) {
 export function clientReportSnapshot(profile) {
   const onboardingType = profile?.onboardingType || "individual";
   if (onboardingType !== "individual") return { onboardingType, progress: 0, phases: [] };
-  const onboarding = profile?.onboarding || {};
-  const allComplete = ["submitted", "approved"].includes(onboarding.status);
+  const onboarding = deriveOnboardingState(profile);
+  const allComplete = onboarding.status === "submitted";
   const completed = new Set((Array.isArray(onboarding.completedSteps) ? onboarding.completedSteps : [])
     .map(Number).filter((id) => Number.isInteger(id) && id >= 1 && id <= 6));
   const phases = CLIENT_REPORT_PHASES.map(({ id, title }) => ({ id, title, completed: allComplete || completed.has(id) }));
-  const progress = CLIENT_REPORT_PHASES.reduce((total, phase, index) => total + (phases[index].completed ? phase.weight : 0), 0);
+  const progress = onboarding.progress;
   return { onboardingType, progress, phases };
 }
 
@@ -81,7 +83,7 @@ export function serializeReportClient(profile, people, summary = {}) {
     status: profile.status,
     assignedToName: manager?.fullName || manager?.username || "",
     assignedToEmail: manager?.role === "rm" && manager.isActive !== false ? manager.email?.trim() || "" : "",
-    onboarding: profile.onboarding || {},
+    onboarding: deriveOnboardingState(profile),
     ...clientReportSnapshot(profile),
     reportCount: summary.reportCount || 0,
     latestReportAt: dateString(summary.latestReportAt),

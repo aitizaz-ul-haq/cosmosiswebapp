@@ -8,6 +8,7 @@ import { useUser } from "@/app/context/UserContext";
 import { useDashboardPageLoading } from "./loading/DashboardPageLoading";
 import { DashboardHero, StatCard, Panel, Icon, Badge, StackedBarChart, EmptyState, ActivityTable, Avatar } from "./dashboard/DashboardUI";
 import { clientBars, clientCompleted, clientId, clientInProgress, clientName, clientUnderReview, filterClients, formatDate, managerClients, monthlyTrend, relativeTime, submissionRows, withinPeriod } from "./dashboard/data";
+import { watchVisibleRefresh } from "@/lib/liveRefresh";
 
 const quickActions = [
   { title: "Review Pending Approvals", menu: "approvals", icon: "checkCircle", tone: "green" },
@@ -44,8 +45,8 @@ export default function SupervisorDashboard() {
       return;
     }
     let active = true;
+    setLoading(true);
     const load = async () => {
-      setLoading(true);
       setError("");
       const options = { credentials: "include", cache: "no-store" };
       const company = encodeURIComponent(typeof user.companyId === "object" ? user.companyId._id : user.companyId);
@@ -94,8 +95,8 @@ export default function SupervisorDashboard() {
         if (active) setLoading(false);
       }
     };
-    load();
-    return () => { active = false; };
+    const stop = watchVisibleRefresh(load, 3000);
+    return () => { active = false; stop(); };
   }, [user]);
 
   const navigate = (menu) => router.push(`/dashboard?menu=${menu}`);

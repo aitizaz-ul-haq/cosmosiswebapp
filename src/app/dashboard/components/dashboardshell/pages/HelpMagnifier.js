@@ -9,10 +9,18 @@ const ZOOM = 2;
 const IGNORED_TARGETS = "input, textarea, select, button, a, label, [contenteditable='true'], .compliance-help-floating-actions, [data-help-magnifier-ignore]";
 const OMIT_FROM_COPY = ".compliance-help-floating-actions, .help-reading-lens, [data-help-magnifier-ignore]";
 
-function copyForReading(source) {
+function copyForReading(source, includeFormValues = false) {
   const copy = source.cloneNode(true);
   const originals = [source, ...source.querySelectorAll("*")];
   const copies = [copy, ...copy.querySelectorAll("*")];
+  if (includeFormValues) originals.forEach((element, index) => {
+    const target = copies[index];
+    if (element.matches("input, textarea, select") && !element.matches('input[type="file"]')) {
+      target.value = element.value;
+      if (element.matches("textarea")) target.textContent = element.value;
+      if (element.matches('input[type="checkbox"], input[type="radio"]')) target.checked = element.checked;
+    }
+  });
   // Build these pairs before removing ignored nodes so DOM order still matches.
   // cloneNode preserves markup, but nested scrolling positions need copying separately.
   const scrollCopies = originals.flatMap((element, index) => {
@@ -62,7 +70,7 @@ function clippingParents(source) {
 // A single DOM copy keeps the original line wrapping, colours and font metrics.
 // Pointer movement only updates two transforms; it does not render React or clone
 // the guide again. Search, resizing and theme changes refresh the visual copy.
-export default function HelpMagnifier({ enabled, sourceRef, contentVersion }) {
+export default function HelpMagnifier({ enabled, sourceRef, contentVersion, ignoredTargets = IGNORED_TARGETS, className = "", includeFormValues = false }) {
   const lensRef = useRef(null);
   const contentRef = useRef(null);
 
@@ -91,7 +99,7 @@ export default function HelpMagnifier({ enabled, sourceRef, contentVersion }) {
     const refreshCopy = () => {
       const bounds = source.getBoundingClientRect();
       const style = getComputedStyle(source);
-      const readingCopy = copyForReading(source);
+      const readingCopy = copyForReading(source, includeFormValues);
       const { copy } = readingCopy;
       // The body portal lives outside the dashboard's inherited typography and
       // custom properties. Copy these explicitly, including heading/theme tokens.
@@ -119,7 +127,7 @@ export default function HelpMagnifier({ enabled, sourceRef, contentVersion }) {
       syncScrollCopies();
       if (!pointer || !source.isConnected) { hide(); return; }
       const target = document.elementFromPoint(pointer.x, pointer.y);
-      if (!target || !source.contains(target) || target.closest(IGNORED_TARGETS) || source.closest("[inert]")) { hide(); return; }
+      if (!target || !source.contains(target) || target.closest(ignoredTargets) || source.closest("[inert]")) { hide(); return; }
       const sourceBounds = source.getBoundingClientRect();
       const viewport = window.visualViewport;
       const visible = {
@@ -195,11 +203,11 @@ export default function HelpMagnifier({ enabled, sourceRef, contentVersion }) {
       scrollCopies = [];
       hide();
     };
-  }, [enabled, sourceRef, contentVersion]);
+  }, [enabled, sourceRef, contentVersion, ignoredTargets, includeFormValues]);
 
   if (!enabled || typeof document === "undefined") return null;
   return createPortal(
-    <div ref={lensRef} className="help-reading-lens" aria-hidden="true" inert="" data-help-magnifier-ignore>
+    <div ref={lensRef} className={`help-reading-lens ${className}`.trim()} aria-hidden="true" inert="" data-help-magnifier-ignore>
       <div ref={contentRef} className="help-reading-lens-content" />
     </div>,
     document.body

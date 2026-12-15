@@ -1,4 +1,5 @@
 "use client";
+import { OnboardingSection, AnswerInput } from "../FormAnswerContext";
 import { UiText, useTranslation } from "@/app/context/LanguageContext";
 
 
@@ -152,13 +153,13 @@ function NciRow({ prefix, index }) {
     <tr>
       <td className="onb-row-label">{index}</td>
       <td>
-        <input type="text" name={`${prefix}.nationality${index}`} />
+        <AnswerInput type="text" name={`${prefix}.nationality${index}`} />
       </td>
       <td>
-        <input type="text" name={`${prefix}.nci${index}`} />
+        <AnswerInput type="text" name={`${prefix}.nci${index}`} />
       </td>
       <td className="center">
-        <input type="checkbox" name={`${prefix}.primary${index}`} value="yes" />
+        <AnswerInput type="checkbox" name={`${prefix}.primary${index}`} value="yes" />
       </td>
     </tr>
   );
@@ -171,20 +172,20 @@ function NonUsRow({ label, name }) {
       <td className="center">
         <div className="onb-yesno" style={{ justifyContent: "center" }}>
           <label className="onb-choice">
-            <input type="checkbox" name={`${name}.h1`} value="yes" /> <span>Yes</span>
+            <AnswerInput type="radio" name={`${name}.h1`} value="yes" /> <span>Yes</span>
           </label>
           <label className="onb-choice">
-            <input type="checkbox" name={`${name}.h1`} value="no" /> <span>No</span>
+            <AnswerInput type="radio" name={`${name}.h1`} value="no" /> <span>No</span>
           </label>
         </div>
       </td>
       <td className="center">
         <div className="onb-yesno" style={{ justifyContent: "center" }}>
           <label className="onb-choice">
-            <input type="checkbox" name={`${name}.h2`} value="yes" /> <span>Yes</span>
+            <AnswerInput type="radio" name={`${name}.h2`} value="yes" /> <span>Yes</span>
           </label>
           <label className="onb-choice">
-            <input type="checkbox" name={`${name}.h2`} value="no" /> <span>No</span>
+            <AnswerInput type="radio" name={`${name}.h2`} value="no" /> <span>No</span>
           </label>
         </div>
       </td>
@@ -257,142 +258,149 @@ export default function Phase1PersonalDetails({ companyName }) {
   const firm = companyName || "the Firm";
   return (
     <div className="onb-phase1-personal-details">
-      <SectionTitle icon="user"><UiText text={"Account Holders"} /></SectionTitle>
-      <div className="onb-grid-2">
-        <HolderPersonalDetails prefix="holder1" title="Account Holder 1" companyName={firm} />
-        <HolderPersonalDetails prefix="holder2" title="Account Holder 2" companyName={firm} />
-      </div>
-      <p className="onb-agreement"><UiText text={"Each named applicant will be authorised to access information relating to all other applicants under this agreement, including portfolio valuations, transaction history, and "} />{firm}<UiText text={" and Custodian reporting, unless any applicant notifies "} />{firm}<UiText text={" in writing that they do not wish such access to be granted."} /></p>
+      <OnboardingSection index={0}>
+        <SectionTitle icon="user"><UiText text={"Account Holders"} /></SectionTitle>
+        <div className="onb-grid-2">
+          <HolderPersonalDetails prefix="holder1" title="Account Holder 1" companyName={firm} />
+          <HolderPersonalDetails prefix="holder2" title="Account Holder 2" companyName={firm} />
+        </div>
+        <p className="onb-agreement"><UiText text={"Each named applicant will be authorised to access information relating to all other applicants under this agreement, including portfolio valuations, transaction history, and "} />{firm}<UiText text={" and Custodian reporting, unless any applicant notifies "} />{firm}<UiText text={" in writing that they do not wish such access to be granted."} /></p>
+      </OnboardingSection>
+      <OnboardingSection index={1}>
+        <SectionTitle icon="id"><UiText text={"National Client Identifier (NCI)"} /></SectionTitle>
+        <Note><UiText text={"We need to record your national client identifier. If more than one nationality, please record the relevant national identifier for each nationality. If you are a UK national, please enter your passport number."} /></Note>
 
-      <SectionTitle icon="id"><UiText text={"National Client Identifier (NCI)"} /></SectionTitle>
-      <Note><UiText text={"We need to record your national client identifier. If more than one nationality, please record the relevant national identifier for each nationality. If you are a UK national, please enter your passport number."} /></Note>
+        <span className="onb-label"><UiText text={"Account Holder 1 – Nationalities"} /></span>
+        <div className="onb-table-wrap">
+          <table className="onb-table">
+            <thead>
+              <tr>
+                <th style={{ width: "40px" }}>#</th>
+                <th><UiText text={"Nationality"} /></th>
+                <th><UiText text={"National Client Identifier (per NCI table)"} /></th>
+                <th className="center"><UiText text={"Primary Nationality"} /></th>
+              </tr>
+            </thead>
+            <tbody>
+              <NciRow prefix="holder1.nci" index={1} />
+              <NciRow prefix="holder1.nci" index={2} />
+            </tbody>
+          </table>
+        </div>
 
-      <span className="onb-label"><UiText text={"Account Holder 1 – Nationalities"} /></span>
-      <div className="onb-table-wrap">
-        <table className="onb-table">
-          <thead>
-            <tr>
-              <th style={{ width: "40px" }}>#</th>
-              <th><UiText text={"Nationality"} /></th>
-              <th><UiText text={"National Client Identifier (per NCI table)"} /></th>
-              <th className="center"><UiText text={"Primary Nationality"} /></th>
-            </tr>
-          </thead>
-          <tbody>
-            <NciRow prefix="holder1.nci" index={1} />
-            <NciRow prefix="holder1.nci" index={2} />
-          </tbody>
-        </table>
-      </div>
-
-      <span className="onb-label"><UiText text={"Account Holder 2 – Nationalities"} /></span>
-      <div className="onb-table-wrap">
-        <table className="onb-table">
-          <thead>
-            <tr>
-              <th style={{ width: "40px" }}>#</th>
-              <th><UiText text={"Nationality"} /></th>
-              <th><UiText text={"National Client Identifier (per NCI table)"} /></th>
-              <th className="center"><UiText text={"Primary Nationality"} /></th>
-            </tr>
-          </thead>
-          <tbody>
-            <NciRow prefix="holder2.nci" index={1} />
-            <NciRow prefix="holder2.nci" index={2} />
-          </tbody>
-        </table>
-      </div>
-
-      <SectionTitle icon="globe"><UiText text={"Non-US Person Status Declaration"} /></SectionTitle>
-      <div className="onb-table-wrap">
-        <table className="onb-table onb-matrix">
-          <thead>
-            <tr>
-              <th><UiText text={"Question"} /></th>
-              <th className="center"><UiText text={"Account Holder 1"} /></th>
-              <th className="center"><UiText text={"Account Holder 2"} /></th>
-            </tr>
-          </thead>
-          <tbody>
-            <NonUsRow
-              label="Is the beneficial owner a US Person?"
-              name="nonUs.isUsPerson"
-            />
-            <NonUsRow
-              label="Was the beneficial owner born in the US?"
-              name="nonUs.bornInUs"
-            />
-            <NonUsRow
-              label="Is the beneficial owner a Green Card Holder (irrespective of expiry date)?"
-              name="nonUs.greenCard"
-            />
-            <NonUsRow
-              label="Irrespective of the Substantial Physical Presence Test, is the beneficial owner still resident in the US?"
-              name="nonUs.usResident"
-            />
-          </tbody>
-        </table>
-      </div>
-      <p className="onb-agreement">
-        <strong><UiText text={"Change of Status as Non-US Person."} /></strong><UiText text={" You agree to promptly inform "} />{firm}<UiText text={" if your status as a Non-US Person in accordance with the above definitions were to change and you were to become a US Person."} /></p>
-
-      <SectionTitle icon="briefcase"><UiText text={"Investment Services"} /></SectionTitle>
-      <Note><UiText text={"Please indicate the investment service you want for your account(s)."} /></Note>
-      <ChoiceGroup
-        name="investmentService.type"
-        stacked
-        options={[
-          {
-            value: "discretionary",
-            label:
-              "Discretionary – We will manage your account(s) at our complete discretion and select investments we deem appropriate given your risk profile and any specific restrictions.",
-          },
-          {
-            value: "execution_only",
-            label:
-              "Execution only – You make your own investment decisions and we execute those instructions.",
-          },
-        ]}
-      />
-      <div className="onb-phase1-service-fields">
+        <span className="onb-label"><UiText text={"Account Holder 2 – Nationalities"} /></span>
+        <div className="onb-table-wrap">
+          <table className="onb-table">
+            <thead>
+              <tr>
+                <th style={{ width: "40px" }}>#</th>
+                <th><UiText text={"Nationality"} /></th>
+                <th><UiText text={"National Client Identifier (per NCI table)"} /></th>
+                <th className="center"><UiText text={"Primary Nationality"} /></th>
+              </tr>
+            </thead>
+            <tbody>
+              <NciRow prefix="holder2.nci" index={1} />
+              <NciRow prefix="holder2.nci" index={2} />
+            </tbody>
+          </table>
+        </div>
+      </OnboardingSection>
+      <OnboardingSection index={2}>
+        <SectionTitle icon="globe"><UiText text={"Non-US Person Status Declaration"} /></SectionTitle>
+        <div className="onb-table-wrap">
+          <table className="onb-table onb-matrix">
+            <thead>
+              <tr>
+                <th><UiText text={"Question"} /></th>
+                <th className="center"><UiText text={"Account Holder 1"} /></th>
+                <th className="center"><UiText text={"Account Holder 2"} /></th>
+              </tr>
+            </thead>
+            <tbody>
+              <NonUsRow
+                label="Is the beneficial owner a US Person?"
+                name="nonUs.isUsPerson"
+              />
+              <NonUsRow
+                label="Was the beneficial owner born in the US?"
+                name="nonUs.bornInUs"
+              />
+              <NonUsRow
+                label="Is the beneficial owner a Green Card Holder (irrespective of expiry date)?"
+                name="nonUs.greenCard"
+              />
+              <NonUsRow
+                label="Irrespective of the Substantial Physical Presence Test, is the beneficial owner still resident in the US?"
+                name="nonUs.usResident"
+              />
+            </tbody>
+          </table>
+        </div>
+        <p className="onb-agreement">
+          <strong><UiText text={"Change of Status as Non-US Person."} /></strong><UiText text={" You agree to promptly inform "} />{firm}<UiText text={" if your status as a Non-US Person in accordance with the above definitions were to change and you were to become a US Person."} /></p>
+      </OnboardingSection>
+      <OnboardingSection index={3}>
+        <SectionTitle icon="briefcase"><UiText text={"Investment Services"} /></SectionTitle>
+        <Note><UiText text={"Please indicate the investment service you want for your account(s)."} /></Note>
         <ChoiceGroup
-          label="Base currency of your account(s)"
-          name="investmentService.baseCurrency"
-          options={["GBP", "USD", "EURO", "Other"]}
+          name="investmentService.type"
+          stacked
+          options={[
+            {
+              value: "discretionary",
+              label:
+                "Discretionary – We will manage your account(s) at our complete discretion and select investments we deem appropriate given your risk profile and any specific restrictions.",
+            },
+            {
+              value: "execution_only",
+              label:
+                "Execution only – You make your own investment decisions and we execute those instructions.",
+            },
+          ]}
         />
-        <TextArea
-          label="Additional sub-accounts (please provide relevant information)"
-          name="investmentService.subAccounts"
-          rows={5}
-          half
-          placeholder="List any additional sub-accounts and relevant details"
+        <div className="onb-phase1-service-fields">
+          <ChoiceGroup
+            label="Base currency of your account(s)"
+            name="investmentService.baseCurrency"
+            options={["GBP", "USD", "EURO", "Other"]}
+          />
+          <TextArea
+            label="Additional sub-accounts (please provide relevant information)"
+            name="investmentService.subAccounts"
+            rows={5}
+            half
+            placeholder="List any additional sub-accounts and relevant details"
+          />
+          <YesNo
+            label="Do you have any specific income requirements?"
+            name="investmentService.hasIncome"
+          />
+          <TextArea
+            label="If yes, what frequency would you like your withdrawal?"
+            name="investmentService.withdrawalFrequency"
+            rows={5}
+            half
+            placeholder="e.g. Monthly, Quarterly, Annually and the amount"
+          />
+        </div>
+      </OnboardingSection>
+      <OnboardingSection index={4}>
+        <SectionTitle icon="users"><UiText text={"External Advisers"} /></SectionTitle>
+        <Note><UiText text={"If you have any external advisers (financial advisers, accountants, or solicitors) involved in your affairs, please provide their details below."} /></Note>
+        <div className="onb-grid-2">
+          <AdviserBlock prefix="adviser1" title="Adviser 1" companyName={firm} />
+          <AdviserBlock prefix="adviser2" title="Adviser 2" companyName={firm} />
+        </div>
+      </OnboardingSection>
+      <OnboardingSection index={5}>
+        <SectionTitle icon="newspaper"><UiText text={"Daily News Wrap-Up"} /></SectionTitle>
+        <CheckRow
+          label="Please tick if you wish to be added to our email distribution list to receive our Daily News Wrap-Up. You can unsubscribe at any time via the link at the bottom of the email."
+          name="dailyNewsWrapUp"
+          big
         />
-        <YesNo
-          label="Do you have any specific income requirements?"
-          name="investmentService.hasIncome"
-        />
-        <TextArea
-          label="If yes, what frequency would you like your withdrawal?"
-          name="investmentService.withdrawalFrequency"
-          rows={5}
-          half
-          placeholder="e.g. Monthly, Quarterly, Annually and the amount"
-        />
-      </div>
-
-      <SectionTitle icon="users"><UiText text={"External Advisers"} /></SectionTitle>
-      <Note><UiText text={"If you have any external advisers (financial advisers, accountants, or solicitors) involved in your affairs, please provide their details below."} /></Note>
-      <div className="onb-grid-2">
-        <AdviserBlock prefix="adviser1" title="Adviser 1" companyName={firm} />
-        <AdviserBlock prefix="adviser2" title="Adviser 2" companyName={firm} />
-      </div>
-
-      <SectionTitle icon="newspaper"><UiText text={"Daily News Wrap-Up"} /></SectionTitle>
-      <CheckRow
-        label="Please tick if you wish to be added to our email distribution list to receive our Daily News Wrap-Up. You can unsubscribe at any time via the link at the bottom of the email."
-        name="dailyNewsWrapUp"
-        big
-      />
+      </OnboardingSection>
     </div>
   );
 }

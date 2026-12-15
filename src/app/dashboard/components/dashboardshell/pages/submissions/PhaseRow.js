@@ -3,6 +3,7 @@ import { UiText, useTranslation } from "@/app/context/LanguageContext";
 
 
 export const formatCompletedAt = (value) => {
+  if (!value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleString("en-GB", {
@@ -33,6 +34,7 @@ function TickIcon() {
 export default function PhaseRow({ submission: s, focusable = true, logLabel, onView, variant = "default" }) {
   const { t: tUi } = useTranslation();
   const staffLayout = variant === "staff";
+  const completedSections = s.sections.filter((section) => section.status === "completed" || Boolean(section.completedAt)).length;
   return (
     <div className={`sub-phase${staffLayout ? " sub-phase-staff" : ""}`}>
       {!staffLayout && (
@@ -44,7 +46,7 @@ export default function PhaseRow({ submission: s, focusable = true, logLabel, on
       <span className="sub-phase-name"><UiText text={s.name} /></span>
       {staffLayout && (
         <span className={`sub-phase-status ${s.completed ? "is-complete" : "is-pending"}`}>
-          {s.completed ? "Completed" : "In progress"}
+          <UiText text={s.completed ? "Completed" : "In progress"} />
         </span>
       )}
       <span className="sub-phase-when">
@@ -57,11 +59,9 @@ export default function PhaseRow({ submission: s, focusable = true, logLabel, on
         )}
       </span>
       <span className="sub-phase-done">
-        {!s.completed
-          ? null
-          : s.sections.length === s.totalSections
-            ? tUi("All sub-sections completed ({value0})", { value0: s.totalSections })
-            : tUi("{value0} of {value1} sub-sections completed", { value0: s.sections.length, value1: s.totalSections })}
+        {completedSections === s.totalSections
+          ? tUi("All sub-sections completed ({value0})", { value0: s.totalSections })
+          : tUi("{value0} of {value1} sub-sections completed", { value0: completedSections, value1: s.totalSections })}
       </span>
       <button
         type="button"

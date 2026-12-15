@@ -106,18 +106,21 @@ export function clientBars(clients) {
 
 export function submissionRows(clients) {
   return clients
-    .filter((client) => (client.onboarding?.completedSteps || []).length > 0 || ["submitted", "approved"].includes(client.onboarding?.status))
+    .filter((client) => Object.values(client.onboarding?.sections || {}).flat().some((section) => section.savedAt)
+      || (client.onboarding?.completedSteps || []).length > 0 || ["submitted", "approved"].includes(client.onboarding?.status))
     .map((client) => {
       const onboarding = client.onboarding || {};
       const completedSteps = (onboarding.completedSteps || []).map(Number);
       const phase = DASHBOARD_PHASES.find((item) => item.id === Math.max(...completedSteps, 1));
-      const status = onboarding.status === "approved" ? "Completed" : onboarding.status === "submitted" ? "Under Review" : "Submitted";
+      const latest = Object.values(onboarding.sections || {}).flat().filter((section) => validDate(section.savedAt))
+        .sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt))[0];
+      const status = onboarding.status === "approved" ? "Completed" : onboarding.status === "submitted" ? "Under Review" : latest?.status === "draft" ? "In Progress" : "Submitted";
       return {
         id: clientId(client), name: clientName(client), company: client.companyName || "—",
         manager: client.assignedToName || "—",
         title: `${String(client.onboardingType || "individual").replace(/^./, (letter) => letter.toUpperCase())} Account Application`,
-        stage: onboarding.status === "submitted" || onboarding.status === "approved" ? "Final Review" : phase?.label || "—",
-        date: onboarding.submittedAt || onboarding.approvedAt || null, status,
+        stage: onboarding.status === "submitted" || onboarding.status === "approved" ? "Final Review" : latest?.title || phase?.label || "—",
+        date: onboarding.submittedAt || onboarding.approvedAt || latest?.savedAt || null, status,
         tone: status === "Under Review" ? "violet" : "green",
       };
     })

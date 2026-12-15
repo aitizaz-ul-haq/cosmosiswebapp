@@ -45,3 +45,5 @@ html[data-dashboard-theme="dark"] .onb-uploaded-list a { color: #82b5ff; }
 html[data-dashboard-theme="dark"] .onb-upload-error { background: var(--dm-red-bg); color: #ff91a1; }
 html[data-dashboard-theme="dark"] .onb-upload-notice { background: var(--dm-raised); color: var(--dm-muted); }
 @media(max-width: 600px) { .onb-document-uploads, .onb-documentation-checklist { padding: .85rem; } .onb-upload-heading { gap: .6rem; } .onb-upload-icon { flex-basis: 32px; height: 32px; } }
+.onb-upload-form select { width: 100%; min-width: 0; padding: .65rem; border: 1px solid #dfe5f0; border-radius: 10px; color: inherit; background: #fafbff; font: inherit; font-size: .85rem; }
+html[data-dashboard-theme="dark"] .onb-upload-form select { background: var(--dm-raised); border-color: var(--dm-border); }

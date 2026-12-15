@@ -129,6 +129,22 @@ const UploadSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Form answer names contain dots. Store them as entry values rather than MongoDB
+// property names; the protected onboarding API exposes a validated answer map.
+const SavedOnboardingSchema = new mongoose.Schema({
+  schemaVersion: { type: Number, default: 1 },
+  revision: { type: Number, default: 0, min: 0 },
+  phases: { type: [new mongoose.Schema({
+    phase: { type: Number, required: true, min: 1, max: 6 },
+    answers: { type: [new mongoose.Schema({ name: { type: String, required: true }, value: { type: mongoose.Schema.Types.Mixed } }, { _id: false })], default: [] },
+    sections: { type: [new mongoose.Schema({ index: { type: Number, required: true }, savedAt: { type: Date, default: null }, completedAt: { type: Date, default: null } }, { _id: false })], default: [] },
+    savedAt: { type: Date, default: null },
+    completedAt: { type: Date, default: null },
+  }, { _id: false })], default: [] },
+  updatedAt: { type: Date, default: null },
+  completedSnapshot: { type: mongoose.Schema.Types.Mixed, default: null },
+}, { _id: false });
+
 /** ------------------------------
  * MAIN ClientProfile schema
  * ------------------------------ */
@@ -249,7 +265,12 @@ const ClientProfileSchema = new mongoose.Schema(
       approvedAt: { type: Date, default: null },
       rejectedAt: { type: Date, default: null },
       rejectionReason: { type: String, trim: true, default: "" },
+      sectionStatuses: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+      sections: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+      phaseProgress: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
     },
+
+    onboardingForms: { type: SavedOnboardingSchema, default: () => ({}), select: false },
 
     /**
      * ✅ Account holders (single/joint)

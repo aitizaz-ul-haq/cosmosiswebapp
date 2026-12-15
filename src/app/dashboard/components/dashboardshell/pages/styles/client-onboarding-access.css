@@ -1,0 +1,7 @@
+.client-onboarding-access { min-width: 0; }
+.client-onboarding-access h1 { margin: 0 0 1.5rem; font-size: var(--dashboard-heading-size, 32px); color: var(--dashboard-heading-color, #59638f); }
+.client-onboarding-access-card { padding: 2rem; border: 1px solid #e6e9f1; border-radius: 16px; background: #fff; color: #59638f; }
+.client-onboarding-access-card p { margin: 0 0 1.25rem; line-height: 1.7; }
+.client-onboarding-access-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; }
+.client-onboarding-access-actions a { text-decoration: none; }
+html[data-dashboard-theme="dark"] .client-onboarding-access-card { background: var(--dm-surface); border-color: var(--dm-border); color: var(--dm-text); }

@@ -3,6 +3,13 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
 import ClientProfile from "@/models/ClientProfile";
 import User from "@/models/User";
+import { deriveOnboardingState } from "@/lib/onboarding/contract";
+import { clientOnboardingBlocked } from "@/lib/clientOnboardingAccess";
+import { normalizeClientDocuments } from "@/lib/clientDocuments";
+
+export const dynamic = "force-dynamic";
+const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
+const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
 // Returns the logged-in client's own onboarding profile (type + progress + data).
 export async function GET(req) {
@@ -11,14 +18,16 @@ export async function GET(req) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (tokenUser.role !== "client") {
+  if (tokenUser.role !== "client" || !validId(tokenUser.id) || !validId(tokenUser.companyId)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   try {
     await connectToDatabase();
 
-    const profile = await ClientProfile.findOne({ userId: tokenUser.id }).select("-storagePlacement").lean();
+    const account = await User.findOne({ _id: tokenUser.id, role: "client", companyId: tokenUser.companyId, isActive: { $ne: false } }).select("_id").lean();
+    if (!account) return json({ error: "Your client account is unavailable." }, 403);
+    const profile = await ClientProfile.findOne({ userId: tokenUser.id, companyId: tokenUser.companyId }).select("-storagePlacement +onboardingForms").lean();
 
     if (!profile) {
       return NextResponse.json(
@@ -37,6 +46,7 @@ export async function GET(req) {
         _id: profile.assignedToUserId,
         role: "rm",
         companyId: profile.companyId,
+        isActive: { $ne: false },
       })
         .select("fullName username email -_id")
         .lean();
@@ -49,12 +59,21 @@ export async function GET(req) {
       }
     }
 
-    return NextResponse.json({
+    const onboarding = deriveOnboardingState(profile);
+    const statusData = { success: true, status: profile.status, onboardingType: profile.onboardingType || "individual", onboarding, assignedRm };
+    if (new URL(req.url).searchParams.get("view") === "status") return json(statusData);
+    const { onboardingForms, storagePlacement, ...safeProfile } = profile;
+    const documents = normalizeClientDocuments(profile).documents;
+    const visibleProfile = clientOnboardingBlocked(profile.status)
+      ? { _id: profile._id, userId: profile.userId, companyId: profile.companyId, companyName: profile.companyName, status: profile.status, updatedAt: profile.updatedAt, onboarding }
+      : { ...safeProfile, onboarding, documents: { passportUploaded: profile.documents?.passportUploaded === true, utilityBillUploaded: profile.documents?.utilityBillUploaded === true, uploads: documents.map((entry) => ({ ...entry, label: entry.name })) } };
+    return json({
+      ...statusData,
       success: true,
       onboardingType: profile.onboardingType || "individual",
-      onboarding: profile.onboarding || null,
+      onboarding,
       assignedRm,
-      profile,
+      profile: visibleProfile,
     });
   } catch (err) {
     console.error("Fetch own client profile error:", err);

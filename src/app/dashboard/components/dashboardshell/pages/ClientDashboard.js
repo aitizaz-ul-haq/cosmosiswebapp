@@ -8,6 +8,7 @@ import { useUser } from "@/app/context/UserContext";
 import { useDashboardPageLoading } from "./loading/DashboardPageLoading";
 import { PHASE_CONFIG } from "./clientStatusShared";
 import { ActionList, ActivityTable, Badge, DashboardHero, DonutProgress, EmptyState, Icon, Panel, StatCard } from "./dashboard/DashboardUI";
+import { watchVisibleRefresh } from "@/lib/liveRefresh";
 
 const STATUS_LABELS = {
   not_started: "Not Started", in_progress: "In Progress", submitted: "Under Review", approved: "Approved", rejected: "Changes Required",
@@ -60,9 +61,9 @@ export default function ClientDashboard() {
         if (active) setLoading(false);
       }
     }
-    load();
-    return () => { active = false; };
-  }, []);
+    const stop = watchVisibleRefresh(load, 2000);
+    return () => { active = false; stop(); };
+  }, [user?.id, user?._id, user?.companyId]);
 
   const onboarding = profile?.onboarding;
   const rawStatus = onboarding?.status || "not_started";
@@ -72,7 +73,7 @@ export default function ClientDashboard() {
   const completedSteps = new Set((onboarding?.completedSteps || []).map(Number).filter((step) => step >= 1 && step <= PHASE_CONFIG.length));
   const completedCount = submitted ? PHASE_CONFIG.length : completedSteps.size;
   const savedProgress = onboarding?.progress == null || onboarding.progress === "" ? null : Number(onboarding.progress);
-  const progress = submitted ? 100 : Math.min(Math.max(savedProgress != null && Number.isFinite(savedProgress) ? savedProgress : rawStatus === "in_progress" ? currentPhase.pct : 0, 0), 100);
+  const progress = submitted ? 100 : Math.min(Math.max(savedProgress != null && Number.isFinite(savedProgress) ? savedProgress : 0, 0), 100);
   const holder = profile?.accountHolders?.holder1;
   const clientName = holder?.forenames?.trim() || user?.fullName?.trim()?.split(/\s+/)[0] || user?.username || "there";
   const completion = profileCompletion(holder);
@@ -102,7 +103,12 @@ export default function ClientDashboard() {
     });
   }
 
-  const recentUploads = [...(profile?.documents?.uploads || [])]
+  const recentUploads = [
+    ...(profile?.documents?.uploads || []).map((entry) => ({ ...entry, type: "Onboarding Document", status: "Uploaded" })),
+    ...Object.entries(onboarding?.sections || {}).flatMap(([phase, sections]) => sections.filter((section) => section.savedAt)
+      .map((section) => ({ id: `${phase}:${section.index}`, uploadedAt: section.savedAt, label: section.title,
+        type: PHASE_CONFIG.find((item) => item.phase === Number(phase))?.name || "Onboarding", status: section.status === "completed" ? "Completed" : "In Progress" }))),
+  ]
     .sort((a, b) => new Date(b.uploadedAt || 0) - new Date(a.uploadedAt || 0)).slice(0, 4);
 
   return (
@@ -132,7 +138,7 @@ export default function ClientDashboard() {
             {PHASE_CONFIG.map((phase) => {
               const done = submitted || completedSteps.has(phase.phase);
               const active = Boolean(profile) && !done && rawStatus !== "not_started" && phase.phase === currentStep;
-              const percent = done ? 100 : active ? progress : 0;
+              const percent = done ? 100 : Number(onboarding?.phaseProgress?.[String(phase.phase)]) || 0;
               return (
                 <div className={`dsh-phase-row ${done ? "is-complete" : active ? "is-current" : ""}`} key={phase.phase}>
                   <span className="dsh-phase-number">{phase.phase}</span>
@@ -156,9 +162,9 @@ export default function ClientDashboard() {
         <Panel title="Recent Submissions" icon="clock" action={<button type="button" data-log-title="Client dashboard: view all submissions" className="dsh-text-button" onClick={() => goTo("submissions")}><UiText text={"View all submissions"} /></button>}>
           <ActivityTable columns={[
             { key: "uploadedAt", label: "Date & Time", render: (value) => formatDate(value, true) },
-            { key: "label", label: "Document Name", render: (value) => value || "Supporting Document" },
-            { key: "type", label: "Type", render: () => "Onboarding Document" },
-            { key: "status", label: "Status", render: () => <Badge tone="teal">Uploaded</Badge> },
+            { key: "label", label: "Name", render: (value) => value || "Supporting Document" },
+            { key: "type", label: "Type" },
+            { key: "status", label: "Status", render: (value) => <Badge tone={value === "In Progress" ? "blue" : "teal"}>{value}</Badge> },
           ]} rows={recentUploads} emptyMessage={loading ? "Loading your submissions…" : error ? "Submissions are unavailable." : "Your submitted documents will appear here."} />
         </Panel>
         <Panel title="Profile Completion" icon="user">

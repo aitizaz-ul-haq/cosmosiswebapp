@@ -1,0 +1,25 @@
+"use client";
+
+import { UiText } from "@/app/context/LanguageContext";
+import { useClientOnboardingAccess } from "@/app/context/ClientOnboardingAccessContext";
+import { blockedOnboardingResponse } from "@/lib/clientOnboardingAccess";
+import "./styles/client-onboarding-access.css";
+
+export default function ClientOnboardingGate({ enabled, title, children }) {
+  const { loading, status, assignedRm, error, refresh } = useClientOnboardingAccess();
+  if (!enabled || status === "ongoing") return children;
+  const email = assignedRm?.email;
+  const contact = typeof email === "string" && email.includes("@") && !/[\r\n]/.test(email)
+    ? `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Onboarding status enquiry")}` : null;
+  return <section className="client-onboarding-access">
+    <h1><UiText text={title} /></h1>
+    <div className="client-onboarding-access-card" role="status" aria-live="polite">
+      <p><UiText text={loading ? "Checking your onboarding status…" : !status && error ? error : blockedOnboardingResponse(status).error} /></p>
+      {!loading && <div className="client-onboarding-access-actions">
+        {contact ? <a href={contact} className="dash-action-btn dash-btn-green" data-log-title="Contact assigned Investment Manager about onboarding"><UiText text="Contact Investment Manager" /></a>
+          : <span><UiText text="Your Investment Manager's contact details are unavailable." /></span>}
+        <button type="button" className="dash-action-btn dash-btn-neutral" onClick={refresh}><UiText text="Retry" /></button>
+      </div>}
+    </div>
+  </section>;
+}

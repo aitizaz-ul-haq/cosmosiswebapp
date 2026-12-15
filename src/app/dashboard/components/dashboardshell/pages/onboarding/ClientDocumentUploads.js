@@ -7,6 +7,7 @@ import { useUser } from "@/app/context/UserContext";
 import { formatBytes, safeDocumentUrl } from "@/lib/clientDocuments";
 import { DOCUMENT_FILE_ACCEPT, DOCUMENT_UPLOAD_HELP, MAX_DOCUMENT_BYTES } from "@/lib/documentUploadRules";
 import { uploadClientDocument } from "@/lib/clientDocumentUpload";
+import { DOCUMENT_CATEGORIES } from "@/lib/storage/documentCategories";
 import { logUIAction } from "@/lib/logUIAction";
 import Icon from "../modalkit/Icon";
 import "./document-uploads.css";
@@ -29,6 +30,7 @@ export default function ClientDocumentUploads() {
   const [progress, setProgress] = useState(0);
   const [uploadTotal, setUploadTotal] = useState(0);
   const [reload, setReload] = useState(0);
+  const [category, setCategory] = useState("Identity");
   const inputRef = useRef(null);
   const uploadController = useRef(null);
   const busy = useRef(false);
@@ -49,6 +51,7 @@ export default function ClientDocumentUploads() {
     setProgress(0);
     setUploadTotal(0);
     setAvailabilityMessage("");
+    setCategory("Identity");
     const load = async () => {
       try {
         const response = await fetch("/api/client-documents/mine", { credentials: "include", cache: "no-store" });
@@ -109,14 +112,15 @@ export default function ClientDocumentUploads() {
       for (let index = 0; index < files.length; index += 1) {
         if (!isCurrent()) return;
         setProgress(index + 1);
-        if (!uploadIds.current.has(files[index])) uploadIds.current.set(files[index], crypto.randomUUID());
+        if (uploadIds.current.get(files[index])?.category !== category) uploadIds.current.set(files[index], { id: crypto.randomUUID(), category });
         let data;
         try {
-          data = await uploadClientDocument(files[index], { uploadId: uploadIds.current.get(files[index]), signal: controller.signal });
+          data = await uploadClientDocument(files[index], { uploadId: uploadIds.current.get(files[index]).id, signal: controller.signal, category });
         } catch (error) {
-          if (isCurrent() && error.status === 409 && error.code === "ONBOARDING_PAUSED") {
+          if (isCurrent() && error.status === 409 && ["ONBOARDING_PAUSED", "ONBOARDING_HALTED", "ONBOARDING_CANCELLED"].includes(error.code)) {
             setCanUpload(false);
             setAvailabilityMessage(error.message || "Refresh to check your onboarding status.");
+            window.dispatchEvent(new Event("cosmosis:onboarding-updated"));
           }
           if (error.code === "UPLOAD_SESSION_EXPIRED") uploadIds.current.delete(files[index]);
           throw error;
@@ -125,6 +129,7 @@ export default function ClientDocumentUploads() {
         uploaded += 1;
         if (!isCurrent()) return;
         setDocuments(data.documents);
+        window.dispatchEvent(new Event("cosmosis:onboarding-updated"));
         setSelectedFiles([...remaining]);
         logUIAction("document_uploaded", { title: `Uploaded onboarding document: ${files[index].name}`, entityType: "document", entity: { id: data.document?.id || null, name: data.document?.name || files[index].name, sizeBytes: data.document?.sizeBytes ?? files[index].size } });
       }
@@ -163,6 +168,10 @@ export default function ClientDocumentUploads() {
         <>
           {!canUpload && <p className="onb-upload-notice">{availabilityMessage || "Document uploads are currently unavailable."}</p>}
           <form onSubmit={uploadFiles} className="onb-upload-form">
+            <label htmlFor="onboarding-document-category"><UiText text="Document category" /></label>
+            <select id="onboarding-document-category" value={category} disabled={uploading || !canUpload} onChange={(event) => setCategory(event.target.value)}>
+              {DOCUMENT_CATEGORIES.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
             <label htmlFor="onboarding-document-files"><UiText text={"Choose documents"} /></label>
             <input ref={inputRef} id="onboarding-document-files" name="files" type="file" accept={DOCUMENT_FILE_ACCEPT} multiple disabled={uploading || !canUpload || loadedFor !== identity} onChange={chooseFiles} />
             {selectedFiles.length > 0 && <ul className="onb-upload-selection">{selectedFiles.map((file, index) => <li key={`${file.name}:${index}`}><span>{file.name}</span><span>{formatBytes(file.size)}</span></li>)}</ul>}
