@@ -387,8 +387,14 @@ async function main() {
     state.users[0].isActive = false; assert.equal((await mine.GET(request())).status, 403);
     state.users[0].isActive = true; state.users[0].companyId = ids.otherCompany; assert.equal((await mine.GET(request())).status, 403);
   });
-  await check("paused clients can review their documents without receiving upload permission", async () => {
-    for (const status of ["on_hold", "cancelled", "scheduled"]) { state.profiles[0].status = status; const result = await readJson(await mine.GET(request())); assert.equal(result.status, 200); assert.equal(result.body.canUpload, false); }
+  await check("paused, cancelled and unavailable clients cannot list their submitted documents", async () => {
+    for (const [status, code] of [["on_hold", "ONBOARDING_HALTED"], ["cancelled", "ONBOARDING_CANCELLED"], ["scheduled", "ONBOARDING_UNAVAILABLE"]]) {
+      state.profiles[0].status = status;
+      const result = await readJson(await mine.GET(request()));
+      assert.equal(result.status, 409); assert.equal(result.body.code, code);
+      assert.equal(result.body.documents, undefined); assert.equal(result.body.canUpload, undefined);
+      assert.equal(result.headers.get("cache-control"), "private, no-store");
+    }
   });
   const files = load("src/app/api/client-documents/file/[id]/route.js");
   const seedFile = (changes = {}) => {
@@ -400,6 +406,20 @@ async function main() {
     return file;
   };
   const fileRequest = (options = {}, id = ids.storage) => files.GET(request(`/api/client-documents/file/${id}`, options), { params: { id } });
+  await check("halt and cancellation immediately seal existing private GET, HEAD, range and download URLs", async () => {
+    seedFile();
+    for (const [status, code] of [["on_hold", "ONBOARDING_HALTED"], ["cancelled", "ONBOARDING_CANCELLED"]]) {
+      state.profiles[0].status = status;
+      for (const [method, suffix, options] of [["GET", "", {}], ["HEAD", "", {}], ["GET", "", { headers: { Range: "bytes=0-3" } }], ["GET", "?download=1", {}]]) {
+        const result = await readJson(await files[method](request(`/api/client-documents/file/${ids.storage}${suffix}`, options), { params: { id: ids.storage } }));
+        assert.equal(result.status, 409); assert.equal(result.body.code, code);
+        assert.equal(result.headers.get("cache-control"), "private, no-store");
+      }
+    }
+    assert.equal(state.downloads.length, 0);
+    state.profiles[0].status = "ongoing";
+    assert.equal((await fileRequest()).status, 200);
+  });
   await check("protected document reads reject missing sessions, invalid IDs and forbidden roles", async () => {
     seedFile(); session = null; assert.equal((await fileRequest()).status, 401);
     session = actor("superadmin"); assert.equal((await fileRequest()).status, 403);

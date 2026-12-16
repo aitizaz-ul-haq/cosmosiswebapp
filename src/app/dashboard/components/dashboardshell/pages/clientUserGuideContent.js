@@ -17,7 +17,7 @@ const help = step("help-sidebar", "Select Help in the sidebar.");
 const phaseOpen = (number) => [onboarding,
   step(`phase-${number}-start`, `Select Phase ${number} in the timeline, then click Start Phase ${number}.`),
 ];
-const phaseLimit = "Ordinary form answers are not saved yet. Next phase and Close only navigate; they do not submit your application. Contact your Investment Manager to confirm how to provide your answers.";
+const phaseLimit = "Complete every applicable field to enable Next subsection. Answers save automatically; check the save message or choose Retry after an error. Complete phase saves and validates the whole phase, then returns to the timeline.";
 
 export const clientUserGuideTopics = [
   {
@@ -84,7 +84,7 @@ export const clientUserGuideTopics = [
     id: "onboarding-subsection", title: "How to open a specific onboarding subsection", section: SECTIONS.onboarding, tone: "blue",
     keywords: ["jump", "section", "details", "form", "personal", "subheading"],
     steps: [onboarding, step("onboarding-sections", "Expand a phase and select a subsection name to open its form at that heading."),
-      step("phase-1-form", "Scroll inside the form window to read the other sections. Close returns to the timeline.")],
+      step("phase-1-form", "Auto Fill supplies new random examples for the current subsection; review them before continuing. Use Magnifier enlarges the form. Phase 6 requires Identity and Proof of Address uploads and both checklist confirmations before Complete onboarding.")],
   },
   {
     id: "phase-personal", title: "How to review Phase 1 personal details", section: SECTIONS.onboarding, tone: "blue",
@@ -120,7 +120,7 @@ export const clientUserGuideTopics = [
     id: "phase-checklist", title: "How to review Phase 6 documentation checklist", section: SECTIONS.onboarding, tone: "blue",
     keywords: ["passport", "utility bill", "address", "certified", "checklist", "notes", "documents"],
     steps: [...phaseOpen(6), step("phase-6-form", "Read the documentation instructions. The checklist and notes occupy the left half; the upload section occupies the right half. On smaller screens they stack. Ask your Investment Manager which documents apply to you."),
-      step("documents-upload", "Use Upload Documents to save actual files. Checklist ticks and notes are not saved yet and do not mark the application complete.")],
+      step("documents-upload", "Auto Fill supplies new random examples for the current subsection; review them before continuing. Use Magnifier enlarges the form. Phase 6 requires Identity and Proof of Address uploads and both checklist confirmations before Complete onboarding.")],
   },
   {
     id: "documents-upload", title: "How to upload your onboarding documents", section: SECTIONS.onboarding, tone: "green", featured: true, tag: "Upload Documents",
@@ -145,13 +145,13 @@ export const clientUserGuideTopics = [
     id: "onboarding-navigation", title: "Does Next phase save or submit my answers?", section: SECTIONS.onboarding, tone: "amber",
     keywords: ["save", "submit", "lost", "answers", "next", "close", "complete", "persistence"],
     steps: [...phaseOpen(1), step("phase-navigation", phaseLimit),
-      step("documents-uploaded", "Phase 6 file uploads are saved separately after a successful Upload Documents action. Contact your Investment Manager before relying on form or submission summaries.")],
+      step("documents-uploaded", "Your saved answers, subsection completion and phase progress are shared with your Investment Manager and Compliance Officer.")],
   },
   {
     id: "submissions-view", title: "How to view your phase submissions", section: SECTIONS.submissions, tone: "blue", featured: true, tag: "View Submissions",
     keywords: ["view", "phase", "completed", "date", "progress", "details", "submitted"],
     steps: [...submissions, step("submissions-list", "The list shows phase number, name, completion date when present, progress and View. No staff pass key is required for your own Submitted Information."),
-      step("submission-view", "Click View to inspect a phase window. The current entries are sample summaries, not saved copies of your answers or reliable submission dates. Close returns to the list.")],
+      step("submission-view", "Only saved subsections appear here, including drafts. Completion dates appear only after validation and completion; blank forms do not create submission rows.")],
   },
   {
     id: "submissions-search", title: "How to search your phase submissions", section: SECTIONS.submissions, tone: "blue",
@@ -161,8 +161,8 @@ export const clientUserGuideTopics = [
   {
     id: "submissions-actions", title: "Can I edit a submission or notify my Investment Manager?", section: SECTIONS.submissions, tone: "amber",
     keywords: ["edit", "notify", "send", "manager", "button", "not working", "sample"],
-    steps: [...submissions, step("submission-actions", "Click View on a phase. Notify Investment Manager and Edit are visible but do not perform an action yet."),
-      step("contact-manager", "To ask a question, return to Onboarding and use Contact Investment Manager in an expanded phase.")],
+    steps: [...submissions, step("submission-actions", "Choose Edit in a phase window to reopen the saved form in Onboarding. Use Contact Investment Manager in Onboarding to compose an email."),
+      step("contact-manager", "Editing an earlier answer preserves later answers but requires affected subsections and phases to be completed again. Automatic manager notifications are not available yet.")],
   },
   {
     id: "documents-storage", title: "How to review your document storage", section: SECTIONS.documents, tone: "blue",

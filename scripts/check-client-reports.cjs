@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const babel = require("next/dist/compiled/babel/bundle");
+const { completeProfile } = require("./check-onboarding-persistence.cjs");
 const ROOT = path.join(__dirname, "..");
 const oid = (number) => number.toString(16).padStart(24, "0");
 const ids = { company: oid(1), otherCompany: oid(2), rm: oid(3), otherRm: oid(4), officer: oid(5) };
@@ -106,10 +107,19 @@ function load(relative) {
   const imports = (name) => {
     if (Object.hasOwn(overrides, name)) return overrides[name];
     if (name.startsWith("@/")) return load(`src/${name.slice(2)}.js`);
+    if (name.startsWith(".")) return load(path.relative(ROOT, path.resolve(path.dirname(absolute), `${name}.js`)));
     return require(name);
   };
   vm.runInNewContext(code, { exports, require: imports, console, Date, URL, Object, JSON, Math, String, Number, Boolean, Array, Set, Map, structuredClone }, { filename: absolute });
   return exports;
+}
+function savedProgress(phases) {
+  const completed = completeProfile();
+  return {
+    onboardingForms: { ...completed.onboardingForms, phases: completed.onboardingForms.phases.filter((phase) => phases.includes(phase.phase)) },
+    documents: completed.documents,
+    accountHolders: completed.accountHolders,
+  };
 }
 function reset() {
   databaseCalls = 0;
@@ -125,6 +135,7 @@ function reset() {
     userId: oid(200 + index),
     status, onboardingType: "individual", createdAt: new Date(`2026-11-${String(10 + index).padStart(2, "0")}T12:00:00.000Z`),
     onboarding: { status: "in_progress", currentStep: 3, completedSteps: [1, 2] },
+    ...savedProgress([1, 2]),
     secretInternalField: "do-not-serialize-profile-secrets",
   }));
   state.profiles.push({ ...clone(state.profiles[4]), _id: oid(120), assignedToUserId: ids.otherRm, sharedWithUserIds: [ids.rm] });
@@ -338,22 +349,38 @@ async function main() {
     assert.equal((await post()).status, 403);
     assert.equal(state.writes, 0);
   });
-  await check("completion ignores currentStep and deduplicates recorded phase IDs", async () => {
+  await check("legacy step and completed phase flags cannot invent saved report progress", async () => {
     const profile = state.profiles.find((item) => item._id === own);
+    delete profile.onboardingForms;
     profile.onboarding = { status: "in_progress", currentStep: 6, completedSteps: [] };
     assert.equal((await post()).body.report.progress, 0);
     profile.onboarding.completedSteps = [1, 1, 6, 6, 0, -1, 7, 2.5, "invalid"];
     const response = await post(valid({ requestId: uuid(2) }));
-    assert.equal(response.body.report.progress, 40);
-    assert.deepEqual(response.body.report.phases.map((phase) => phase.completed), [true, false, false, false, false, true]);
+    assert.equal(response.body.report.progress, 0);
+    assert(response.body.report.phases.every((phase) => !phase.completed));
   });
-  await check("submitted and approved applications complete every phase", async () => {
+  await check("legacy submitted and approved flags cannot substitute for persisted answers", async () => {
+    const profile = state.profiles.find((item) => item._id === own);
+    delete profile.onboardingForms;
     for (const [index, status] of ["submitted", "approved"].entries()) {
-      state.profiles.find((item) => item._id === own).onboarding = { status, completedSteps: [] };
+      profile.onboarding = { status, completedSteps: [] };
       const response = await post(valid({ requestId: uuid(index + 1) }));
-      assert.equal(response.body.report.progress, 100);
-      assert(response.body.report.phases.every((phase) => phase.completed));
+      assert.equal(response.body.report.progress, 0);
+      assert(response.body.report.phases.every((phase) => !phase.completed));
     }
+  });
+  await check("persisted subsection progress and complete validated forms appear in report snapshots", async () => {
+    const profile = state.profiles.find((item) => item._id === own);
+    Object.assign(profile, savedProgress([1]));
+    profile.onboardingForms.phases[0].completedAt = null;
+    profile.onboardingForms.phases[0].sections = profile.onboardingForms.phases[0].sections.slice(0, 1);
+    const partial = await post();
+    assert.equal(partial.body.report.progress, 3.33);
+    assert(partial.body.report.phases.every((phase) => !phase.completed));
+    Object.assign(profile, savedProgress([1, 2, 3, 4, 5, 6]));
+    const completed = await post(valid({ requestId: uuid(2) }));
+    assert.equal(completed.body.report.progress, 100);
+    assert(completed.body.report.phases.every((phase) => phase.completed));
   });
   await check("unsupported onboarding types do not invent phase progress", async () => {
     for (const [index, onboardingType] of ["joint", "corporate", "trust"].entries()) {
@@ -368,6 +395,7 @@ async function main() {
     const saved = (await post()).body.report;
     const profile = state.profiles.find((item) => item._id === own);
     profile.onboarding = { status: "approved", completedSteps: [1, 2, 3, 4, 5, 6] };
+    Object.assign(profile, savedProgress([1, 2, 3, 4, 5, 6]));
     state.users.find((user) => user._id === profile.userId).fullName = "Updated client name";
     state.users.find((user) => user._id === ids.rm).fullName = "Updated RM name";
     const response = await get(`?profileId=${own}`);

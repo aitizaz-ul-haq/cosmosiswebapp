@@ -1,5 +1,5 @@
 // Client-only Help. These instructions describe the available client controls,
-// including the separate availability of saved uploads and unfinished phase forms.
+// including saved form answers, progress and document availability.
 export const clientHelpSections = [
   {
     key: "dashboard", title: "Dashboard", icon: "chart",
@@ -9,7 +9,7 @@ export const clientHelpSections = [
         title: "Onboarding summary cards",
         action: "Read Onboarding Status, Current Phase, Overall Completion and Last Updated at the top of your dashboard.",
         data: "Your recorded onboarding status, current phase, number of completed phases, progress percentage and latest saved profile date. Status can be Not Started, In Progress, Under Review, Approved or Changes Required.",
-        note: "Opening a phase does not mark it completed. The cards reflect recorded progress; ordinary phase form entries are not saved yet.",
+        note: "Opening a phase does not mark it completed. Progress reflects validated, saved subsections and completed phases.",
       },
       {
         title: "Onboarding Phase Progress and Pending Actions",
@@ -46,7 +46,7 @@ export const clientHelpSections = [
       {
         title: "Expand a phase or open a subsection",
         action: "Select Phase 1–6 in Onboarding Progress to expand its sections. Select the same phase again to collapse it. Choose Start Phase N to open the full form, or choose a subsection to open the form at that heading.",
-        data: "Personal Details, Source of Wealth, Financial Profile, Risk Profile, Signature and Documentation Checklist. Submitted phases show ticks; pending phases have their own pending styling. Subsections currently share their phase's recorded status.",
+        data: "Personal Details, Source of Wealth, Financial Profile, Risk Profile, Signature and Documentation Checklist. Each subsection shows its own saved completion status. Complete the current subsection and phase to unlock the next.",
         note: "The individual account form is available. Joint, corporate and trust onboarding currently show a coming-soon message.",
       },
       {
@@ -70,10 +70,10 @@ export const clientHelpSections = [
         data: "Risk Questionnaire, Investment Strategy, Non-Standard Investments and Signatures.",
       },
       {
-        title: "Next phase, Close and form availability",
-        action: "Choose Next phase at the bottom of a phase window to open the following form. Choose Close, the header X or Escape to return to the timeline.",
-        data: "The currently viewed phase and its form fields.",
-        note: "Ordinary form entries, declarations, checklist ticks and signatures are not saved or submitted yet. Next phase only changes the form you are viewing. Uploaded documents in Phase 6 are saved separately after a successful upload.",
+        title: "Saving answers and completing phases",
+        action: "Complete every applicable field to enable Next subsection. Answers save automatically; check the save message or choose Retry after an error. Complete phase saves and validates the whole phase, then returns to the timeline.",
+        data: "Your saved answers, subsection completion and phase progress are shared with your Investment Manager and Compliance Officer.",
+        note: "Auto Fill supplies new random examples for the current subsection; review them before continuing. Use Magnifier enlarges the form. Phase 6 requires Identity and Proof of Address uploads and both checklist confirmations before Complete onboarding.",
       },
       {
         title: "Contact Investment Manager",
@@ -102,17 +102,17 @@ export const clientHelpSections = [
         title: "Search your phase submissions",
         action: "Use All Fields, Phase number, Phase name or Status in the search dropdown. Type a phase number, name or status to narrow the list; clear the search text to restore it.",
         data: "Your phase number and name, completion time when shown, subsection progress and View action. Status search accepts Completed or In progress.",
-        note: "The phase rows currently use generated sample data for interface testing. They are not saved copies of your completed forms, and generated completion dates are not submission evidence. This is separate from the saved Phase 6 document uploads.",
+        note: "Only saved subsections appear here, including drafts. Completion dates appear only after validation and completion; blank forms do not create submission rows.",
       },
       {
         title: "View phase information window",
         action: "Choose View next to a phase to read its available subsections. Choose Close, the X or Escape to return to Submitted Information.",
-        data: "Your name, phase number, phase name and subsection cards with Status, Submitted on and Details. Details identifies the sample data.",
+        data: "Your name, phase number, phase name, exact saved answers and each subsection's save time and completion status.",
       },
       {
-        title: "Notify Investment Manager and Edit availability",
-        action: "Open a phase with View to see the Notify Investment Manager and Edit controls at the top of the window.",
-        data: "These two controls are placeholders and currently do not send a notification or edit the submission. Use Contact Investment Manager in Onboarding to compose an email.",
+        title: "Edit saved answers and contact your manager",
+        action: "Choose Edit in a phase window to reopen the saved form in Onboarding. Use Contact Investment Manager in Onboarding to compose an email.",
+        data: "Editing an earlier answer preserves later answers but requires affected subsections and phases to be completed again. Automatic manager notifications are not available yet.",
       },
     ],
   },
@@ -124,7 +124,7 @@ export const clientHelpSections = [
         title: "Browse your document storage",
         action: "Expand Submissions in the sidebar and choose Submitted Documents. Search the document choices by Name, Type, Size or Upload Date. Clear the search to restore all choices. If loading fails, choose Retry.",
         data: "Your own saved files, document count and storage usage appear directly on the page. Unknown sizes and an empty document list are identified.",
-        note: "These are saved uploads from Phase 6, separate from the generated phase summaries in Submitted Information. No staff pass key is required to review your own documents.",
+        note: "These are your saved Phase 6 uploads. On hold or Cancelled status blocks Onboarding, Submitted Information and Submitted Documents. Use Contact Investment Manager on the status message to open your email app.",
       },
       {
         title: "Review Documents on the page",

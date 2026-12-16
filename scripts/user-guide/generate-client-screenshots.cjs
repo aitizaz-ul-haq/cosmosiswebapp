@@ -1,7 +1,7 @@
 // Capture the client guide from an isolated Next preview with all API traffic mocked.
 // BASE=http://localhost:3107 GUIDE_JWT_SECRET=<preview-only-secret>
 // NODE_PATH=<external-playwright-core-and-sharp>/node_modules node scripts/user-guide/generate-client-screenshots.cjs
-// ONLY=sidebars,submissions,documents,guide,help limits regeneration to the changed capture families.
+// ONLY=dashboard,onboarding,submissions,documents,guide,help limits capture families.
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright-core");
@@ -35,8 +35,9 @@ async function open(viewport = VIEW) {
   if (!process.env.GUIDE_JWT_SECRET && !process.env.GUIDE_TOKEN) throw new Error("Provide a token or dummy JWT secret belonging only to an isolated preview.");
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2 });
-  const state = { user: structuredClone(fx.me), client: structuredClone(fx.clientResponse), documents: [structuredClone(fx.document)],
+  const state = { user: structuredClone(fx.me), profile: fx.profileAtPhase(), documents: [structuredClone(fx.document)],
     requests: [], unexpected: [], errors: [], canUpload: true, documentsFailure: false, uploadFailure: false, previewFailure: false };
+  const snapshot = () => { fx.bindDocuments(state.profile, state.documents); return fx.snapshot(state.profile); };
   const token = process.env.GUIDE_TOKEN || require("jsonwebtoken").sign({ id: fx.me.id, username: fx.me.username, role: "client", companyId: fx.me.companyId }, process.env.GUIDE_JWT_SECRET, { expiresIn: "2h" });
   await context.addCookies([{ name: "token", value: token, url: BASE, httpOnly: true, sameSite: "Lax" }]);
   // Captures are written to this checkout, while Next runs in a separate preview copy.
@@ -58,7 +59,14 @@ async function open(viewport = VIEW) {
       if (method === "PATCH") Object.assign(state.user, JSON.parse(request.postData() || "{}"));
       return json(route, { success: true, user: state.user });
     }
-    if (pathname === "/api/clients/me") return json(route, state.client);
+    if (pathname === "/api/clients/me") { snapshot(); return json(route, fx.responseFor(state.profile)); }
+    if (pathname === "/api/client-onboarding") {
+      try {
+        snapshot();
+        if (method === "PATCH") fx.save(state.profile, JSON.parse(request.postData() || "{}"));
+        return json(route, snapshot());
+      } catch (error) { return json(route, { error: error.message, code: error.code, ...error.details }, error.status || 500); }
+    }
     if (pathname === "/api/me/preferences") {
       Object.assign(state.user.preferences, JSON.parse(request.postData() || "{}"));
       return json(route, { success: true, preferences: state.user.preferences });
@@ -74,8 +82,9 @@ async function open(viewport = VIEW) {
     if (pathname === "/api/client-documents/upload") {
       if (state.uploadFailure) return json(route, { error: "Unable to upload this document. Please try again." }, 503);
       const uploaded = { ...fx.document, id: "64a000000000000000000202", name: "passport-notes.txt", sizeBytes: 1024,
-        url: "/api/client-documents/file/64a000000000000000000202", uploadedAt: fx.NOW.toISOString() };
+        url: "/api/client-documents/file/64a000000000000000000202", uploadedAt: fx.NOW.toISOString(), category: "Identity" };
       state.documents.push(uploaded);
+      snapshot();
       return json(route, { success: true, document: uploaded, documents: state.documents });
     }
     if (pathname.startsWith("/api/client-documents/file/")) {
@@ -201,6 +210,10 @@ async function generate() {
     await shot(page, "prerequisites-next", page.locator(".onb-modal"));
     await page.keyboard.press("Escape");
     for (let number = 1; number <= 6; number += 1) {
+      // Each phase is reached through validated earlier saved phases. Remount
+      // between examples so the app cannot retain a higher previous revision.
+      state.profile = fx.profileAtPhase(number, state.documents);
+      await menu(page, "Dashboard"); await menu(page, "Onboarding");
       if (await page.locator(`#onb-phase-trigger-${number}`).getAttribute("aria-expanded") !== "true") {
         await page.locator(`#onb-phase-trigger-${number}`).click(); await page.waitForTimeout(1000);
       }
@@ -208,7 +221,11 @@ async function generate() {
       await shot(page, `phase-${number}-start`, start, { include: page.locator(`#onb-phase-details-${number} .onb-phase-detail-heading`), pad: 40 });
       await start.click(); await page.waitForTimeout(400);
       await shot(page, `phase-${number}-form`, page.locator(".onb-modal"));
-      if (number === 1) await shot(page, "phase-navigation", page.locator(".onb-modal-footer"), { include: page.locator(".onb-modal"), pad: 10 });
+      if (number === 1) {
+        await page.locator(".onb-modal-footer").getByRole("button", { name: "Next subsection", exact: true }).click();
+        await page.getByText("Subsection 2 / 6", { exact: false }).waitFor();
+        await shot(page, "phase-navigation", page.locator(".onb-modal-footer"), { include: page.locator(".onb-modal"), pad: 10 });
+      }
       if (number === 6) {
         const uploads = page.locator(".onb-document-uploads");
         await uploads.scrollIntoViewIfNeeded();

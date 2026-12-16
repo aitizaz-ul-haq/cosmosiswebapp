@@ -216,8 +216,8 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
         <div className="onb-modal-body" ref={bodyRef}>
           <p className="onb-form-instructions"><UiText text="Required fields are marked with an asterisk. Complete this subsection before continuing. Auto Fill inserts random example answers for this subsection; review them before saving completion." /></p>
           <FormAnswerProvider value={formContext}>{children}</FormAnswerProvider>
-          {missing.length > 0 && <details className="onb-incomplete-fields"><summary><UiText text="Fields remaining: {value0}" values={{ value0: missing.length }} /></summary><ul>{missing.map((key) => <li key={key}>{fieldLabel(key)}</li>)}</ul></details>}
-          {saveError && <div className="onb-form-save-error" role="alert"><p>{saveError}</p><button type="button" className="onb-modal-btn neutral" disabled={saving} onClick={() => persist()}><UiText text="Retry saving" /></button></div>}
+          {missing.length > 0 && <details className="onb-incomplete-fields"><summary><UiText text="Fields remaining: {value0}" values={{ value0: missing.length }} /></summary><ul>{missing.map((key) => <li key={key}><UiText text={fieldLabel(key)} /></li>)}</ul></details>}
+          {saveError && <div className="onb-form-save-error" role="alert"><p><UiText text={saveError} /></p><button type="button" className="onb-modal-btn neutral" disabled={saving} onClick={() => persist()}><UiText text="Retry saving" /></button></div>}
         </div>
         <div className="onb-modal-footer">
           <span className="onb-form-save-status" role="status" aria-live="polite">{saving ? <UiText text="Saving…" /> : Object.keys(dirtyRef.current).length ? <UiText text="Unsaved changes" /> : savedAt ? <UiText text="Saved automatically" /> : <UiText text="Your saved answers appear here." />}</span>

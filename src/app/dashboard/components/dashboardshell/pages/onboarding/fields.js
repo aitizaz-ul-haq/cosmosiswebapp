@@ -8,8 +8,8 @@ import Icon from "../modalkit/Icon";
 import { AnswerInput, AnswerTextarea, useFormAnswers } from "./FormAnswerContext";
 
 // Reusable form primitives for the individual onboarding form.
-// Inputs are uncontrolled (use `name` for future serialization) to keep the
-// large form readable. Radios/checkboxes rely on `name` grouping.
+// Inputs read and update the phase's saved-answer context; standalone uses
+// retain their native default-value behavior.
 
 // ---- Inline icon set (24x24 viewBox, stroke = currentColor) ------------
 const ICONS = {

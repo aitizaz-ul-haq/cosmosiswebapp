@@ -7,6 +7,7 @@ import { useClientOnboardingAccess } from "@/app/context/ClientOnboardingAccessC
 import { useDashboardPageLoading } from "./loading/DashboardPageLoading";
 import "./onboarding/onboarding.css";
 import { ONBOARDING_PHASES } from "@/lib/onboarding/contract";
+import { watchVisibleRefresh } from "@/lib/liveRefresh";
 import OnboardingTimeline from "./onboarding/OnboardingTimeline";
 import PhaseDetails from "./onboarding/PhaseDetails";
 import PhaseModal from "./onboarding/PhaseModal";
@@ -67,18 +68,15 @@ export default function OnboardingPage() {
   useEffect(() => {
     firstLoad.current = true;
     setSnapshot(null); setLoadedFor(""); setError(""); setOpenPhase(null); setExpandedPhase(null); setPrerequisitesOpen(false);
-    refresh(true);
-    const update = () => { if (document.visibilityState !== "hidden") refresh(); };
-    const timer = window.setInterval(update, 2000);
-    window.addEventListener("cosmosis:onboarding-updated", update);
-    window.addEventListener("focus", update);
-    document.addEventListener("visibilitychange", update);
+    let initial = true;
+    const stopRefresh = watchVisibleRefresh(() => {
+      const showLoading = initial;
+      initial = false;
+      return refresh(showLoading);
+    }, 2000);
     return () => {
       requestVersion.current += 1;
-      window.clearInterval(timer);
-      window.removeEventListener("cosmosis:onboarding-updated", update);
-      window.removeEventListener("focus", update);
-      document.removeEventListener("visibilitychange", update);
+      stopRefresh();
     };
   }, [refresh]);
 
@@ -124,13 +122,13 @@ export default function OnboardingPage() {
   const ActiveComponent = activePhase?.Component;
 
   if (loading && !visible) return <div className="onb-wrap onb-client-onboarding"><div className="onb-container"><div className="onb-loading"><UiText text="Loading your onboarding…" /></div></div></div>;
-  if (!visible) return <div className="onb-wrap onb-client-onboarding"><div className="onb-container"><p role="alert">{error || "Unable to load your onboarding. Please try again."}</p><button type="button" className="onb-modal-btn neutral" onClick={() => refresh(true)}><UiText text="Retry" /></button></div></div>;
+  if (!visible) return <div className="onb-wrap onb-client-onboarding"><div className="onb-container"><p role="alert"><UiText text={error || "Unable to load your onboarding. Please try again."} /></p><button type="button" className="onb-modal-btn neutral" onClick={() => refresh(true)}><UiText text="Retry" /></button></div></div>;
   if (visible.status !== "ongoing") return null; // The common client access gate displays the status message.
   if (visible.onboardingType && visible.onboardingType !== "individual") return <div className="onb-wrap onb-client-onboarding"><div className="onb-container"><h1 className="onb-heading"><UiText text="Client Onboarding" /></h1><p><UiText text="Onboarding for the " /><strong>{visible.onboardingType}</strong><UiText text=" account type is coming soon." /></p></div></div>;
 
   return <div className="onb-wrap onb-client-onboarding">
     <div className="onb-container">
-      {error && <p className="onb-form-save-error" role="alert">{error}</p>}
+      {error && <p className="onb-form-save-error" role="alert"><UiText text={error} /></p>}
       <div className="onb-progress-card">
         <h2 className="onb-card-heading"><UiText text="Onboarding Progress" /></h2>
         <p className="onb-card-sub"><UiText text="Complete each subsection to save your progress and unlock the next phase." /></p>
