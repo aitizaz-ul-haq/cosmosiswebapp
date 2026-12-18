@@ -31,6 +31,7 @@ import RMDashboard from "./components/dashboardshell/pages/RMDashboard";
 import CompaniesPage from "./components/dashboardshell/pages/CompaniesPage";
 import OnboardingPage from "./components/dashboardshell/pages/OnboardingPage";
 import OnboardingStatusPage from "./components/dashboardshell/pages/OnboardingStatusPage";
+import VerificationPage from "./components/dashboardshell/pages/VerificationPage";
 import SupervisorsPage from "./components/dashboardshell/pages/SupervisorPage";
 import SubmissionsPage from "./components/dashboardshell/pages/SubmissionsPage";
 import SubmittedDocumentsPage from "./components/dashboardshell/pages/SubmittedDocumentsPage";
@@ -87,6 +88,7 @@ const getPageMap = (userRole, setActiveMenu, rmTeams) => {
     return {
       ...baseMap,
       teams: <TeamsPage />,
+      verification: <VerificationPage />,
       documents: <SubmittedDocumentsPage onCancel={() => setActiveMenu("dashboard")} />,
       profile: <SettingsPage />,
       help: <HelpPage onNavigate={setActiveMenu} />,
@@ -100,6 +102,7 @@ const getPageMap = (userRole, setActiveMenu, rmTeams) => {
     return {
       ...baseMap,
       reports: <ReportsPage title="Report" description="Client reports for your Compliance Officer." />,
+      verification: <VerificationPage />,
       teams: <RMTeamsPage teams={rmTeams} />,
       documents: <SubmittedDocumentsPage onCancel={() => setActiveMenu("dashboard")} />,
       imattachments: <IMAttachmentsPage title="Add Attachments" description="Attach additional information to a client’s record for your Compliance Officer." emptyText="Attachments you add for your clients will appear here." />,
@@ -248,7 +251,7 @@ function Dashboard() {
     >
       {/* 🔒 Tracks every button/menu interaction in the dashboard for the audit log */}
       <ActionLogger context="dashboard" />
-      <ClientOnboardingGate enabled={user.role === "client" && ["onboarding", "submissions", "documents"].includes(visibleMenu)} title={visibleMenu === "onboarding" ? "Client Onboarding" : visibleMenu === "documents" ? "Submitted Documents" : "Submitted Information"}>
+      <ClientOnboardingGate enabled={user.role === "client" && ["onboarding", "submissions", "documents"].includes(visibleMenu)} requireEditable={visibleMenu === "onboarding"} title={visibleMenu === "onboarding" ? "Client Onboarding" : visibleMenu === "documents" ? "Submitted Documents" : "Submitted Information"}>
         {awaitingTeamLink ? <p><UiText text="Loading..." /></p> : getPageMap(user.role, navigate, teams)[visibleMenu] || <div><UiText text="Welcome" /> {getRoleLabel(user.role)}!</div>}
       </ClientOnboardingGate>
     </DashboardShell>

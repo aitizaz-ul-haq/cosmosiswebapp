@@ -10,6 +10,7 @@ import Company from "@/models/Company";
 import ClientProfile from "@/models/ClientProfile";
 import { dispatchScheduledOnboardings } from "@/lib/dispatchScheduledOnboardings";
 import { deriveOnboardingState } from "@/lib/onboarding/contract";
+import { effectiveClientStatus } from "@/lib/clientOnboardingAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ const LIST_STATUS_FILTERS = new Set([
   "register",
   "scheduled",
   "ongoing",
+  "awaiting_verification",
+  "completed",
   "on_hold",
   "cancelled",
 ]);
@@ -85,7 +88,7 @@ const buildClientPayload = (profile, user, assignedToUser, createdByUser) => {
     isShared: Boolean(profile?.isShared),
     sharedWithUserIds,
     sharedWithNames,
-    status: profile?.status || "ongoing",
+    status: effectiveClientStatus(profile),
     scheduledRegistrationAt: profile?.scheduledRegistrationAt || null,
     scheduledCountry: profile?.scheduledCountry || "",
     scheduledCity: profile?.scheduledCity || "",
@@ -465,9 +468,9 @@ export async function DELETE(req) {
   try {
     await connectToDatabase();
 
-    let profile = await ClientProfile.findById(id).lean();
+    let profile = await ClientProfile.findById(id).select("+onboardingForms").lean();
     if (!profile) {
-      profile = await ClientProfile.findOne({ userId: id }).lean();
+      profile = await ClientProfile.findOne({ userId: id }).select("+onboardingForms").lean();
     }
 
     if (!profile) {

@@ -99,7 +99,7 @@ export default function ClientSubmissionsPage() {
       {viewing ? (
         <SubmissionViewModal
           clientName={ownerName}
-          clientActions
+          clientActions={own?.status === "ongoing"}
           submission={viewing}
           onClose={() => setViewingPhase(null)}
         />

@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { DOCUMENT_CATEGORIES } from "@/lib/storage/documentCategories";
+import { OnboardingVerificationSchema } from "./OnboardingVerificationReport";
 
 /** ------------------------------
  * Reusable embedded schemas
@@ -219,6 +220,8 @@ const ClientProfileSchema = new mongoose.Schema(
         "register",
         "scheduled",
         "ongoing",
+        "awaiting_verification",
+        "completed",
         "on_hold",
         "cancelled",
       ],
@@ -271,6 +274,7 @@ const ClientProfileSchema = new mongoose.Schema(
     },
 
     onboardingForms: { type: SavedOnboardingSchema, default: () => ({}), select: false },
+    onboardingVerification: { type: OnboardingVerificationSchema, default: null, select: false },
 
     /**
      * ✅ Account holders (single/joint)
@@ -413,6 +417,9 @@ const ClientProfileSchema = new mongoose.Schema(
  * Indexes for dashboards
  * ------------------------------ */
 ClientProfileSchema.index({ companyId: 1, assignedToUserId: 1 });
+ClientProfileSchema.index({ companyId: 1, "onboardingVerification.authorId": 1, "onboardingVerification.requestId": 1 }, {
+  unique: true, partialFilterExpression: { "onboardingVerification.requestId": { $type: "string" } },
+});
 ClientProfileSchema.index({ companyId: 1, "onboarding.status": 1 });
 ClientProfileSchema.index({ companyId: 1, createdByUserId: 1 });
 

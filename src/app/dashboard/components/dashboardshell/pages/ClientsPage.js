@@ -232,6 +232,8 @@ export default function ClientsPage() {
   ];
   // Workflow statuses are set by the approval flow, so they are not selectable
   const STATUS_LABEL_OPTIONS = [
+    { value: "awaiting_verification", label: "Awaiting verification" },
+    { value: "completed", label: "Completed" },
     { value: "approval_pending", label: "Approval pending" },
     { value: "under_review", label: "Under review" },
     { value: "register", label: "Awaiting registry" },
@@ -259,6 +261,8 @@ export default function ClientsPage() {
     register: "Approved - ready to be registered by the Investment Manager",
     scheduled: "Credentials will be sent to the client at the scheduled time",
     ongoing: "Current onboarding status is In progress",
+    awaiting_verification: "Your onboarding has been submitted and is awaiting verification by your Investment Manager.",
+    completed: "Your onboarding verification is complete.",
     on_hold: "Current onboarding status is On hold",
     cancelled: "Current onboarding status is Cancelled",
   };
@@ -684,7 +688,7 @@ export default function ClientsPage() {
             className="management-row-action is-neutral"
           >
             <Icon name="mail" size={16} /><UiText text={"Email"} /></button>
-          {!isWorkflowStatus(row?.original?.status) && (
+          {!isWorkflowStatus(row?.original?.status) && !["awaiting_verification", "completed"].includes(row?.original?.status) && (
             <button
               type="button"
               onClick={() => openEditModal(row?.original)}

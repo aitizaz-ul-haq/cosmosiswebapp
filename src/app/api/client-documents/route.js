@@ -28,7 +28,7 @@ export async function GET(req) {
       query.$or = [{ assignedToUserId: id }, { sharedWithUserIds: id }];
     }
     const profiles = await ClientProfile.find(query)
-      .select("_id companyId userId documents.uploads")
+      .select("_id companyId userId documents.uploads onboardingForms.revision onboardingForms.completedSnapshot.submittedAt onboardingForms.completedSnapshot.phases.phase onboardingForms.completedSnapshot.phases.completedAt onboardingForms.completedSnapshot.filledFormDocument")
       .sort({ createdAt: -1 })
       .lean();
     const users = profiles.length ? await User.find({

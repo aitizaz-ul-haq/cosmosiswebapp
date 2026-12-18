@@ -20,9 +20,10 @@ import clientguide from "./translations/clientguide.json";
 import clienthelp from "./translations/clienthelp.json";
 import companystorage from "./translations/companystorage.json";
 import onboardingpersistence from "./translations/onboardingpersistence.json";
+import verification from "./translations/verification.json";
 
 export const TRANSLATION_LANGUAGES = ["de", "fr", "es", "it", "pl", "nl", "pt", "sv", "tr"];
-export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras, ...passkeys, ...appearance, ...userguide, ...sidebargroups, ...supervisordashboard, ...rmguide, ...securitysections, ...clientreports, ...teamassessments, ...clientguide, ...clienthelp, ...companystorage, ...onboardingpersistence };
+export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras, ...passkeys, ...appearance, ...userguide, ...sidebargroups, ...supervisordashboard, ...rmguide, ...securitysections, ...clientreports, ...teamassessments, ...clientguide, ...clienthelp, ...companystorage, ...onboardingpersistence, ...verification };
 
 const normalize = (text) => text.replace(/\s+/g, " ").trim();
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);

@@ -190,7 +190,8 @@ export function deriveOnboardingState(source = {}, context = {}) {
     phaseProgress[String(definition.phase)] = Math.round(records.filter((record) => record.status === "completed").length / records.length * 100);
   }
   const submitted = completedSteps.length === ONBOARDING_PHASES.length;
-  return { status: submitted ? "submitted" : hasSaved ? "in_progress" : "not_started", currentStep: ONBOARDING_PHASES.find((definition) => !completedSteps.includes(definition.phase))?.phase || 6, completedSteps, progress: Math.round(progress * 100) / 100, sectionStatuses, sections, phaseProgress, submittedAt: submitted ? forms["6"]?.completedAt || null : null };
+  const verified = submitted && source.status === "completed" && Boolean(source.onboarding?.approvedAt);
+  return { status: verified ? "approved" : submitted ? "submitted" : hasSaved ? "in_progress" : "not_started", currentStep: ONBOARDING_PHASES.find((definition) => !completedSteps.includes(definition.phase))?.phase || 6, completedSteps, progress: Math.round(progress * 100) / 100, sectionStatuses, sections, phaseProgress, submittedAt: submitted ? forms["6"]?.completedAt || null : null, ...(verified ? { approvedAt: iso(source.onboarding.approvedAt) } : {}) };
 }
 export function buildSavedSubmissions(source = {}) {
   const forms = formsFromProfile(source);

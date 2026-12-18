@@ -37,6 +37,7 @@ const ROLE_RULES = {
     "/api/client-documents",
     "/api/client-reports",
     "/api/client-onboarding",
+    "/api/onboarding-verification",
     "/api/notification-reads",
     "/api/me",
     "/api/logout",
@@ -52,6 +53,7 @@ const ROLE_RULES = {
     "/api/client-documents",
     "/api/client-reports",
     "/api/client-onboarding",
+    "/api/onboarding-verification",
     "/api/notification-reads",
     "/api/me",
     "/api/logout",
@@ -106,7 +108,7 @@ export async function middleware(req) {
 
   // ✅ role-based access check
   const allowedPaths = ROLE_RULES[user.role] || [];
-  const isAllowed = allowedPaths.some((allowed) => ["/api/client-reports", "/api/client-onboarding", "/api/team-assessments", "/api/storage"].includes(allowed)
+  const isAllowed = allowedPaths.some((allowed) => ["/api/client-reports", "/api/client-onboarding", "/api/onboarding-verification", "/api/team-assessments", "/api/storage"].includes(allowed)
     ? pathname === allowed || pathname.startsWith(`${allowed}/`)
     : pathname.startsWith(allowed));
 

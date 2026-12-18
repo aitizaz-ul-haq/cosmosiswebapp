@@ -1,3 +1,5 @@
+import { filledFormDocument } from "./onboarding/filledFormDocument";
+
 const DOCUMENT_BASE_URL = "https://documents.invalid";
 const RASTER_MIME_TYPES = new Set([
   "image/avif", "image/bmp", "image/gif", "image/jpeg", "image/png", "image/webp",
@@ -107,6 +109,8 @@ export function normalizeClientDocuments(profile) {
       previewType: previewType(mimeType, name, url),
     }];
   });
+  const formDocument = filledFormDocument(profile);
+  if (formDocument) documents.push(formDocument);
   const unknownSizeCount = documents.filter((document) => document.sizeBytes === null).length;
   const knownTotal = documents.reduce((total, document) => total + (document.sizeBytes ?? 0), 0);
   const knownSizeBytes = Number.isSafeInteger(knownTotal) ? knownTotal : null;

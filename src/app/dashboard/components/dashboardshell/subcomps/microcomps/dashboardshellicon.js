@@ -10,6 +10,7 @@ export default function DashboardShellIcon({ name, size = 22, ...props }) {
     profile: <><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><circle cx="12" cy="8.5" r="3" fill="white" stroke="none"/><path d="M6 19v-1c0-3 2-4 6-4s6 1 6 4v1" fill="white" stroke="none"/></>,
     scheduled: <><rect x="4" y="5" width="16" height="17" rx="1.5"/><path d="M8 2v6m8-6v6M4 11h16M8 14h2m4 0h2m-8 4h2m4 0h2"/></>,
     onboardingstatus: <><circle cx="12" cy="12" r="9"/><path d="M12 5v7l4 2"/></>,
+    verification: <><path d="m12 2 8 3v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5Z"/><path d="m8 11 3 3 5-6"/></>,
     approvals: <><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="m6.5 12 3.5 3.5 7.5-7.5" stroke="#fff"/></>,
     underreview: <><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></>,
     registry: <><path d="M9 3h10v14M14 7h4M14 10h4"/><circle cx="9" cy="14" r="8"/><path d="M9 10v4l3 2M3 4l3 2M2 7l4-1"/></>,

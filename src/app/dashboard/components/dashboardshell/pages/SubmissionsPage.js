@@ -20,7 +20,7 @@ import "./styles/generictable.css";
 import "./styles/submissions.css";
 
 // Same clients as the Onboarding status page: those actively going through onboarding.
-const ENGAGED_STATUSES = new Set(["ongoing", "on_hold", "cancelled"]);
+const ENGAGED_STATUSES = new Set(["ongoing", "on_hold", "cancelled", "awaiting_verification", "completed"]);
 const FILTERABLE_FIELDS = ["username", "status", "phase"];
 const FILTER_COLUMNS = [
   { accessorKey: "username", header: "Client" },

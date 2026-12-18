@@ -49,6 +49,7 @@ export default function SubmissionViewModal({ clientName, submission, onClose, c
   const [query, setQuery] = useState("");
   const [matchIndex, setMatchIndex] = useState(0);
   const bodyRef = useRef(null);
+  const searchInput = useRef(null);
   const magnifierButton = useRef(null);
   const rowRefs = useRef(new Map());
   const searchHintId = useId();
@@ -91,24 +92,29 @@ export default function SubmissionViewModal({ clientName, submission, onClose, c
   }, [needle, activeMatchId, loading, error]);
 
   useEffect(() => {
-    if (!magnifying) return;
+    if (!magnifying && !query) return;
     const dismissWithEscape = (event) => {
       if (event.key !== "Escape") return;
+      if (magnifying) setMagnifying(false);
+      else if (event.target === searchInput.current) {
+        setQuery("");
+        setMatchIndex(0);
+      } else return;
       event.preventDefault();
       event.stopPropagation();
-      setMagnifying(false);
     };
     const dismissWithClick = (event) => {
       if (event.button !== 0 || event.pointerType === "touch" || magnifierButton.current?.contains(event.target)) return;
       setMagnifying(false);
     };
+    // Handle Escape before ModalShell's document listener can close the dialog.
     document.addEventListener("keydown", dismissWithEscape, true);
-    document.addEventListener("pointerdown", dismissWithClick, true);
+    if (magnifying) document.addEventListener("pointerdown", dismissWithClick, true);
     return () => {
       document.removeEventListener("keydown", dismissWithEscape, true);
       document.removeEventListener("pointerdown", dismissWithClick, true);
     };
-  }, [magnifying]);
+  }, [magnifying, query]);
 
   return (
     <>
@@ -131,14 +137,12 @@ export default function SubmissionViewModal({ clientName, submission, onClose, c
             ><UiText text={"Edit"} /></ModalButton>
           )}
           <div className="sub-data-search" data-help-magnifier-ignore>
-            <input type="search" value={query} placeholder={tUi("Search data...")}
+            <input ref={searchInput} type="search" value={query} placeholder={tUi("Search data...")}
               aria-label={tUi("Search submitted data")} aria-describedby={`${searchHintId}${needle ? ` ${searchStatusId}` : ""}`}
               disabled={loading || Boolean(error)}
               onChange={(event) => { setQuery(event.target.value); setMatchIndex(0); }}
               onKeyDown={(event) => {
-                if (event.key === "Escape" && query) {
-                  event.preventDefault(); event.stopPropagation(); setQuery(""); setMatchIndex(0);
-                } else if (event.key === "Enter" && matches.length) {
+                if (event.key === "Enter" && matches.length) {
                   event.preventDefault();
                   setMatchIndex((currentMatch + (event.shiftKey ? -1 : 1) + matches.length) % matches.length);
                 }

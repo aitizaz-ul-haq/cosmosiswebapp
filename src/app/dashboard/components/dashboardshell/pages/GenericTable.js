@@ -285,7 +285,12 @@ export default function GenericTable({
 
   useEffect(() => {
     setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-  }, [filterField, filterValue, filteredData.length, resetPaginationKey]);
+  }, [filterField, filterValue, resetPaginationKey]);
+
+  useEffect(() => {
+    const lastPage = Math.max(0, Math.ceil(filteredData.length / pageSize) - 1);
+    setPagination((prev) => prev.pageIndex > lastPage ? { ...prev, pageIndex: lastPage } : prev);
+  }, [filteredData.length, pageSize]);
 
   // Table setup
   const table = useReactTable({
@@ -293,6 +298,8 @@ export default function GenericTable({
     columns,
     state: { pagination },
     onPaginationChange: setPagination,
+    // Visible refreshes replace the records without changing the user's selected page.
+    autoResetPageIndex: false,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });

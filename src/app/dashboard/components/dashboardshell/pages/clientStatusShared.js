@@ -9,6 +9,8 @@ export const STATUS_LABELS = {
   register: "Awaiting registry",
   scheduled: "Scheduled",
   ongoing: "In progress",
+  awaiting_verification: "Awaiting verification",
+  completed: "Completed",
   on_hold: "On hold",
   cancelled: "Cancelled",
 };
@@ -27,6 +29,8 @@ export const STATUS_COLORS = {
   register: TONE_BLUE,
   scheduled: TONE_BLUE,
   ongoing: TONE_GREEN,
+  awaiting_verification: TONE_VIOLET,
+  completed: TONE_GREEN,
   on_hold: TONE_AMBER,
   cancelled: TONE_RED,
 };

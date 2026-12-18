@@ -13,6 +13,51 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 18 Dec 2026
 
+- **Phase 6 upload cleanup AbortError:** removed the remaining native upload-controller abort
+  from `onboarding/ClientDocumentUploads.js`. Cleanup now invalidates the operation and account
+  guards; `lib/clientDocumentUpload.js` receives `shouldContinue` and checks it around file reading,
+  hashing and every multipart/session/chunk/status/recovery request. A stopped upload returns null,
+  and the component rechecks ownership before consuming results. No later chunks/files, stale UI
+  updates or late client audit events proceed after cleanup. Genuine current-upload failures still
+  surface normally with retry, stable request IDs and existing server validation.
+  The currently running bounded request may finish server-side; reopening reloads saved records.
+  Optional transport AbortSignals remain available to other callers, while this component sends none.
+  Verification: **19 offline transport groups**, **68 storage cases**, **23 onboarding cases**,
+  full-source ESLint (existing Profile hook warning only), localization/client guide integrity and
+  an isolated dummy-config production build pass. Evidence: `/tmp/cosmosis-upload-cleanup/`.
+  **12 real-browser StrictMode lifecycle groups pass** against the actual upload component and
+  UserProvider: normal small/three-chunk/multi-file uploads, close during small/session/chunk/recovery
+  requests, account/company/role switches, stale errors after reopen and genuine failure/idempotent
+  retry. Instrumentation records zero native document-request signals/aborts, runtime errors,
+  unhandled rejections or unexpected fixture API requests. API traffic is intercepted with invented
+  records; no live documents are used. Preview/build copies were stopped/removed after verification,
+  and the user's port 3000 development server remains running.
+  Updated `docs/google-drive-storage.md` and superseded the older native-upload-cancellation notes.
+
+- **Staff sidebar order and stable Clients pagination:** `dashboard/config.js` now lists both
+  staff sidebars as Dashboard → Onboarding → Submissions → Management, followed by the existing
+  standalone links. The Compliance Officer retains the **Client Onboarding** label. All existing
+  menu keys, permissions and ordering within each dropdown remain intact.
+- Reproduced the Clients table returning from page 2 to page 1 after its three-second refresh:
+  each response supplies a fresh record array, triggering TanStack's default page-index reset.
+  `GenericTable.js` now disables that automatic reset, preserves the selected page during data
+  refreshes/additions/value updates and clamps to the last valid page when records are removed.
+  Changed search text, selected search field, page size and explicit `resetPaginationKey` still
+  reset to page 1. The shared fix also protects other GenericTable consumers during data updates.
+  Verification: **13 fixture browser groups pass**, covering both staff sidebar dropdowns,
+  two real polling intervals on page 2 per role, focus/save-event refreshes, changed values,
+  additions/removals, search/field resets, empty-result recovery, mobile paging and the Notifications
+  custom filter reset when its result count stays unchanged. No runtime exceptions or unexpected
+  fixture API requests. Full-source ESLint (existing Profile hook warning only), localization,
+  client/manager guide integrity and an isolated dummy-config production build pass. Evidence:
+  `/tmp/cosmosis-sidebar-pagination/` (baseline reproduction, browser checks and verification logs).
+  Regenerated 34 staff navigation guide screenshots (29 changed, five identical); browser captures
+  use intercepted fictitious API data. Fixed the two RM capture crops to follow the Management
+  group instead of the first group, and switched `client-report-fixtures.cjs` to the existing
+  module loader so its onboarding import resolves. Capture evidence and asset list are under
+  `guide-nav/` in the same evidence directory. Temporary preview/build copies were removed;
+  the development server on port 3000 remains available. No deployment was performed.
+
 - **Search within submitted phase data:** every Submitted Information view now has a compact
   search field immediately before Use Magnifier. `SubmissionViewModal.js` searches labels, saved
   values and section/holder/adviser headings locally, ignoring case/accents. Matching rows are
@@ -20,9 +65,25 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   a short typing delay. All sections remain available. Enter/Shift+Enter cycle through matches;
   the native clear control removes highlighting, and Escape in the search clears it first.
   Match count/no-match status and keyboard instructions are accessible and translated into all
-  nine languages. The magnifier copies the current highlights. Mobile puts Search above the
-  magnifier/close controls. `DetailRow` adds optional className/rowRef presentation hooks while
+  nine languages. The magnifier copies the current highlights. Narrow modals put Search above the
+  magnifier/close controls based on the card's available width, including beside the tablet sidebar.
+  `DetailRow` adds optional className/rowRef presentation hooks while
   preserving existing callers; styles are scoped to `submissions.css`.
+  Completed the interrupted verification and fixed two reproduced defects: native capture-phase
+  Escape handling now clears a focused search before ModalShell can close, and a named inline-size
+  container prevents tablet header controls from overflowing or squeezing out the reading area.
+  Verification: **44 fixture browser groups pass** (28 interactions across client/Investment Manager/
+  Compliance Officer, 14 English/German header layouts at 1920/1440/1104/1024/820/768/390px, and
+  two translated searches). Checked label/value/group matching, case/accents, yellow light/dark
+  highlights, internal scrolling, Enter/Shift+Enter, polling, native clearing, no-match states,
+  magnifier copying and Escape priority. No fixture runtime errors or unexpected API requests.
+  All-source ESLint (existing Profile hook warning only), localization (2654 phrases × nine
+  languages), client/manager guide integrity and the final isolated production build pass.
+  Refreshed the two affected client submission guide images. Evidence:
+  `/tmp/cosmosis-submission-search/` (results, header/German checks, screenshots and final build log).
+  A build check disturbed the local development cache; restarted the development server with a
+  fresh cache and verified `/login` and the existing dashboard respond normally on port 3000.
+  Temporary preview/build copies were removed after verification; no deployment was performed.
 
 - **Standard submission-view width and reading lens:** all six Submitted Information phase data
   views now use Personal Details' 1200px maximum width, constrained by the content stage/viewport.
@@ -327,7 +388,8 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   success/error responses are ignored after close, URL changes or retry. Text previews retain the
   200,000-character limit and cancel/release their stream reader on cleanup/completion; a response
   arriving after cleanup has its body cancelled without updating state. Other document read paths
-  have no remaining explicit AbortControllers. Upload and notification-write cancellation remain.
+  have no remaining explicit AbortControllers. Upload cleanup now uses the cooperative operation
+  guards from the 18 Dec follow-up; notification-write cancellation remains.
   Targeted lint and **11 fixture-only Chromium cases pass**: all three roles' delayed text/PDF
   close/switch flows, text/PDF retry, a late previous-document error, truncation and pending-stream
   cleanup. Zero read-signal aborts, page errors, unhandled rejections or runtime overlays. Baseline
@@ -338,9 +400,9 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 - **Phase 6 cleanup AbortError:** `ClientDocumentUploads.js` no longer aborts its read-only
   `/api/client-documents/mine` load during cleanup. This follows the existing Notifications,
   PassKeyGate and dashboard loader convention for the development error overlay. Effect-local
-  active and current-account guards discard late success/error/loading updates. Cleanup invalidates
-  the upload operation and clears the controller ref before cancelling an actual upload, so further
-  chunks and stale account updates remain blocked. Form design and server storage APIs are unchanged.
+  active and current-account guards discard late success/error/loading updates. The upload portion
+  was superseded on 18 Dec: cleanup invalidates the operation without native request abortion,
+  blocking later chunks/files and stale account updates. See the latest handoff for verification.
   Targeted ESLint, seven upload-transport checks and six fixture-only Chromium lifecycle cases pass:
   StrictMode close/reopen, small/chunked upload cancellation, stale previous-account success/error
   responses and role changes. Zero page errors, unhandled rejections or runtime overlays. Native
@@ -1857,8 +1919,8 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   component, add it to `getPageMap`, add a menu entry in `config.js`.
 - **`config.js`** sidebar per role:
   - superadmin: dashboard, companies, supervisors, users, logs, reports, profile
-  - supervisor: dashboard, rms, teams, clients, onboardingstatus, approvals, underreview, reports, notifications, submissions, documents, imattachments, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
-  - rm: dashboard, reports (Report), teams (Team, only when membership is confirmed), clients, registry, scheduled, onboardingstatus, submissions, documents, imattachments (Add Attachments), notifications, profile (Settings), userguide, help (sidebar groups: management, onboarding, submissions)
+  - supervisor: dashboard, clients, onboardingstatus, approvals, underreview, submissions, documents, imattachments, rms, teams, reports, notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management)
+  - rm: dashboard, clients, registry, scheduled, onboardingstatus, submissions, documents, imattachments (Add Attachments), reports (Report), teams (Team, only when membership is confirmed), notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management)
   - client: **dashboard, onboarding, submissions (Submitted Information), documents (Submitted Documents), profile (Settings), userguide, help**; the two submitted pages form the Submissions group.
 - **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable role-specific reference; client content in `clientHelpContent.js`), `UserGuidePage` (step-by-step screenshot tutorials; Compliance Officer content in `userGuideContent.js`, RM content in `rmUserGuideContent.js`, client content in `clientUserGuideContent.js`), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
 - **Shared logic**: `clientStatusShared.js` — `STATUS_LABELS`, `STATUS_COLORS`, `PHASE_CONFIG` (6 phases → 20/35/50/65/80/100 %), `PHASE_SECTIONS`, `getPhaseConfig`, `actionBtnStyle`, `ClientStatusBadge`, legacy modal style objects. `modalkit/` — see §9a.
@@ -1875,6 +1937,9 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   Topics use 14px labels, 22px icons and 13px counts. Once enabled, the magnifier dismisses on the
   next primary mouse/pen click, its toggle button or Escape; touch gestures remain available for sampling.
 - **Data fetching pattern**: each page `fetch("/api/...", { credentials: "include" })` in `useEffect`; global account state is in `UserContext`/`PreferencesContext`; `LanguageContext` supplies explicit UI translation. Pagination/filtering is client-side. `getDashboardPageSize` (`lib/dashboardPagination.js`) sets Compliance Officer (`supervisor`) and Investment Manager (`rm`) pages to 10 records and other paginated roles to 8. Both roles paginate Notifications at 10 records/events per page.
+- `GenericTable` preserves the selected page when fresh data arrives, including the Clients page's
+  three-second visible refresh. Search text/field, page size and explicit custom-filter reset keys
+  return to page 1; removed records clamp an invalid page to the final available page.
 - **Page loading**: `loading/DashboardPageLoading.js` wraps the keyed destination in the content
   stage; `useDashboardPageLoading` registers pending page data. The logo stays visible for at
   least 1200ms and as long as registered data is pending. The content is inert while covered.
@@ -1951,7 +2016,11 @@ Client sidebar → **Onboarding** (`OnboardingPage`): a timeline of Phase 0–6.
 `ClientSubmissionsPage` shows only the client's own saved phases (no staff accordion or pass key gate), with All Fields / Phase number / Phase name / Status search. `useSavedOnboarding` refreshes protected summaries/details; `buildSavedSubmissions` includes saved drafts, exact applicable values and recorded dates, with individual subsection completion states. Blank or legacy seeded profiles have no invented rows. Client **Edit** opens the matching saved form via `?menu=onboarding&phase=&section=`. The unfinished Notify action was removed; automatic notifications remain deferred. On-hold/cancelled status seals both submitted sections and onboarding, with Contact Investment Manager opening the system email app.
 
 All six phase data views share a 1200px maximum width, capped to the content stage, and have
-Use Magnifier immediately before the close cross. The saved-data lens preserves grouping,
+Search data before Use Magnifier and the close cross. Search matches saved labels/values and
+section/group headings, highlights matching rows in yellow and scrolls only the modal body.
+Enter/Shift+Enter cycle results; Escape clears a focused search before closing the modal.
+The header stacks when the actual card width is at most 760px, including tablet sidebar layouts.
+The saved-data lens preserves grouping,
 wrapping and theme; Escape dismisses it before closing the modal. Mobile controls sit above
 the title with Edit on a separate row. Saved answers and the onboarding form modal sizes are unchanged.
 
@@ -1966,6 +2035,9 @@ managers get physical copies in their own client folders; canonical file IDs/pri
 stable through organization and reassignment. Upload/assignment/delete operations synchronize the
 layout, with bounded reconciliation handling pending copies, renames and obsolete managed copies.
 `ClientDocumentUploads` sends small multipart requests or resumable chunks through protected APIs.
+Unmount/account changes invalidate its upload operation without calling native abort. The transport
+checks the operation before/after hashing and every request, stopping subsequent chunks/files and
+discarding stale results. An in-flight request may finish; reopening refreshes persisted documents.
 `documents.uploads` retains provider/file/folder IDs, owner/category/uploader, size/hash/status/version
 and approval/compliance metadata; `documents.history` preserves replaced/deleted record snapshots.
 API replacement and deletion do not add controls or alter existing review screens. See
@@ -2065,11 +2137,36 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 
 ## 10. Change log — what was done in the last four days
 
+### 18 Dec 2026 — Stop Phase 6 uploads safely during cleanup
+
+- Replaced the remaining cleanup-triggered upload abort with operation/account guards shared with
+  the transport, covering hashing, small uploads, resumable sessions/chunks and recovery/status reads.
+  Current requests can finish; later requests and stale success/error/audit updates are blocked.
+- Verified 19 transport regressions plus the 68 storage/23 onboarding offline cases, lint,
+  localization/guide integrity and an isolated production build; evidence is in the latest handoff.
+- All 12 actual-component StrictMode browser cases pass with no native document-request signal
+  aborts, unhandled rejections or runtime overlays; interrupted batches issue no further requests.
+
+### 18 Dec 2026 — Staff navigation order and stable Clients pagination
+
+- Reordered both staff menus to Dashboard, Onboarding, Submissions, Management and standalone
+  links, retaining the existing menu items and dropdown behavior.
+- Refreshed affected staff navigation guide images and corrected their capture group targets
+  and report-fixture import loader.
+- Fixed the reproduced Clients refresh/page-reset conflict through GenericTable's controlled
+  pagination: preserve valid pages during fresh reads; retain deliberate filter resets and clamp
+  pages when the result count shrinks. All 13 fixture browser groups, lint, localization/guide
+  integrity and the isolated production build pass; evidence is recorded in the latest handoff.
+
 ### 18 Dec 2026 — Find and highlight saved submission rows
 
 - Added compact modal search, local label/value/context matching, yellow row highlights,
   internal scroll-to-result, Enter navigation and clear/no-match states across all phase views.
 - Added accessible translated search labels/status/instructions and magnifier highlight copying.
+- Completed interrupted verification; fixed native Escape ordering and tablet header overflow
+  using a card-width container query. Refreshed submission guide images. All 44 browser groups,
+  lint, localization/guide checks and the final isolated production build pass. Restored the local
+  development server/cache after a build collision; port 3000 responds normally.
 
 ### 18 Dec 2026 — Standardize submission data-view width and magnifier
 
@@ -2168,7 +2265,8 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
   `SubmittedDocumentsPage.js`, covering the client/RM/CO views. Retained text stream cancellation,
   reader lock release, preview truncation, authenticated file checks, retry and existing layout.
 - Audited all `src` document-read paths: no additional read-fetch AbortControllers remain. Remaining
-  controllers cancel actual upload/notification mutations and were preserved.
+  controllers cancelled actual upload/notification mutations at this stage. Upload cleanup was
+  subsequently changed to cooperative operation guards on 18 Dec; see the latest handoff.
 - Targeted ESLint and 11 fixture-only browser cases pass for client/RM/CO, delayed text/PDF close
   and switch, both retry paths, late HTTP errors, text truncation and pending reader cancellation.
   Zero read-signal aborts/runtime errors/unhandled rejections/overlays. Baseline native Chromium
@@ -2181,7 +2279,8 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
   finish and ignore results after unmount, effect replacement or account changes. This addresses
   the reported `signal is aborted without reason` overlay at cleanup's `controller.abort()`.
 - Strengthened account guards around load success/error/finally and invalidated upload operation
-  state before cancelling its request. Actual upload cancellation and existing layouts are retained.
+  state before cancelling its request. Native upload abortion was subsequently replaced by the
+  cooperative request-boundary guards on 18 Dec; the original read-loader fix remains.
 - Targeted ESLint, the seven existing mocked upload-transport checks and six isolated Chromium
   lifecycle cases pass. Close/reopen no longer aborts read GETs; multipart/chunk cancellation remains
   active, with no second chunk sent after close. New-account data survives late old-account success

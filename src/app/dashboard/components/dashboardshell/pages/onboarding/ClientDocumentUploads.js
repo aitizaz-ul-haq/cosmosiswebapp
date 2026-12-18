@@ -32,7 +32,6 @@ export default function ClientDocumentUploads() {
   const [reload, setReload] = useState(0);
   const [category, setCategory] = useState("Identity");
   const inputRef = useRef(null);
-  const uploadController = useRef(null);
   const busy = useRef(false);
   const operation = useRef(0);
   const uploadIds = useRef(new WeakMap());
@@ -73,11 +72,8 @@ export default function ClientDocumentUploads() {
       active = false;
       operation.current += 1;
       busy.current = false;
-      // Read-only loads can finish; inactive/account guards discard their results.
-      // Aborting them during Strict Mode cleanup can trigger the dev error overlay.
-      const pendingUpload = uploadController.current;
-      uploadController.current = null;
-      pendingUpload?.abort();
+      // Let the current request settle without a native abort rejection. The
+      // invalidated operation blocks later upload requests and stale UI updates.
     };
   }, [identity, user?.role, reload]);
 
@@ -98,8 +94,6 @@ export default function ClientDocumentUploads() {
     const owner = identity;
     const files = [...selectedFiles];
     const remaining = [...files];
-    const controller = new AbortController();
-    uploadController.current = controller;
     const isCurrent = () => currentOperation === operation.current && identityRef.current === owner;
     busy.current = true;
     setUploading(true);
@@ -115,7 +109,7 @@ export default function ClientDocumentUploads() {
         if (uploadIds.current.get(files[index])?.category !== category) uploadIds.current.set(files[index], { id: crypto.randomUUID(), category });
         let data;
         try {
-          data = await uploadClientDocument(files[index], { uploadId: uploadIds.current.get(files[index]).id, signal: controller.signal, category });
+          data = await uploadClientDocument(files[index], { uploadId: uploadIds.current.get(files[index]).id, shouldContinue: isCurrent, category });
         } catch (error) {
           if (isCurrent() && error.status === 409 && ["ONBOARDING_PAUSED", "ONBOARDING_HALTED", "ONBOARDING_CANCELLED"].includes(error.code)) {
             setCanUpload(false);
@@ -125,9 +119,9 @@ export default function ClientDocumentUploads() {
           if (error.code === "UPLOAD_SESSION_EXPIRED") uploadIds.current.delete(files[index]);
           throw error;
         }
+        if (!isCurrent()) return;
         remaining.shift();
         uploaded += 1;
-        if (!isCurrent()) return;
         setDocuments(data.documents);
         window.dispatchEvent(new Event("cosmosis:onboarding-updated"));
         setSelectedFiles([...remaining]);
@@ -146,7 +140,6 @@ export default function ClientDocumentUploads() {
       if (isCurrent()) {
         busy.current = false;
         setUploading(false);
-        uploadController.current = null;
       }
     }
   };

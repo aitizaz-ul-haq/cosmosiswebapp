@@ -61,7 +61,7 @@ module.exports = async (h) => {
     await toggleButton.click(); await page.waitForTimeout(500);
     const group = page.locator(".menu-group-header").filter({ hasText: "Management" });
     await group.click(); await page.waitForTimeout(500);
-    await shot(page, "sidebar-groups", { highlight: [group], include: [page.locator(".menu-group").first()], pad: 25, aspect: 1.3 });
+    await shot(page, "sidebar-groups", { highlight: [group], include: [page.locator(".menu-group").filter({ has: group })], pad: 25, aspect: 1.3 });
     await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400);
     await page.getByRole("button", { name: "Open navigation", exact: true }).click(); await page.waitForTimeout(400);
     await shot(page, "sidebar-mobile", { include: [{ x: 0, y: 0, width: 390, height: 844 }], pad: 0, aspect: 390 / 844 });
@@ -136,7 +136,7 @@ module.exports = async (h) => {
     await goHome();
     const management = page.locator(".menu-group-header").filter({ hasText: "Management" });
     await management.click(); await page.waitForTimeout(400);
-    await shot(page, "teams-missing", { highlight: [management], include: [page.locator(".menu-group").first()], pad: 35, aspect: 1.3 });
+    await shot(page, "teams-missing", { highlight: [management], include: [page.locator(".menu-group").filter({ has: management })], pad: 35, aspect: 1.3 });
   });
 
 

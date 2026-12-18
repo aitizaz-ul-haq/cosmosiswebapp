@@ -1,6 +1,8 @@
 import { connectToDatabase } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
-import { blockedOnboardingResponse } from "@/lib/clientOnboardingAccess";
+import { blockedOnboardingResponse, clientOnboardingBlocked, clientOnboardingEditable, effectiveClientStatus } from "@/lib/clientOnboardingAccess";
+import { prepareFilledOnboardingPdf } from "./pdfDocument";
+import { filledFormDocument } from "./filledFormDocument";
 import ClientProfile from "@/models/ClientProfile";
 import User from "@/models/User";
 import { getDocumentProvider } from "@/lib/storage/documentProvider";
@@ -38,13 +40,16 @@ export function onboardingUploads(profile) {
 }
 export function serializeOnboarding(profile, { person = {}, assignedRm = null, client = false } = {}) {
   const forms = formsFromProfile(profile), uploads = onboardingUploads(profile);
+  const status = effectiveClientStatus(profile);
+  const formDocument = filledFormDocument(profile);
+  if (formDocument) uploads.push(formDocument);
   const context = { uploads, isJoint: profile.accountHolders?.isJoint || isJointAnswers(forms["1"]?.answers) };
-  const onboarding = deriveOnboardingState({ forms, ...context });
+  const onboarding = deriveOnboardingState({ forms, ...context, status, onboarding: profile.onboarding });
   const revision = Number.isSafeInteger(profile.onboardingForms?.revision) ? profile.onboardingForms.revision : 0;
   const base = { success: true, profileId: id(profile._id), userId: id(profile.userId), companyId: id(profile.companyId), companyName: profile.companyName || "",
     fullName: person.fullName || person.username || "", username: person.username || "", createdAt: dateString(profile.createdAt),
-    onboardingType: profile.onboardingType || "individual", status: profile.status, assignedRm, onboarding, revision, isJoint: context.isJoint === true };
-  if (client && profile.status !== "ongoing") return { ...base, ...blockedOnboardingResponse(profile.status) };
+    onboardingType: profile.onboardingType || "individual", status, assignedRm, onboarding, revision, isJoint: context.isJoint === true };
+  if (client && clientOnboardingBlocked(status)) return { ...base, ...blockedOnboardingResponse(status) };
   for (const definition of ONBOARDING_PHASES) {
     const saved = forms[String(definition.phase)];
     saved.sections = definition.sections.map((entry) => {
@@ -63,7 +68,7 @@ export async function readOnboarding(req) {
   if (profileId && !validId(profileId)) fail("A valid client profile is required.", 400);
   if (params.get("list") === "1") {
     if (actor.role === "client") fail("Forbidden", 403, "ONBOARDING_FORBIDDEN");
-    const profiles = await ClientProfile.find({ ...onboardingScope(actor), status: { $in: ["ongoing", "on_hold", "cancelled"] } }).select("+onboardingForms -storagePlacement").sort({ createdAt: -1 }).lean();
+    const profiles = await ClientProfile.find({ ...onboardingScope(actor), status: { $in: ["ongoing", "on_hold", "cancelled", "awaiting_verification", "completed"] } }).select("+onboardingForms -storagePlacement").sort({ createdAt: -1 }).lean();
     const people = profiles.length ? await User.find({ _id: { $in: profiles.map((profile) => profile.userId) }, companyId: actor.companyId, role: "client" }).select("_id fullName username").lean() : [];
     const byId = new Map(people.map((person) => [id(person._id), person]));
     return { success: true, clients: profiles.filter((profile) => byId.has(id(profile.userId))).map((profile) => {
@@ -110,7 +115,7 @@ function recordFromForms(forms, revision, now, snapshot = null) {
   };
 }
 export function prepareOnboardingUpdate(profile, input, now = new Date().toISOString()) {
-  if (profile.status !== "ongoing") { const blocked = blockedOnboardingResponse(profile.status); fail(blocked.error, 409, blocked.code); }
+  if (!clientOnboardingEditable(profile)) { const blocked = blockedOnboardingResponse(effectiveClientStatus(profile)); fail(blocked.error, 409, blocked.code); }
   if ((profile.onboardingType || "individual") !== "individual") fail("This onboarding form is unavailable for this account type.", 409, "ONBOARDING_TYPE_UNAVAILABLE");
   const currentRevision = Number.isSafeInteger(profile.onboardingForms?.revision) ? profile.onboardingForms.revision : 0;
   if (input.revision !== currentRevision) fail("Your form changed in another window. Reload the latest saved answers.", 409, "ONBOARDING_CONFLICT", { revision: currentRevision });
@@ -225,7 +230,11 @@ export async function saveOnboarding(req, body) {
   let prepared;
   try { prepared = prepareOnboardingUpdate(profile, input); }
   catch (error) { if (error.code === "ONBOARDING_CONFLICT") error.details.current = serializeOnboarding(profile, { person: actor, client: true }); throw error; }
-  if (input.phase === 6 && input.completePhase) await verifyFinalDocuments(profile);
+  if (input.phase === 6 && input.completePhase) {
+    await verifyFinalDocuments(profile);
+    const descriptor = await prepareFilledOnboardingPdf({ profile, snapshot: prepared.record.completedSnapshot, person: actor });
+    prepared.record.completedSnapshot.filledFormDocument = descriptor;
+  }
   const filter = { _id: profile._id, companyId: actor.companyId, userId: actor.id, status: "ongoing", onboardingType: profile.onboardingType || { $exists: false },
     ...(input.revision ? { "onboardingForms.revision": input.revision } : { $or: [{ "onboardingForms.revision": 0 }, { "onboardingForms.revision": { $exists: false } }] }),
   };
@@ -234,6 +243,7 @@ export async function saveOnboarding(req, body) {
   if (input.phase === 6 && input.completePhase) filter["documents.uploads"] = profile.documents?.uploads || [];
   const updated = await ClientProfile.findOneAndUpdate(filter, { $set: {
     onboardingForms: prepared.record, ...Object.fromEntries(Object.entries(prepared.onboarding).map(([key, value]) => [`onboarding.${key}`, value])),
+    ...(input.phase === 6 && input.completePhase ? { status: "awaiting_verification" } : {}),
     ...canonicalFormUpdates(prepared.forms), updatedByUserId: actor.id, updatedByNameSnapshot: actor.fullName || actor.username || "",
   } }, { new: true, runValidators: true }).select("+onboardingForms -storagePlacement").lean();
   if (!updated) {

@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { documentFilename, documentMime, validDocumentSize } from "@/lib/documentStorage";
 import { DOCUMENT_UPLOAD_HELP, MAX_DOCUMENT_BYTES } from "@/lib/documentUploadRules";
 import { normalizeClientDocuments } from "@/lib/clientDocuments";
+import { clientOnboardingEditable } from "@/lib/clientOnboardingAccess";
 import { normalizeDocumentCategory } from "@/lib/storage/documentCategories";
 import { getDriveStorage, StorageError } from "@/lib/storage/googleDriveStorage";
 import { resolveDocumentPlacement, synchronizeClientDocumentPlacement } from "@/lib/storage/documentPlacement";
@@ -21,7 +22,7 @@ const UUID = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 const SHA256 = /^[a-f\d]{64}$/i;
 const MIME_BY_EXTENSION = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", txt: "text/plain" };
-const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status documents.uploads documents.history documents.driveLayoutPending";
+const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status documents.uploads documents.history documents.driveLayoutPending onboardingForms.completedSnapshot.submittedAt";
 
 export class DocumentUploadError extends Error {
   constructor(message, status = 400, code = "UPLOAD_INVALID", retryable = false, details = {}) {
@@ -110,7 +111,7 @@ async function clientProfile(user, requireOngoing = true) {
   if (!account) fail("Your client account is unavailable.", 403);
   const profile = await ClientProfile.findOne({ userId: user.id, companyId: user.companyId }).select(PROFILE_FIELDS).lean();
   if (!profile) fail("Client profile not found.", 404);
-  if (requireOngoing && profile.status !== "ongoing") fail("Document uploads are available while your onboarding is in progress.", 409, "ONBOARDING_PAUSED");
+  if (requireOngoing && !clientOnboardingEditable(profile)) fail("Document uploads are available while your onboarding is in progress.", 409, "ONBOARDING_PAUSED");
   return profile;
 }
 
@@ -321,7 +322,7 @@ async function finalizeSession(user, session) {
     mimeType: verified.mimeType, sizeBytes: session.sizeBytes, uploadedAt: new Date(), uploadId: session.uploadId,
     sha256: verified.sha256, companyId: session.companyId, clientId: session.userId, category: session.category,
     uploadedBy: session.userId, status: "uploaded", version: replacement ? version(replacement) + 1 : 1 };
-  const query = { _id: session.profileId, userId: user.id, companyId: user.companyId, status: "ongoing", "documents.uploads.uploadId": { $ne: session.uploadId } };
+  const query = { _id: session.profileId, userId: user.id, companyId: user.companyId, status: "ongoing", "onboardingForms.completedSnapshot.submittedAt": null, "documents.uploads.uploadId": { $ne: session.uploadId } };
   let update = { $push: { "documents.uploads": upload }, $set: { "documents.driveLayoutPending": true } };
   if (replacement) {
     query["documents.uploads"] = { $elemMatch: { storageId: session.replaceStorageId,

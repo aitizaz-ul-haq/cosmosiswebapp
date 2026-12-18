@@ -11,7 +11,7 @@ import { ActionList, ActivityTable, Badge, DashboardHero, DonutProgress, EmptySt
 import { watchVisibleRefresh } from "@/lib/liveRefresh";
 
 const STATUS_LABELS = {
-  not_started: "Not Started", in_progress: "In Progress", submitted: "Under Review", approved: "Approved", rejected: "Changes Required",
+  not_started: "Not Started", in_progress: "In Progress", submitted: "Awaiting verification", approved: "Completed", rejected: "Changes Required",
 };
 
 function formatDate(value, withTime = false) {

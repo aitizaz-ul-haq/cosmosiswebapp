@@ -200,11 +200,12 @@ function PdfDocumentPreview({ url, name }) {
   return <div className="submitted-documents-preview"><iframe title={tUi("PDF document: {value0}", { value0: name })} src={url} referrerPolicy="no-referrer" tabIndex={-1} onError={() => setStatus("failed")} /></div>;
 }
 
-function DocumentViewerModal({ client, document, onClose }) {
+export function DocumentViewerModal({ client, document, onClose }) {
   const [imageFailed, setImageFailed] = useState(false);
   const url = safeDocumentUrl(document.url);
   const preview = inlinePreviewType(document);
-  const privatePdf = preview === "pdf" && url?.startsWith("/") && /^\/api\/client-documents\/file\/[a-f\d]{24}$/i.test(new URL(url, "https://documents.invalid").pathname);
+  const pdfPath = url?.startsWith("/") ? new URL(url, "https://documents.invalid").pathname : "";
+  const privatePdf = preview === "pdf" && (/^\/api\/client-documents\/file\/[a-f\d]{24}$/i.test(pdfPath) || pdfPath === "/api/client-onboarding/pdf");
   return createPortal(
     <ModalShell
       icon="file"

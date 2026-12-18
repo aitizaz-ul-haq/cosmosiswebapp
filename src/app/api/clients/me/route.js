@@ -4,7 +4,7 @@ import { verifyToken } from "@/lib/auth";
 import ClientProfile from "@/models/ClientProfile";
 import User from "@/models/User";
 import { deriveOnboardingState } from "@/lib/onboarding/contract";
-import { clientOnboardingBlocked } from "@/lib/clientOnboardingAccess";
+import { clientOnboardingBlocked, effectiveClientStatus } from "@/lib/clientOnboardingAccess";
 import { normalizeClientDocuments } from "@/lib/clientDocuments";
 
 export const dynamic = "force-dynamic";
@@ -60,13 +60,14 @@ export async function GET(req) {
     }
 
     const onboarding = deriveOnboardingState(profile);
-    const statusData = { success: true, status: profile.status, onboardingType: profile.onboardingType || "individual", onboarding, assignedRm };
+    const status = effectiveClientStatus(profile);
+    const statusData = { success: true, status, onboardingType: profile.onboardingType || "individual", onboarding, assignedRm };
     if (new URL(req.url).searchParams.get("view") === "status") return json(statusData);
     const { onboardingForms, storagePlacement, ...safeProfile } = profile;
     const documents = normalizeClientDocuments(profile).documents;
-    const visibleProfile = clientOnboardingBlocked(profile.status)
+    const visibleProfile = clientOnboardingBlocked(status)
       ? { _id: profile._id, userId: profile.userId, companyId: profile.companyId, companyName: profile.companyName, status: profile.status, updatedAt: profile.updatedAt, onboarding }
-      : { ...safeProfile, onboarding, documents: { passportUploaded: profile.documents?.passportUploaded === true, utilityBillUploaded: profile.documents?.utilityBillUploaded === true, uploads: documents.map((entry) => ({ ...entry, label: entry.name })) } };
+      : { ...safeProfile, status, onboarding, documents: { passportUploaded: profile.documents?.passportUploaded === true, utilityBillUploaded: profile.documents?.utilityBillUploaded === true, uploads: documents.map((entry) => ({ ...entry, label: entry.name })) } };
     return json({
       ...statusData,
       success: true,

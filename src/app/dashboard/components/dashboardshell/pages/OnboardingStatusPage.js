@@ -26,13 +26,13 @@ const CLOSE_MS = 800;
 const TIMELINE_PHASES = [{ phase: 0, name: "Prerequisites" }, ...PHASE_CONFIG];
 // Clients actively going through onboarding.
 // Approval pending / Register are set by the approval flow, so they are not selectable.
-const ENGAGED_STATUSES = new Set(["ongoing", "on_hold", "cancelled"]);
+const ENGAGED_STATUSES = new Set(["ongoing", "on_hold", "cancelled", "awaiting_verification", "completed"]);
 const STATUS_OPTIONS = [
   { value: "ongoing", label: "In progress", dot: "#34d399" },
   { value: "on_hold", label: "On hold", dot: "#fbbf24" },
   { value: "cancelled", label: "Cancelled", dot: "#f87171" },
 ];
-const STATUS_LABEL = Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label]));
+const STATUS_LABEL = { ...Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])), awaiting_verification: "Awaiting verification", completed: "Completed" };
 const SEARCH_FIELDS = ["fullName", "created", "rmRemarks", "status", "phase"];
 
 const formatCreated = (value) => {
@@ -625,7 +625,7 @@ function ClientRow({
             </>
           ) : (
             <>
-              {!isSupervisor && (
+              {!isSupervisor && !["awaiting_verification", "completed"].includes(row.statusKey) && (
                 <StatusMenu
                   current={row.statusKey}
                   busy={updating}

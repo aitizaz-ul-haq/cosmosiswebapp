@@ -10,9 +10,9 @@ export const DASHBOARD_PHASES = [
 
 export const clientId = (client) => String(client.profileId || client.userId || client._id || "");
 export const clientName = (client) => client.fullName || client.username || "Client";
-export const clientCompleted = (client) => client.onboarding?.status === "approved";
+export const clientCompleted = (client) => client.status === "completed" || client.onboarding?.status === "approved";
 export const clientUnderReview = (client) =>
-  client.status === "under_review" || client.onboarding?.status === "submitted";
+  client.status === "under_review" || client.status === "awaiting_verification" || client.onboarding?.status === "submitted";
 export const clientInProgress = (client) =>
   !clientCompleted(client) && !clientUnderReview(client) && client.status === "ongoing" &&
   (client.onboarding?.status === "in_progress" || (client.onboarding?.completedSteps || []).length > 0);
@@ -114,14 +114,14 @@ export function submissionRows(clients) {
       const phase = DASHBOARD_PHASES.find((item) => item.id === Math.max(...completedSteps, 1));
       const latest = Object.values(onboarding.sections || {}).flat().filter((section) => validDate(section.savedAt))
         .sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt))[0];
-      const status = onboarding.status === "approved" ? "Completed" : onboarding.status === "submitted" ? "Under Review" : latest?.status === "draft" ? "In Progress" : "Submitted";
+      const status = onboarding.status === "approved" ? "Completed" : onboarding.status === "submitted" ? "Awaiting verification" : latest?.status === "draft" ? "In Progress" : "Submitted";
       return {
         id: clientId(client), name: clientName(client), company: client.companyName || "—",
         manager: client.assignedToName || "—",
         title: `${String(client.onboardingType || "individual").replace(/^./, (letter) => letter.toUpperCase())} Account Application`,
         stage: onboarding.status === "submitted" || onboarding.status === "approved" ? "Final Review" : latest?.title || phase?.label || "—",
         date: onboarding.submittedAt || onboarding.approvedAt || latest?.savedAt || null, status,
-        tone: status === "Under Review" ? "violet" : "green",
+        tone: status === "Awaiting verification" ? "violet" : "green",
       };
     })
     .sort((a, b) => (validDate(b.date)?.getTime() || 0) - (validDate(a.date)?.getTime() || 0));

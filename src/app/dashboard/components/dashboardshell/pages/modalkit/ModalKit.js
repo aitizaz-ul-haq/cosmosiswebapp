@@ -189,6 +189,7 @@ export function StatusPill({ tone = "slate", status, icon, dot = false, children
 export const STATUS_TONES = {
   approval_pending: "amber",
   under_review: "violet",
+  awaiting_verification: "violet",
   register: "blue",
   awaiting_registry: "blue",
   scheduled: "blue",

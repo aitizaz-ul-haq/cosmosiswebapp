@@ -9,7 +9,7 @@ import { safeStorageError } from "@/lib/storage/googleDriveStorage";
 import { synchronizeClientDocumentPlacement } from "@/lib/storage/documentPlacement";
 import ClientProfile from "@/models/ClientProfile";
 import StorageCleanup from "@/models/StorageCleanup";
-import { clientOnboardingBlocked, blockedOnboardingResponse } from "@/lib/clientOnboardingAccess";
+import { clientOnboardingBlocked, clientOnboardingEditable, blockedOnboardingResponse } from "@/lib/clientOnboardingAccess";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,7 +30,7 @@ async function authorizedDocument(req, params, roles) {
     companyId: scope.companyFilter, "documents.uploads.storageId": storageId,
     ...(user.role === "client" ? { userId: user.id } : {}),
     ...(user.role === "rm" ? { $or: [{ assignedToUserId: user.id }, { sharedWithUserIds: user.id }] } : {}),
-  }).select("_id companyId userId status documents.uploads").lean();
+  }).select("_id companyId userId status documents.uploads onboardingForms.completedSnapshot.submittedAt").lean();
   const upload = profile?.documents?.uploads?.find((entry) => String(entry.storageId) === String(storageId));
   if (!profile || !upload) return { response: json({ error: "Document not found." }, 404) };
   if (user.role === "client" && clientOnboardingBlocked(profile.status)) return { response: json(blockedOnboardingResponse(profile.status), 409) };
@@ -83,7 +83,7 @@ export async function DELETE(req, { params }) {
     const resolved = await authorizedDocument(req, params, ["client"]);
     if (resolved.response) return resolved.response;
     const { user, profile, upload, storageId } = resolved;
-    if (profile.status !== "ongoing") return json({ error: "Document changes are available while your onboarding is in progress.", code: "ONBOARDING_PAUSED" }, 409);
+    if (!clientOnboardingEditable(profile)) return json({ error: "Document changes are available while your onboarding is in progress.", code: "ONBOARDING_PAUSED" }, 409);
     if (upload.storageProvider !== "google-drive") return json({ error: "Legacy documents are preserved and cannot be deleted through this endpoint." }, 409);
     if (!validId(String(upload.storageConnectionId || ""))) return json({ error: "This document's company storage reference must be verified before deletion.", code: "STORAGE_REFERENCE_UNBOUND" }, 503);
     await StorageCleanup.init();
@@ -93,7 +93,7 @@ export async function DELETE(req, { params }) {
       profileId: profile._id, storageId, reason: "deleted", status: "pending",
     } }, { upsert: true, new: true });
     const updated = await ClientProfile.findOneAndUpdate({
-      _id: profile._id, companyId: user.companyId, userId: user.id, status: "ongoing",
+      _id: profile._id, companyId: user.companyId, userId: user.id, status: "ongoing", "onboardingForms.completedSnapshot.submittedAt": null,
       "documents.uploads": { $elemMatch: { storageId, driveFileId: upload.driveFileId, version: upload.version || 1 } },
     }, { $pull: { "documents.uploads": { storageId } }, $push: { "documents.history": { ...upload, deletedAt: new Date(), deletedBy: user.id } },
       $set: { "documents.driveLayoutPending": true } }, { new: true, runValidators: true }).select("_id").lean();
