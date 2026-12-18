@@ -64,6 +64,14 @@ export const rmHelpSections = [
     ],
   },
   {
+    key: "verification", title: "Verification", icon: "listCheck",
+    description: "Review completed onboarding forms and documents, then save your final onboarding remarks.",
+    functions: [
+      { title: "Verify onboarding", action: "Choose Verify beside the client awaiting verification.", data: "Choose View beside a phase to review its saved information, or View Doc to open a submitted document." },
+      { title: "Complete verification", action: "Choose Complete, review all submitted phases and documents, and enter your final onboarding remarks.", data: "Final Onboarding Report", note: "Only the assigned Investment Manager can complete verification." },
+    ],
+  },
+  {
     key: "reports", title: "Report", icon: "file",
     description: "Client reports for your Compliance Officer.",
     functions: [

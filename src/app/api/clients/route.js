@@ -468,9 +468,9 @@ export async function DELETE(req) {
   try {
     await connectToDatabase();
 
-    let profile = await ClientProfile.findById(id).select("+onboardingForms").lean();
+    let profile = await ClientProfile.findById(id).lean();
     if (!profile) {
-      profile = await ClientProfile.findOne({ userId: id }).select("+onboardingForms").lean();
+      profile = await ClientProfile.findOne({ userId: id }).lean();
     }
 
     if (!profile) {
@@ -645,9 +645,9 @@ export async function PATCH(req) {
   try {
     await connectToDatabase();
 
-    let profile = await ClientProfile.findById(id).lean();
+    let profile = await ClientProfile.findById(id).select("+onboardingForms").lean();
     if (!profile) {
-      profile = await ClientProfile.findOne({ userId: id }).lean();
+      profile = await ClientProfile.findOne({ userId: id }).select("+onboardingForms").lean();
     }
 
     if (!profile) {
@@ -673,6 +673,10 @@ export async function PATCH(req) {
       ) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
       }
+    }
+
+    if ((hasStatus || hasOnboardingType) && ["awaiting_verification", "completed"].includes(effectiveClientStatus(profile))) {
+      return NextResponse.json({ error: "Submitted onboarding forms can no longer be edited.", code: "ONBOARDING_SUBMITTED" }, { status: 409 });
     }
 
     const update = {};
@@ -718,7 +722,8 @@ export async function PATCH(req) {
 
     const placementChanged = Boolean(assignedToUserId || hasShared);
     if (placementChanged) update["documents.driveLayoutPending"] = true;
-    await ClientProfile.findByIdAndUpdate(profile._id, update, { new: true });
+    const changed = await ClientProfile.findOneAndUpdate({ _id: profile._id, companyId: profile.companyId, status: profile.status }, { $set: update }, { new: true, runValidators: true }).select("_id").lean();
+    if (!changed) return NextResponse.json({ error: "The client status changed. Refresh and try again." }, { status: 409 });
 
     let storageSyncPending = false;
     if (placementChanged) {

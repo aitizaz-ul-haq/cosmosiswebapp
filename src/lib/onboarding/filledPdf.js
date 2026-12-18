@@ -8,7 +8,7 @@ const BOLD_FONT = path.join(FONT_ROOT, "Poppins-SemiBold.ttf");
 const PAGE = { width: 595.28, height: 841.89, margin: 34, footer: 30 };
 const GAP = 10;
 const CELL_WIDTH = (PAGE.width - PAGE.margin * 2 - GAP * 2) / 3;
-const INK = "263047", MUTED = "69738A", TEAL = "159C89", BORDER = "DCE3EC";
+const INK = "#263047", MUTED = "#69738A", TEAL = "#159C89", BORDER = "#DCE3EC";
 const clean = (value) => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
 const readableOption = (value) => ({ yes: "Yes", no: "No", discretionary: "Discretionary", execution_only: "Execution Only", none: "None", low: "Low", medium: "Medium", high: "High" }[value] || value);
 
@@ -35,7 +35,7 @@ export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person
   doc.registerFont("FormRegular", REGULAR_FONT);doc.registerFont("FormBold", BOLD_FONT);
   const chunks = [], layout = { pages: [], fields: [], headings: [], columnCount: 3 };
   const finished = new Promise((resolve, reject) => { doc.on("data", (chunk) => chunks.push(chunk));doc.on("end", () => resolve(Buffer.concat(chunks)));doc.on("error", reject); });
-  let y = 0, phase = null, phasePage = 0, sectionTitle = "";
+  let y = 0, phase = null, sectionTitle = "";
   const bottom = PAGE.height - PAGE.footer - 10;
   const font = (bold, size) => doc.font(bold ? "FormBold" : "FormRegular").fontSize(size);
   function wrap(text, width, size, bold = false) {
@@ -61,9 +61,9 @@ export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person
   function textLine(text, x, top, size, bold = false, color = INK, width = PAGE.width) {
     font(bold, size).fillColor(color).text(clean(text), x, top, { width, lineBreak: false, height: size * 1.7 });
   }
-  function page(continued = false) {
+  function page(continued = false, repeatSection = true) {
     if (layout.pages.length >= 2048) throw new Error("The completed onboarding form exceeds the PDF page limit.");
-    doc.addPage();phasePage += 1;
+    doc.addPage();
     const pageNumber = layout.pages.length + 1;
     layout.pages.push({ page: pageNumber, phase: phase.phase, continuation: continued });
     textLine("COSMOSIS", PAGE.margin, 25, 9, true, TEAL);
@@ -77,13 +77,13 @@ export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person
     const title = `Phase ${phase.phase}: ${phase.name}${continued ? " (continued)" : ""}`;
     for (const line of wrap(title, PAGE.width - PAGE.margin * 2, 15, true)) { textLine(line, PAGE.margin, y, 15, true, TEAL);y += 21; }
     y += 9;
-    if (continued && sectionTitle) heading(`${sectionTitle} (continued)`, true);
+    if (continued && repeatSection && sectionTitle) heading(`${sectionTitle} (continued)`, true);
     return pageNumber;
   }
   function heading(title, continuation = false) {
     const lines = wrap(title, PAGE.width - PAGE.margin * 2 - 16, 9, true), height = lines.length * 13 + 14;
-    if (y + height + 52 > bottom) page(true);
-    doc.roundedRect(PAGE.margin, y, PAGE.width - PAGE.margin * 2, height, 5).fill("EDF6F3");
+    if (y + height + 52 > bottom) page(true, false);
+    doc.roundedRect(PAGE.margin, y, PAGE.width - PAGE.margin * 2, height, 5).fill("#EDF6F3");
     lines.forEach((line, index) => textLine(line, PAGE.margin + 8, y + 6 + index * 13, 9, true, TEAL));
     layout.headings.push({ page: layout.pages.length, phase: phase.phase, title, continuation, y, height });
     y += height + 9;
@@ -106,7 +106,7 @@ export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person
     return parts;
   }
   function checkbox(x, top, choice) {
-    doc.lineWidth(.65).strokeColor(choice.selected ? TEAL : "8992A3");
+    doc.lineWidth(.65).strokeColor(choice.selected ? TEAL : "#8992A3");
     if (choice.radio) {
       doc.circle(x + 3, top + 5, 3).stroke();
       if (choice.selected) doc.circle(x + 3, top + 5, 1.6).fill(TEAL);
@@ -122,10 +122,10 @@ export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person
     const labelHeight = labels.length * 10.5;
     const bodyHeight = parts.slice(0, count).reduce((total, part) => total + part.height, 0);
     const height = 9 + labelHeight + 7 + bodyHeight + 9;
-    doc.roundedRect(x, y, CELL_WIDTH, height, 5).lineWidth(.6).fillAndStroke("FFFFFF", BORDER);
+    doc.roundedRect(x, y, CELL_WIDTH, height, 5).lineWidth(.6).fillAndStroke("#FFFFFF", BORDER);
     labels.forEach((line, index) => textLine(line, x + 9, y + 8 + index * 10.5, 7.5, true, MUTED, CELL_WIDTH - 18));
     const bodyTop = y + 9 + labelHeight + 6;
-    doc.moveTo(x + 9, bodyTop - 3).lineTo(x + CELL_WIDTH - 9, bodyTop - 3).lineWidth(.35).strokeColor("E9EDF2").stroke();
+    doc.moveTo(x + 9, bodyTop - 3).lineTo(x + CELL_WIDTH - 9, bodyTop - 3).lineWidth(.35).strokeColor("#E9EDF2").stroke();
     let lineY = bodyTop;
     for (const part of parts.slice(0, count)) {
       if (part.choice) checkbox(x + 9, lineY, part.choice);
@@ -158,7 +158,7 @@ export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person
   }
   const joint = isJointAnswers(snapshotAnswers(snapshot, 1));
   for (const definition of ONBOARDING_PHASES) {
-    phase = definition;phasePage = 0;sectionTitle = "";page(false);
+    phase = definition;sectionTitle = "";page(false);
     const answers = snapshotAnswers(snapshot, phase.phase);
     for (const section of phase.sections) {
       sectionTitle = section.title;heading(section.title);

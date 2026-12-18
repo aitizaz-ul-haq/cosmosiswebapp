@@ -91,6 +91,28 @@ async function main() {
     for (const index of [1, 2]) { const response = await read(index); assert.equal(response.status, 200); assert.equal(await response.text(), bytes.toString()); }
     assert.deepEqual(providerContexts, [1, 2].map((index) => ({ companyId: companies[index], connectionId: oid(71 + index) })));
   });
+  await check("awaiting/completed clients retain granted document review and counted private filled-form links", async () => {
+    const submittedAt = "2026-12-18T10:00:00.000Z";
+    for (const [index, status] of [[1, "awaiting_verification"], [2, "completed"]]) {
+      profiles[index].status = status;
+      profiles[index].onboardingForms = { revision: 21, completedSnapshot: { submittedAt,
+        phases: [1, 2, 3, 4, 5, 6].map((phase) => ({ phase, completedAt: submittedAt })),
+        filledFormDocument: { id: oid(500 + index), sizeBytes: 5000, pageCount: 9 },
+      } };
+      const response = await read(index); assert.equal(response.status, 200); assert.equal(await response.text(), bytes.toString());
+    }
+    const body = await (await list.GET(new Request("http://localhost/api/client-documents"))).json();
+    for (const index of [1, 2]) {
+      const row = body.clients.find((client) => client.userId === ids.clients[index]); assert.equal(row.documentCount, 2);
+      assert.equal(row.totalSizeBytes, bytes.length + 5000);
+      const pdf = row.documents.find((document) => document.kind === "filled_onboarding_form"); assert(pdf);
+      assert.equal(pdf.url, `/api/client-onboarding/pdf?profileId=${profiles[index]._id}`);
+    }
+    users[0].documentCompanyIds = [];metadataCalls = 0;
+    assert.equal((await read(1)).status, 404); assert.equal((await read(2)).status, 404);assert.equal(metadataCalls, 0);
+    const revoked = await (await list.GET(new Request("http://localhost/api/client-documents"))).json();
+    assert(!revoked.clients.some((client) => [ids.clients[1], ids.clients[2]].includes(client.userId)));
+  });
   await check("granted-company HEAD, range and download preserve private response behavior", async () => {
     const head = await files.HEAD(request(1), context(1)); assert.equal(head.status, 200); assert.equal(await head.text(), ""); assert.equal(streamCalls, 0);
     const range = await read(1, { headers: { Range: "bytes=3-9" } }); assert.equal(range.status, 206);

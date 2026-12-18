@@ -44,6 +44,7 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
   const [viewingDocument, setViewingDocument] = useState(null);
   const [serverTime, setServerTime] = useState("");
   const dialogRef = useRef(null);
+  const triggerRef = useRef(null);
   const remarksRef = useRef(null);
   const mounted = useRef(false);
   const savingRef = useRef(false);
@@ -56,7 +57,7 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
   const selectedPhase = phases.find((phase) => phase.phase === viewingPhase);
   const close = useCallback(() => { if (!savingRef.current) onClose(); }, [onClose]);
 
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => { mounted.current = true; triggerRef.current = document.activeElement; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     let active = true;
     setLoading(true);setLoadError("");
@@ -75,7 +76,6 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
   useEffect(() => {
     const dialog = viewingDocument ? document.querySelector(".submitted-documents-viewer-overlay .mk-card") : dialogRef.current;
     if (!dialog) return undefined;
-    const trigger = document.activeElement;
     const main = document.querySelector("main.site-main"), previousInert = main?.inert;
     if (main) main.inert = true;
     const focusables = () => [...dialog.querySelectorAll('button, input, select, textarea, a[href], [tabindex]')]
@@ -96,7 +96,7 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
       requestAnimationFrame(() => {
         if (document.querySelector("[data-verification-dialog]")) return;
         const replacement = [...document.querySelectorAll("[data-verification-client]")].find((element) => element.dataset.verificationClient === profileId && element.dataset.verificationMode === mode);
-        const target = trigger?.isConnected ? trigger : replacement || document.querySelector('.verification-table input[type="search"]');
+        const target = triggerRef.current?.isConnected ? triggerRef.current : replacement || document.querySelector('.verification-table input[type="search"]');
         if (!target?.closest("[inert]")) target?.focus({ preventScroll: true });
       });
     };

@@ -90,7 +90,7 @@ function completedProfile() {
   }
   const uploads = [{ storageId: oid(100), storageProvider: 'gridfs', originalName: 'Example Identity.pdf', category: 'Identity', mimeType: 'application/pdf', sizeBytes: 100, uploadedAt: when },
     { storageId: oid(101), storageProvider: 'gridfs', originalName: 'Example Address.pdf', category: 'Proof of Address', mimeType: 'application/pdf', sizeBytes: 120, uploadedAt: when }];
-  const profile = { _id: ids.profile, userId: ids.client, companyId: ids.company, companyName: 'Invented Company', assignedToUserId: ids.manager, sharedWithUserIds: [ids.shared], status: 'awaiting_verification', onboardingType: 'individual', accountHolders: { isJoint: false }, documents: { uploads }, onboardingForms: {
+  const profile = { _id: ids.profile, userId: ids.client, companyId: ids.company, companyName: 'Invented Company', createdByUserId: ids.manager, assignedToUserId: ids.manager, sharedWithUserIds: [ids.shared], status: 'awaiting_verification', onboardingType: 'individual', accountHolders: { isJoint: false }, documents: { uploads }, onboardingForms: {
     schemaVersion: 1, revision: 21,
     phases: contract.ONBOARDING_PHASES.map(phase => { const saved = forms[String(phase.phase)];return { phase: phase.phase, answers: Object.entries(saved.answers).map(([name, value]) => ({ name, value })), sections: saved.sections.map(({ index, savedAt, completedAt }) => ({ index, savedAt, completedAt })), savedAt: when, completedAt: when }; }),
     completedSnapshot: { schemaVersion: 1, submittedAt: when,
@@ -209,6 +209,18 @@ async function check(name, run) { reset();await run();checks++;console.log(`ok $
    await api.POST(req('POST', input()));const Model = createServerModuleLoader()('src/models/ClientProfile.js').default;
    assert.equal(Model.schema.path('onboardingVerification').options.select, false);
    const profile = new Model(state.profiles[0]);await profile.validate();assert.equal(profile.onboardingVerification.phases.length, 6);assert.equal(profile.onboardingVerification.documents.length, 3);
+ });
+ await check('actual mongoose update casting and query validators preserve every embedded immutable report field', async () => {
+   await api.POST(req('POST', input()));const Model = createServerModuleLoader()('src/models/ClientProfile.js').default;
+   const report = clone(state.profiles[0].onboardingVerification);
+   const query = Model.findOneAndUpdate({ _id: ids.profile, status: 'awaiting_verification', 'onboardingVerification.reportId': { $exists: false } }, {
+     $set: { status: 'completed', onboardingVerification: report, 'onboarding.status': 'approved', 'onboarding.approvedAt': new Date() },
+   }, { new: true, runValidators: true });
+   const cast = query._castUpdate(query.getUpdate());
+   assert.equal(String(cast.$set.onboardingVerification.reportId), report.reportId);
+   assert.equal(cast.$set.onboardingVerification.remarks, report.remarks);assert.equal(cast.$set.onboardingVerification.phases.length, 6);assert.equal(cast.$set.onboardingVerification.documents.length, 3);
+   assert(cast.$set.onboardingVerification.completedAt instanceof Date);assert.equal(cast.$set.status, 'completed');
+   await query.validate(cast, query.getOptions(), false);
  });
  console.log(`Passed ${checks} onboarding verification groups; no live data or network used.`);
 })().catch(error => { console.error(error);process.exitCode = 1; });

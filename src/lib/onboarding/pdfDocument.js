@@ -7,6 +7,7 @@ const validId = (value) => /^[a-f\d]{24}$/i.test(String(value || ""));
 const id = (value) => String(value?._id || value || "");
 function stable(value) {
   if (value instanceof Date) return value.toISOString();
+  if (value && typeof value.toHexString === "function") return value.toHexString();
   if (Array.isArray(value)) return value.map(stable);
   if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((key) => [key, stable(value[key])]));
   return value;

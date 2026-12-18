@@ -8,6 +8,11 @@ Nemesis Asset Management now uses a company-owned, encrypted Google Drive config
 
 Future companies can register without storage or connect their own Google Drive through the existing Super Admin company forms. Runtime document operations select a company's protected connection; there is no fallback to Nemesis or to global refresh-token/root variables.
 
+The generated **Filled Onboarding Form.pdf** added on final submission is a separate private
+application artifact stored in MongoDB and bound to the immutable submitted snapshot. It is included
+in Submitted Documents without changing the Drive provider used for client uploads. See
+[Completed onboarding and verification](onboarding-verification.md).
+
 ## Configuration and encryption
 
 Global server configuration remains:

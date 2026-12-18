@@ -5,6 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const babel = require("next/dist/compiled/babel/bundle");
 const { loadServerModule } = require("./lib/load-server-module.cjs");
+const { completeProfile } = require("./check-onboarding-persistence.cjs");
 const root = path.resolve(__dirname, "..");
 function uiModule(file) {
   const exports = {};
@@ -60,5 +61,15 @@ check("timeline subsections use individual recorded states", () => {
 });
 check("missing completion dates never display the Unix epoch", () => {
   for (const value of [undefined, null, "", "invalid"]) assert.equal(formatCompletedAt(value), "—");
+});
+check("awaiting/completed saved phases keep every subsection and protected filled-form document link", () => {
+  const profile = completeProfile(), pdf = { id: "filled-form-example", name: "Filled Onboarding Form.pdf", category: "Filled Onboarding Form", sizeBytes: 4567, url: `/api/client-onboarding/pdf?profileId=${profile._id}` };
+  const uploads = [...profile.documents.uploads.map((upload) => ({ id: String(upload.storageId), name: upload.originalName, category: upload.category, sizeBytes: upload.sizeBytes, url: `/api/client-documents/file/${upload.storageId}` })), pdf];
+  for (const status of ["awaiting_verification", "completed"]) {
+    const phases = buildSavedSubmissions({ ...profile, status, uploads }); assert.equal(phases.length, 6);
+    assert(phases.every((phase) => phase.completed && phase.completedAt)); assert.equal(phases.reduce((total, phase) => total + phase.sections.length, 0), 21);
+    const documents = phases[5].sections[0].fields.filter((field) => field.key.startsWith("document:")); assert.equal(documents.length, 3);
+    assert.equal(documents.find((field) => field.label === "Filled Onboarding Form.pdf").url, pdf.url);
+  }
 });
 console.log(`Saved submissions checks passed: ${checks} cases.`);

@@ -60,6 +60,7 @@ const load = createServerModuleLoader({ overrides: {
     if (state.providerFailure) throw new Error("upstream secret-token must not leak");
     return { companyId: options.companyId, clientId: ids.client, profileId: ids.profile, storageId: upload.storageId, sizeBytes: 10, storageConnectionId: upload.storageConnectionId, folderId: upload.driveFolderId };
   } }) },
+  "./pdfDocument": { prepareFilledOnboardingPdf: async ({ profile, snapshot }) => ({ id: oid(102), name: "Filled Onboarding Form.pdf", kind: "filled_onboarding_form", category: "Filled Onboarding Form", storageProvider: "generated", previewType: "pdf", mimeType: "application/pdf", sizeBytes: 1024, uploadedAt: snapshot.submittedAt, sha256: "a".repeat(64), url: `/api/client-onboarding/pdf?profileId=${profile._id}` }) },
   "next/server": { NextResponse: { json: (body, options) => Response.json(body, options) } },
 } });
 const contract = load("src/lib/onboarding/contract.js");
@@ -164,8 +165,19 @@ async function main() {
    assert.equal(completed.onboardingForms.completedSnapshot.phases[0].answers.find((answer) => answer.name === "dailyNewsWrapUp").value, false);
  });
  await check("earlier editing invalidates downstream completion while preserving saved answers", () => {
-   const profile = advanceAll(); const result = service.prepareOnboardingUpdate(profile, service.validateOnboardingInput({ phase: 1, section: 0, answers: { "holder1.forenames": "Edited real answer" }, revision: profile.onboardingForms.revision }));
+   const profile = advanceAll(); profile.onboardingForms.completedSnapshot = null; profile.onboardingForms.phases[5].completedAt = null; const result = service.prepareOnboardingUpdate(profile, service.validateOnboardingInput({ phase: 1, section: 0, answers: { "holder1.forenames": "Edited real answer" }, revision: profile.onboardingForms.revision }));
    assert.equal(result.onboarding.progress, 0); assert.equal(result.record.completedSnapshot, null); assert(result.forms[3].answers["fp.netWorth"]); assert(result.forms[6].sections.every((section) => !section.completedAt));
+ });
+ await check("submitted and verified forms stay readable but cannot be edited", async () => {
+   for (const status of ["ongoing", "awaiting_verification", "completed"]) {
+     reset(); const profile = advanceAll(); profile.status = status;
+     if (status === "completed") profile.onboarding.approvedAt = "2026-01-03T00:00:00.000Z";
+     state.profiles[0] = profile;
+     const read = await api.GET(req("GET")); assert.equal(read.status, 200);
+     const data = await read.json(); assert.equal(Object.keys(data.forms).length, 6); assert.equal(data.status, status === "ongoing" ? "awaiting_verification" : status);
+     assert.equal((await api.PATCH(req("PATCH", { phase: 1, section: 0, revision: profile.onboardingForms.revision, answers: { "holder1.forenames": "Should remain sealed" } }))).status, 409);
+   }
+   assert.equal(state.writes, 0);
  });
  await check("phase6 needs actual categorized documents and checked confirmations", () => {
    const answers = { "docs.passport": true, "docs.utilityBill": true, "docs.notes": "No additional documents" };
@@ -177,21 +189,21 @@ async function main() {
    const profile = advanceAll(); profile.onboardingForms.completedSnapshot = null;
    profile.onboardingForms.phases[5].completedAt = null; profile.onboardingForms.phases[5].sections[0].completedAt = null;
    state.profiles[0] = profile;
-   const response = await api.PATCH(req("PATCH", { phase: 6, section: 0, answers: {}, revision: profile.onboardingForms.revision, completePhase: true })); assert.equal(response.status, 200); assert.equal(state.metadataCalls, 2); assert.equal((await response.json()).onboarding.progress, 100);
+   const response = await api.PATCH(req("PATCH", { phase: 6, section: 0, answers: {}, revision: profile.onboardingForms.revision, completePhase: true })); assert.equal(response.status, 200); assert.equal(state.metadataCalls, 2); const body = await response.json(); assert.equal(body.onboarding.progress, 100); assert.equal(body.status, "awaiting_verification"); assert.equal(body.uploads.filter((document) => document.kind === "filled_onboarding_form").length, 1);
  });
  await check("provider failures are sanitized and cannot finalize a form", async () => {
-   const profile = advanceAll(); profile.onboardingForms.phases[5].completedAt = null; state.profiles[0] = profile; state.providerFailure = true;
+   const profile = advanceAll(); profile.onboardingForms.completedSnapshot = null; profile.onboardingForms.phases[5].completedAt = null; state.profiles[0] = profile; state.providerFailure = true;
    const response = await api.PATCH(req("PATCH", { phase: 6, section: 0, answers: {}, revision: profile.onboardingForms.revision, completePhase: true })); assert.equal(response.status, 503); assert(!(await response.text()).includes("secret-token")); assert.equal(state.writes, 0);
  });
  await check("document deletion/replacement during final save defeats the snapshot commit", async () => {
-   const profile = advanceAll(); profile.onboardingForms.phases[5].completedAt = null; state.profiles[0] = profile;
+   const profile = advanceAll(); profile.onboardingForms.completedSnapshot = null; profile.onboardingForms.phases[5].completedAt = null; state.profiles[0] = profile;
    state.beforeWrite = () => { state.profiles[0].documents.uploads.pop(); };
    assert.equal((await api.PATCH(req("PATCH", { phase: 6, section: 0, answers: {}, revision: profile.onboardingForms.revision, completePhase: true }))).status, 409); assert.equal(state.writes, 0);
  });
  await check("staff lists contain progress only; answers and uploads require an authorized detail read", async () => {
    state.profiles[0] = advanceAll(); const response = await api.GET(req("GET", null, "officer", "?list=1")); const body = await response.json();
    assert.equal(response.headers.get("cache-control"), "private, no-store"); assert.equal(body.clients.length, 1); assert(!Object.hasOwn(body.clients[0], "forms")); assert(!Object.hasOwn(body.clients[0], "uploads")); assert(body.clients[0].phases.every((phase) => phase.sections.every((part) => part.fields.length === 0)));
-   const detail = await (await api.GET(req("GET", null, "officer", `?profileId=${ids.profile}`))).json(); assert(detail.forms[1].answers["holder1.forenames"]); assert.equal(detail.phases[5].sections[0].fields.filter((field) => field.url).length, 2);
+   const detail = await (await api.GET(req("GET", null, "officer", `?profileId=${ids.profile}`))).json(); assert(detail.forms[1].answers["holder1.forenames"]); assert.equal(detail.phases[5].sections[0].fields.filter((field) => field.url).length, 3);
  });
  await check("submission display hides inactive conditional answers and derives completion honestly", () => {
    const profile = advanceAll(); const forms = contract.formsFromProfile(profile); forms[1].answers["holder1.spouseName"] = "Previously entered spouse";

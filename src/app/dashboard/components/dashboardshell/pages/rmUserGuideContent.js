@@ -13,6 +13,7 @@ const SECTIONS = {
   registry: "Awaiting Registry",
   scheduled: "Scheduled",
   onboarding: "Onboarding Status",
+  verification: "Verification",
   reports: "Report",
   teams: "Team",
   information: "Client Information",
@@ -79,6 +80,25 @@ const paginationTopic = (id, title, section, openingSteps, image) => ({
 });
 
 export const rmUserGuideTopics = [
+  {
+    id: "verification-review", title: "How to review a completed onboarding", section: SECTIONS.verification, tone: TONES.info,
+    keywords: ["verification", "submitted", "phase", "documents", "filled form", "pdf"],
+    steps: [
+      step("verification-queue", "Open Verification in the Onboarding dropdown."),
+      step("verification-queue", "Choose Verify beside the client awaiting verification."),
+      step("verification-review", "Choose View beside a phase to review its saved information, or View Doc to open a submitted document."),
+    ],
+  },
+  {
+    id: "verification-complete", title: "How to complete verification and save the final report", section: SECTIONS.verification, tone: TONES.approve,
+    keywords: ["complete", "verification", "final report", "remarks", "finish", "onboarding"],
+    steps: [
+      step("verification-queue", "Only the assigned Investment Manager can complete verification."),
+      step("verification-complete", "Choose Complete, review all submitted phases and documents, and enter your final onboarding remarks."),
+      step("verification-complete", "Choose Complete verification to save the Final Onboarding Report and mark onboarding Completed."),
+      step("verification-final", "Use the Completed status filter to reopen the saved Final Onboarding Report."),
+    ],
+  },
   // ---- Dashboard
   {
     id: "dashboard-overview",

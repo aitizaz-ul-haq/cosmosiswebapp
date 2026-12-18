@@ -69,6 +69,14 @@ export const complianceHelpSections = [
     ],
   },
   {
+    key: "verification", title: "Verification", icon: "listCheck",
+    description: "Review completed onboarding forms and documents, and contact the assigned Investment Manager.",
+    functions: [
+      { title: "Verify onboarding", action: "Choose Verify beside the client awaiting verification.", data: "Choose View beside a phase to review its saved information, or View Doc to open a submitted document." },
+      { title: "Contact Investment Manager", action: "Choose Contact Investment Manager to open an email addressed to the client's assigned Investment Manager.", data: "Investment Manager" },
+    ],
+  },
+  {
     key: "approvals", title: "Pending Approvals", icon: "checkCircle",
     description: "Inspect new clients and approve them or move them into review.",
     functions: [

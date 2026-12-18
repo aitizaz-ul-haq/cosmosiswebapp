@@ -116,6 +116,9 @@ const ClientProfile = {
   findById: (id) => queryFor(() => state.profiles, { _id: id }, true),
   findOneAndUpdate(filter, update) {
     if (state.databaseFailure) throw new Error("Invented database failure");
+    if (state.beforeMetadataWrite && (Object.hasOwn(update.$push || {}, "documents.uploads") || Object.hasOwn(update.$set || {}, "documents.uploads.$"))) {
+      const hook = state.beforeMetadataWrite; state.beforeMetadataWrite = null; hook();
+    }
     const record = state.profiles.find((entry) => matches(entry, filter));
     if (record) {
       applyUpdate(record, update, filter);
@@ -250,7 +253,7 @@ function loader(custom = {}, environment = {}) {
 function reset() {
   databaseCalls = 0;
   session = actor();
-  Object.assign(state, { files: [], uploads: [], deleted: [], downloads: [], metadataWrites: 0, databaseFailure: false, storageFailure: false, acknowledgementFailure: false, sessions: [], cleanups: [], replicas: [], errors: [] });
+  Object.assign(state, { files: [], uploads: [], deleted: [], downloads: [], metadataWrites: 0, databaseFailure: false, storageFailure: false, acknowledgementFailure: false, beforeMetadataWrite: null, sessions: [], cleanups: [], replicas: [], errors: [] });
   state.users = [
     { _id: ids.client, fullName: "Fictional Client", username: "fixture.client", companyId: ids.company, role: "client", isActive: true },
     { _id: ids.otherClient, fullName: "Other Fictional Client", username: "fixture.other", companyId: ids.company, role: "client", isActive: true },
@@ -387,6 +390,29 @@ async function main() {
     state.users[0].isActive = false; assert.equal((await mine.GET(request())).status, 403);
     state.users[0].isActive = true; state.users[0].companyId = ids.otherCompany; assert.equal((await mine.GET(request())).status, 403);
   });
+  await check("awaiting and completed own documents remain readable with a counted filled-form PDF and disabled uploads", async () => {
+    const submittedAt = "2026-12-18T10:00:00.000Z";
+    state.profiles[0].onboardingForms = { revision: 21, completedSnapshot: { submittedAt,
+      phases: [1, 2, 3, 4, 5, 6].map((phase) => ({ phase, completedAt: submittedAt })),
+      filledFormDocument: { id: oid(2500), sizeBytes: 4567, sha256: "a".repeat(64), pageCount: 9 },
+    } };
+    for (const status of ["awaiting_verification", "completed", "ongoing"]) {
+      state.profiles[0].status = status;
+      const result = await readJson(await mine.GET(request()));
+      assert.equal(result.status, 200); assert.equal(result.body.canUpload, false); assert.equal(result.body.documentCount, 1);
+      assert.equal(result.body.totalSizeBytes, 4567); assert.equal(result.body.unknownSizeCount, 0);
+      const pdf = result.body.documents[0]; assert.equal(pdf.name, "Filled Onboarding Form.pdf"); assert.equal(pdf.kind, "filled_onboarding_form");
+      assert.equal(pdf.previewType, "pdf"); assert.equal(pdf.url, `/api/client-onboarding/pdf?profileId=${ids.profile}`);
+      assert.equal(state.profiles[0].documents.uploads.length, 0);
+      session = actor("rm"); const staffResult = await readJson(await staff.GET(request()));
+      assert.equal(staffResult.body.clients.find((client) => client.profileId === ids.profile).documentCount, 1);
+      session = actor();
+    }
+    delete state.profiles[0].onboardingForms.completedSnapshot.filledFormDocument;
+    const legacy = await readJson(await mine.GET(request())); assert.equal(legacy.body.documentCount, 1);
+    assert.equal(legacy.body.unknownSizeCount, 1); assert.equal(legacy.body.totalSizeBytes, null); assert.equal(legacy.body.documents[0].sizeBytes, null);
+    assert.equal(state.metadataWrites, 0);
+  });
   await check("paused, cancelled and unavailable clients cannot list their submitted documents", async () => {
     for (const [status, code] of [["on_hold", "ONBOARDING_HALTED"], ["cancelled", "ONBOARDING_CANCELLED"], ["scheduled", "ONBOARDING_UNAVAILABLE"]]) {
       state.profiles[0].status = status;
@@ -419,6 +445,18 @@ async function main() {
     assert.equal(state.downloads.length, 0);
     state.profiles[0].status = "ongoing";
     assert.equal((await fileRequest()).status, 200);
+  });
+  await check("awaiting/completed documents preserve private GET HEAD and range access while deletion is sealed", async () => {
+    const file = seedFile();
+    for (const status of ["awaiting_verification", "completed"]) {
+      state.profiles[0].status = status;
+      const read = await fileRequest(); assert.equal(read.status, 200); assert.equal(await read.text(), file.bytes.toString());
+      const head = await files.HEAD(request(`/api/client-documents/file/${ids.storage}`), { params: { id: ids.storage } }); assert.equal(head.status, 200); assert.equal(head.body, null);
+      const range = await fileRequest({ headers: { Range: "bytes=0-3" } }); assert.equal(range.status, 206); assert.equal(await range.text(), "%PDF");
+      const removed = await readJson(await files.DELETE(request(`/api/client-documents/file/${ids.storage}`, { method: "DELETE" }), { params: { id: ids.storage } }));
+      assert.equal(removed.status, 409); assert.equal(removed.body.code, "ONBOARDING_PAUSED");
+      assert.equal(state.profiles[0].documents.uploads.length, 1); assert.equal(state.deleted.length, 0);
+    }
   });
   await check("protected document reads reject missing sessions, invalid IDs and forbidden roles", async () => {
     seedFile(); session = null; assert.equal((await fileRequest()).status, 401);
@@ -720,6 +758,29 @@ async function main() {
     for (const identity of [actor("rm"), actor("supervisor"), actor("superadmin"), actor("client", { id: "bad" }), actor("client", { companyId: ids.otherCompany })]) await assert.rejects(api.initializeDocumentUpload(identity, input), (error) => [403, 404].includes(error.status));
     for (const changes of [{ sizeBytes: 0 }, { sizeBytes: 20 * 1024 * 1024 + 1 }, { name: "active.svg" }, { sha256: "wrong" }, { category: "../Other Tenant" }, { uploadId: "invalid" }, { replaceStorageId: "bad" }]) await assert.rejects(api.initializeDocumentUpload(actor(), { ...input, ...changes }));
     assert.equal(fixture.calls.requests.length, 0); assert.equal(state.metadataWrites, 0); assert.equal(state.sessions.length, 0);
+  });
+  await check("submitted lifecycle states and legacy submitted snapshots seal new uploads before provider work", async () => {
+    const { api, fixture } = uploadHarness(), bytes = Buffer.from("Invented upload after submission"), input = uploadInput(bytes);
+    for (const status of ["awaiting_verification", "completed", "ongoing"]) {
+      state.profiles[0].status = status;
+      state.profiles[0].onboardingForms = { completedSnapshot: { submittedAt: "2026-12-18T10:00:00.000Z" } };
+      await assert.rejects(api.initializeDocumentUpload(actor(), input), (error) => error.status === 409 && error.code === "ONBOARDING_PAUSED");
+      await assert.rejects(api.uploadSmallDocument(actor(), { bytes, name: input.name, uploadId: input.uploadId, category: input.category }), (error) => error.status === 409);
+    }
+    assert.equal(fixture.calls.requests.length, 0); assert.equal(state.metadataWrites, 0); assert.equal(state.sessions.length, 0);
+  });
+  await check("a concurrent final submission seals the upload commit even after Drive accepted its bytes", async () => {
+    for (const status of ["awaiting_verification", "ongoing"]) {
+      reset(); const { api, fixture } = uploadHarness(), bytes = Buffer.from("Invented upload racing final submission"), start = await api.initializeDocumentUpload(actor(), uploadInput(bytes));
+      state.beforeMetadataWrite = () => {
+        state.profiles[0].status = status;
+        state.profiles[0].onboardingForms = { completedSnapshot: { submittedAt: "2026-12-18T10:00:00.000Z" } };
+      };
+      await assert.rejects(api.receiveDocumentChunk(actor(), start.uploadSessionId, { bytes, start: 0, total: bytes.length }), (error) => error.status === 409 && error.code === "UPLOAD_CONFLICT");
+      assert.equal(state.metadataWrites, 0); assert.equal(state.profiles[0].documents.uploads.length, 0);
+      assert.equal(state.profiles[0].status, status); assert.equal(fixture.files.size, 4);
+      assert(fixture.calls.deletes.includes(state.sessions[0].driveFileId));
+    }
   });
   await check("small uploads store Drive metadata atomically and retries do not create duplicate files", async () => {
     const { api, fixture } = uploadHarness(), bytes = Buffer.from("Dummy stored content"), input = uploadInput(bytes);

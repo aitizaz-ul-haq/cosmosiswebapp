@@ -262,5 +262,104 @@
     "Formulário de integração preenchido",
     "Ifyllt onboardingformulär",
     "Doldurulmuş müşteri kabul formu"
+  ],
+  "How to review a completed onboarding": [
+    "So prüfen Sie ein abgeschlossenes Onboarding",
+    "Comment examiner une intégration terminée",
+    "Cómo revisar una incorporación completada",
+    "Come esaminare un onboarding completato",
+    "Jak przejrzeć zakończone wdrożenie",
+    "Een voltooide onboarding beoordelen",
+    "Como analisar uma integração concluída",
+    "Så granskar du en slutförd onboarding",
+    "Tamamlanmış müşteri kabulü nasıl incelenir"
+  ],
+  "How to complete verification and save the final report": [
+    "So schließen Sie die Prüfung ab und speichern den Abschlussbericht",
+    "Comment terminer la vérification et enregistrer le rapport final",
+    "Cómo completar la verificación y guardar el informe final",
+    "Come completare la verifica e salvare la relazione finale",
+    "Jak zakończyć weryfikację i zapisać raport końcowy",
+    "Verificatie voltooien en het eindrapport opslaan",
+    "Como concluir a verificação e guardar o relatório final",
+    "Så slutför du verifieringen och sparar slutrapporten",
+    "Doğrulama nasıl tamamlanır ve nihai rapor nasıl kaydedilir"
+  ],
+  "Open Verification in the Onboarding dropdown.": [
+    "Öffnen Sie Prüfung im Dropdown Onboarding.",
+    "Ouvrez Vérification dans le menu déroulant Intégration.",
+    "Abra Verificación en el menú desplegable Incorporación.",
+    "Apri Verifica nel menu a discesa Onboarding.",
+    "Otwórz Weryfikację w menu rozwijanym Wdrożenie.",
+    "Open Verificatie in het vervolgkeuzemenu Onboarding.",
+    "Abra Verificação no menu pendente Integração.",
+    "Öppna Verifiering i rullgardinsmenyn Onboarding.",
+    "Müşteri Kabulü açılır menüsünden Doğrulama bölümünü açın."
+  ],
+  "Choose Verify beside the client awaiting verification.": [
+    "Wählen Sie Prüfen neben dem Kunden, dessen Prüfung aussteht.",
+    "Choisissez Vérifier à côté du client en attente de vérification.",
+    "Elija Verificar junto al cliente pendiente de verificación.",
+    "Seleziona Verifica accanto al cliente in attesa di verifica.",
+    "Wybierz Zweryfikuj przy kliencie oczekującym na weryfikację.",
+    "Kies Verifiëren naast de cliënt die op verificatie wacht.",
+    "Escolha Verificar junto do cliente que aguarda verificação.",
+    "Välj Verifiera bredvid klienten som väntar på verifiering.",
+    "Doğrulama bekleyen müşterinin yanındaki Doğrula düğmesini seçin."
+  ],
+  "Choose View beside a phase to review its saved information, or View Doc to open a submitted document.": [
+    "Wählen Sie Ansehen neben einer Phase, um die gespeicherten Angaben zu prüfen, oder Dokument ansehen, um ein eingereichtes Dokument zu öffnen.",
+    "Choisissez Afficher à côté d’une phase pour examiner ses informations enregistrées, ou Voir le document pour ouvrir un document soumis.",
+    "Elija Ver junto a una fase para revisar su información guardada, o Ver documento para abrir un documento enviado.",
+    "Seleziona Visualizza accanto a una fase per esaminarne le informazioni salvate, oppure Visualizza documento per aprire un documento inviato.",
+    "Wybierz Wyświetl przy etapie, aby przejrzeć zapisane informacje, lub Wyświetl dokument, aby otworzyć przesłany dokument.",
+    "Kies Bekijken naast een fase om de opgeslagen informatie te beoordelen, of Document bekijken om een ingediend document te openen.",
+    "Escolha Ver junto de uma fase para analisar as informações guardadas, ou Ver documento para abrir um documento submetido.",
+    "Välj Visa bredvid en fas för att granska sparade uppgifter, eller Visa dokument för att öppna ett inskickat dokument.",
+    "Bir aşamanın kayıtlı bilgilerini incelemek için yanındaki Görüntüle düğmesini, gönderilmiş bir belgeyi açmak için Belgeyi Görüntüle düğmesini seçin."
+  ],
+  "Choose Complete, review all submitted phases and documents, and enter your final onboarding remarks.": [
+    "Wählen Sie Abschließen, prüfen Sie alle eingereichten Phasen und Dokumente und geben Sie Ihre abschließenden Onboarding-Anmerkungen ein.",
+    "Choisissez Terminer, examinez toutes les phases et tous les documents soumis, puis saisissez vos observations finales d’intégration.",
+    "Elija Completar, revise todas las fases y documentos enviados e introduzca sus observaciones finales de incorporación.",
+    "Seleziona Completa, esamina tutte le fasi e i documenti inviati e inserisci le osservazioni finali sull’onboarding.",
+    "Wybierz Zakończ, przejrzyj wszystkie przesłane etapy i dokumenty oraz wpisz końcowe uwagi dotyczące wdrożenia.",
+    "Kies Voltooien, beoordeel alle ingediende fasen en documenten en voer uw definitieve onboardingopmerkingen in.",
+    "Escolha Concluir, analise todas as fases e documentos submetidos e introduza as observações finais de integração.",
+    "Välj Slutför, granska alla inskickade faser och dokument och skriv dina slutliga onboardingkommentarer.",
+    "Tamamla düğmesini seçin, gönderilen tüm aşamaları ve belgeleri inceleyin ve nihai müşteri kabul açıklamalarınızı girin."
+  ],
+  "Choose Complete verification to save the Final Onboarding Report and mark onboarding Completed.": [
+    "Wählen Sie Prüfung abschließen, um den abschließenden Onboarding-Bericht zu speichern und das Onboarding als Abgeschlossen zu markieren.",
+    "Choisissez Terminer la vérification pour enregistrer le rapport final d’intégration et marquer l’intégration comme terminée.",
+    "Elija Completar verificación para guardar el informe final de incorporación y marcar la incorporación como completada.",
+    "Seleziona Completa verifica per salvare la relazione finale di onboarding e contrassegnare l’onboarding come completato.",
+    "Wybierz Zakończ weryfikację, aby zapisać końcowy raport wdrożenia i oznaczyć wdrożenie jako zakończone.",
+    "Kies Verificatie voltooien om het definitieve onboardingrapport op te slaan en de onboarding als Voltooid te markeren.",
+    "Escolha Concluir verificação para guardar o relatório final de integração e marcar a integração como Concluída.",
+    "Välj Slutför verifiering för att spara den slutliga onboardingrapporten och markera onboardingen som Slutförd.",
+    "Nihai Müşteri Kabul Raporunu kaydetmek ve müşteri kabulünü Tamamlandı olarak işaretlemek için Doğrulamayı Tamamla düğmesini seçin."
+  ],
+  "Use the Completed status filter to reopen the saved Final Onboarding Report.": [
+    "Verwenden Sie den Statusfilter Abgeschlossen, um den gespeicherten abschließenden Onboarding-Bericht erneut zu öffnen.",
+    "Utilisez le filtre de statut Terminé pour rouvrir le rapport final d’intégration enregistré.",
+    "Use el filtro de estado Completado para volver a abrir el informe final de incorporación guardado.",
+    "Usa il filtro di stato Completato per riaprire la relazione finale di onboarding salvata.",
+    "Użyj filtra statusu Zakończone, aby ponownie otworzyć zapisany końcowy raport wdrożenia.",
+    "Gebruik het statusfilter Voltooid om het opgeslagen definitieve onboardingrapport opnieuw te openen.",
+    "Use o filtro de estado Concluída para reabrir o relatório final de integração guardado.",
+    "Använd statusfiltret Slutförd för att öppna den sparade slutliga onboardingrapporten igen.",
+    "Kaydedilen Nihai Müşteri Kabul Raporunu yeniden açmak için Tamamlandı durum filtresini kullanın."
+  ],
+  "Choose Contact Investment Manager to open an email addressed to the client's assigned Investment Manager.": [
+    "Wählen Sie Investmentmanager kontaktieren, um eine E-Mail an den zugewiesenen Investmentmanager des Kunden zu öffnen.",
+    "Choisissez Contacter le gestionnaire d’investissement pour ouvrir un e-mail adressé au gestionnaire d’investissement attitré du client.",
+    "Elija Contactar con el gestor de inversiones para abrir un correo dirigido al gestor de inversiones asignado al cliente.",
+    "Seleziona Contatta il gestore degli investimenti per aprire un’email indirizzata al gestore degli investimenti assegnato al cliente.",
+    "Wybierz Skontaktuj się z zarządzającym inwestycjami, aby otworzyć wiadomość do zarządzającego przypisanego klientowi.",
+    "Kies Contact opnemen met beleggingsbeheerder om een e-mail aan de toegewezen beleggingsbeheerder van de cliënt te openen.",
+    "Escolha Contactar gestor de investimentos para abrir um e-mail dirigido ao gestor de investimentos atribuído ao cliente.",
+    "Välj Kontakta investeringsförvaltaren för att öppna ett e-postmeddelande till klientens tilldelade investeringsförvaltare.",
+    "Müşterinin atanmış yatırım yöneticisine hitap eden bir e-posta açmak için Yatırım Yöneticisiyle İletişime Geç düğmesini seçin."
   ]
 }

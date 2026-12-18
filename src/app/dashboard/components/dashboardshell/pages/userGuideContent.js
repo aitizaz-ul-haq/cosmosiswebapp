@@ -12,6 +12,7 @@ const SECTIONS = {
   teams: "Teams",
   clients: "Clients",
   onboarding: "Onboarding Status",
+  verification: "Verification",
   approvals: "Pending Approvals",
   review: "Under Review",
   reports: "Reports",
@@ -68,6 +69,16 @@ const teamSearchSteps = [teamSidebar, step("team-search", "Type the team name, l
 const clientSearchSteps = [clientSidebar, step("client-search", "Type the client's name, email or phone in the search box to find them.")];
 
 export const userGuideTopics = [
+  {
+    id: "verification-review", title: "How to review a completed onboarding", section: SECTIONS.verification, tone: TONES.info,
+    keywords: ["verification", "submitted", "phase", "documents", "filled form", "pdf", "contact manager"],
+    steps: [
+      step("verification-queue", "Open Verification in the Onboarding dropdown."),
+      step("verification-queue", "Choose Verify beside the client awaiting verification."),
+      step("verification-review", "Choose View beside a phase to review its saved information, or View Doc to open a submitted document."),
+      step("verification-queue", "Choose Contact Investment Manager to open an email addressed to the client's assigned Investment Manager."),
+    ],
+  },
   // ---- Investment Managers
   {
     id: "add-manager",
