@@ -53,10 +53,15 @@ export default function OnboardingPage() {
       if (firstLoad.current) {
         firstLoad.current = false;
         const current = Number(data.onboarding?.currentStep) || 1;
-        const requested = Number(new URLSearchParams(window.location.search).get("phase"));
-        const phase = requested >= 1 && requested <= current ? requested : current;
+        const params = new URLSearchParams(window.location.search);
+        const requested = Number(params.get("phase"));
+        const requestedPhaseAllowed = Number.isInteger(requested) && requested >= 1 && requested <= current;
+        const phase = requestedPhaseAllowed ? requested : current;
         setExpandedPhase(phase);
-        if (requested >= 1 && requested <= current && data.status === "ongoing") { setOpenPhase(phase); setInitialSection(null); }
+        if (requestedPhaseAllowed && data.status === "ongoing") {
+          setOpenPhase(phase);
+          setInitialSection(/^\d+$/.test(params.get("section") || "") ? Number(params.get("section")) : null);
+        }
       }
     } catch (failure) {
       if (ownerRef.current === owner && requestVersion.current === version) setError(failure.message || "Unable to load your onboarding. Please try again.");

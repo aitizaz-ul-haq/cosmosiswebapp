@@ -52,7 +52,13 @@ const source = fs.readFileSync(path.join(directory, 'catalog.js'), 'utf8');
 const code = babel.core().transformSync(source, { plugins: [babel.pluginTransformModulesCommonjs()], configFile: false, babelrc: false }).code;
 const exportsObject = {};
 vm.runInNewContext(code, { exports: exportsObject, require: (name) => JSON.parse(fs.readFileSync(path.join(directory, name), 'utf8')) });
-const { translate, englishUiText, TRANSLATION_LANGUAGES } = exportsObject;
+const { translate, englishUiText, TRANSLATION_LANGUAGES, UI_CATALOG } = exportsObject;
+assert.deepEqual(Object.keys(UI_CATALOG).sort(), Object.keys(catalog).sort(), 'Runtime UI catalog must include every translation source.');
+for (const [key, translations] of Object.entries(catalog)) {
+  TRANSLATION_LANGUAGES.forEach((language, index) => {
+    assert.equal(translate(key, language), translations[index], `${language}: runtime translation differs for ${key}`);
+  });
+}
 assert.equal(translate('  Settings  ', 'de'), '  Einstellungen  ');
 assert.equal(translate('Settings', 'unknown'), 'Settings');
 assert.equal(translate(undefined, 'fr'), undefined);
@@ -65,4 +71,4 @@ for (const language of TRANSLATION_LANGUAGES) {
   assert.equal(englishUiText(translate('Settings', language), language), 'Settings');
   assert.equal(translate('Missing {value}', language, { value: 'English' }), 'Missing English');
 }
-console.log(`Localization checks passed: ${Object.keys(catalog).length} phrases × 9 languages, ${explicitKeys.size} explicit source phrases, interpolation, fallback, English data and audit labels.`);
+console.log(`Localization checks passed: ${Object.keys(catalog).length} runtime phrases × 9 languages, ${explicitKeys.size} explicit source phrases, interpolation, fallback, English data and audit labels.`);

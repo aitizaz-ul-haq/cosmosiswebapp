@@ -144,10 +144,10 @@ export function DetailList({ children }) {
 }
 
 // One labelled value. Pass `tile` + `tone` for the coloured icon-tile variant (example 3).
-export function DetailRow({ icon, label, value, tile = false, tone = "slate", mono = false }) {
+export function DetailRow({ icon, label, value, tile = false, tone = "slate", mono = false, className = "", rowRef }) {
   const empty = value === undefined || value === null || value === "";
   return (
-    <div className="mk-detail-row">
+    <div className={`mk-detail-row ${className}`.trim()} ref={rowRef}>
       <div className="mk-detail-label">
         {icon ? (
           tile ? (

@@ -4,14 +4,134 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-15. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-18. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 15 Dec 2026
+## Latest handoff for GitHub Copilot — 18 Dec 2026
+
+- **Search within submitted phase data:** every Submitted Information view now has a compact
+  search field immediately before Use Magnifier. `SubmissionViewModal.js` searches labels, saved
+  values and section/holder/adviser headings locally, ignoring case/accents. Matching rows are
+  yellow, with stronger emphasis for the current result; the modal body scrolls to that row after
+  a short typing delay. All sections remain available. Enter/Shift+Enter cycle through matches;
+  the native clear control removes highlighting, and Escape in the search clears it first.
+  Match count/no-match status and keyboard instructions are accessible and translated into all
+  nine languages. The magnifier copies the current highlights. Mobile puts Search above the
+  magnifier/close controls. `DetailRow` adds optional className/rowRef presentation hooks while
+  preserving existing callers; styles are scoped to `submissions.css`.
+
+- **Standard submission-view width and reading lens:** all six Submitted Information phase data
+  views now use Personal Details' 1200px maximum width, constrained by the content stage/viewport.
+  The former 720px single-subsection override is removed from `submissions.css`. All three roles
+  use the same `SubmissionViewModal.js` header with **Use Magnifier** immediately before Close.
+  Mobile places that control beside the cross above the title, with Edit on its own row.
+  The existing HelpMagnifier reads saved values/grouped rows with the correct styles and theme;
+  it sits above the modal, refreshes for changed data/language and clips to the scrolling body.
+  Escape dismisses the lens first; a second Escape closes the modal. A mouse click dismisses the
+  lens, while touch reading/scrolling remains available. Other dashboard dialogs/form sizes retain
+  their existing settings; this change applies to the Submitted Information data views.
+  Verification: **38 fixture browser groups pass** (24 phase/viewport width comparisons, staff
+  representatives, desktop/mobile lens interactions and touch/style/polling checks). All phases
+  measure 1200/1138/802/366px at 1920/1440/1104/390px respectively; the button remains beside and
+  before the cross. The lens preserves row/group styles, renders values at 2× scale, and cleans
+  up on close. No runtime errors or unexpected API requests. Targeted lint, localization, guide
+  integrity and isolated production build pass (existing Profile hook warning and non-fatal
+  logs-route build diagnostic retained). Refreshed the two client submission guide images.
+  Evidence: `/tmp/cosmosis-submission-standard/` (results, touch results, screenshots, capture/build
+  logs). The build copy and fixture preview were removed; the user's development server/cache
+  were preserved.
+
+- **Separate holder/adviser details in submission views:** `SubmissionViewModal.js` groups saved
+  Account Holders fields beneath **Account Holder 1** / **Account Holder 2**, and External Advisers
+  beneath **Adviser 1** / **Adviser 2**. Each group retains the aligned label/value rows, without
+  repeating its holder/adviser prefix in every label. Scoped `submissions.css` styles add a clear
+  gap, divider and smaller translated subheading between each pair. Groups use stable field keys
+  and only appear when saved fields exist; all other subsections retain their existing structure.
+  Verification: **8 fixture browser cases pass**, covering all three roles, 1440/1104/390px,
+  light/dark, paired people, single-holder/no-adviser and adviser-2-only data. Recorded values stay
+  with the correct person; no empty groups or overflow. No runtime errors or unexpected API calls.
+  Targeted ESLint, localization (including all 23 shortened field captions), guide integrity and
+  whitespace checks pass. Refreshed the two affected client submission guide images. Evidence:
+  `/tmp/cosmosis-submission-groups/` (results, grouped screenshots and capture log).
+
+- **Submitted Information view layout:** `styles/submissions.css` now stacks every saved
+  subsection as a full-width card instead of a two-/three-column grid. Each field retains one
+  label/value row with aligned top edges and consistent line spacing, including on phones;
+  long text wraps inside its column. This shared viewer covers clients, Investment Managers
+  and Compliance Officers. Existing modal sizing, save dates/status and document links remain.
+  Verification: **12 fixture browser cases pass** across all three roles, six-/single-subsection
+  phases, 1440/1104/390px layouts, dark mode, long labels/values/document links, scrolling and
+  Close. Stable desktop/mobile screenshots confirm full opacity, aligned rows and no overflow.
+  No runtime errors or unexpected API calls. Targeted ESLint/whitespace checks and client guide
+  integrity pass; refreshed only `client/submission-view.webp` and `client/submission-actions.webp`.
+  Evidence: `/tmp/cosmosis-submission-rows/` (results, screenshots and capture log).
+  The isolated preview was stopped/removed; the user's development server was retained.
+
+- **Completed the interrupted onboarding persistence request:** the 15–16 Dec sessions stopped
+  during final verification when credits ran out. Client form answers now persist across all six phases and
+  21 subsections through `api/client-onboarding`, the shared `lib/onboarding/{contract,server}`
+  validation/state contract and protected `ClientProfile.onboardingForms` records. Ordinary
+  controls are controlled inputs through `FormAnswerContext`; drafts autosave, and validated
+  subsection/phase completions drive progress rather than seeded phase flags.
+- Phase windows provide text-only **Auto Fill** and **Use Magnifier** controls. Auto Fill creates
+  fresh invented values only when clicked, for the current subsection. Next remains disabled until
+  applicable required fields are valid; successful subsection completion unlocks the next section.
+  Completing a phase validates the entire phase and returns to the timeline. Phase 6 also needs
+  actual categorized Identity/Proof of Address uploads and checked confirmations; final completion
+  verifies provider ownership and atomically stores a full answer/document snapshot.
+- Saved subsections, drafts, actual values and dates replace generated submissions. Client Edit
+  reopens its saved phase; editing an earlier answer invalidates downstream completion while
+  retaining later answers. Investment Manager and Compliance Officer views refresh visible saved
+  progress every three seconds and on focus; client forms/status refresh every two seconds, with
+  local save events triggering a refresh. Their list reads omit field answers and document details;
+  authorized detail reads load the requested record. On-hold/cancelled clients see status/contact screens on Onboarding,
+  Submitted Information and Submitted Documents; APIs also seal answers and existing file URLs.
+- The previous session applied the authorized cleanup to the six inventoried Nemesis sample
+  profiles, four sample PDFs, four manager copies and five sample reports. Read-only cleanup
+  plans on 16 and 18 Dec confirm **zero sample documents or shared copies**; cleanup was not reapplied.
+  Accounts, manager assignments and lifecycle statuses remain available for new form entry.
+- Finished missing localization integration: `catalog.js` now loads `onboardingpersistence.json`,
+  including the 26 missing Help/guide/validation phrases in all nine languages. The localization
+  checker now compares every JSON phrase with the actual runtime catalog, catching missing imports.
+  All **2649 phrases × nine languages**, client Help/guide integrity (7 sections, 36 topics,
+  125 steps, 71 images) and Investment Manager guide integrity pass. Client guide images were
+  refreshed in the preceding committed work.
+- Fixed saved-subsection navigation in `OnboardingPage.js` and `onboarding/PhaseModal.js`: Start
+  resumes the saved current subsection; Submission Edit honors its section parameter; future
+  section requests are clamped and invalid/fractional phases do not open nonexistent forms.
+- Fixed a reproduced slow-save navigation race: editing while Next/Previous/Complete/Close was
+  saving could discard the late edit when the modal switched sections or closed. A synchronous
+  navigation guard and disabled fieldset now freeze form/upload controls during navigation saves
+  and prevent duplicate navigation. Failed saves retain the draft and restore editing; ordinary
+  background autosaves still allow typing and save the latest changes. The fieldset uses
+  `display: contents` so Phase 6 retains its existing two-panel layout.
+- Backend verification: **173 offline cases** pass (onboarding 23, saved submissions 6, document
+  storage 68, reports 34, company document access 13, officer assignments 29). **Seven real MongoDB
+  groups** verify full save/reload/conflicts, every subsection, staff reads, actual temporary GridFS
+  files/final snapshot, halt/cancel/resume and earlier-edit invalidation. All invented users,
+  profiles, files and chunks were removed; existing records were retained. Evidence:
+  `/tmp/cosmosis-onboarding-mongo-{check.cjs,results.txt}`.
+- Browser verification: **41 fixture groups** cover all six phases/21 subsections, draft reload,
+  retry/random Auto Fill/magnifier, real saved submissions, hold/cancel/resume, slow polling,
+  manager/officer progress and detail refresh, saved-section links, delayed navigation saves
+  and modal layout at 1920×1080, 1440×900, 1104×792 and 390×844. Desktop header/footer remain
+  82.78px/71.59px; text actions stack on mobile without overlap, preserving 80vw/90vh bounds.
+  No runtime errors or unexpected live API calls. Evidence:
+  `/tmp/cosmosis-onboarding-browser/` (results, staff/resume/navigation-race results, dimensions,
+  slow/layout logs and desktop/mobile screenshots).
+- Full-source lint and the final isolated dummy-config production build pass, with zero lint
+  errors and the existing Profile hook warning. The existing `/api/logs` static-generation
+  diagnostic is non-fatal. Build evidence: `/tmp/cosmosis-onboarding-final-build.log`; the
+  temporary build copy and fixture preview were removed. The user's existing development
+  server on port 3000 and its cache were preserved; browser evidence was retained.
+- Notification generation remains deferred as explicitly requested. Phase 0 remains a legal reader
+  without persisted acceptance; joint/corporate/trust forms remain unavailable.
+
+## Previous handoff — 15 Dec 2026
 
 - **Company View matches Edit size and alignment:** View now shares Edit's 1200px maximum width,
   760px height and viewport height limit. Its body portal follows the dashboard content-stage
@@ -79,7 +199,7 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   Relevant files: `SubmittedDocumentsPage.js` and `styles/submitted-documents.css`.
 - Client Help/User Guide instructions, nine-language translations and screenshot capture selectors
   are updated for the two-column form and direct document selection. These remain documentation
-  for saved Phase 6 uploads; checklist ticks and Notes are still unpersisted ordinary form fields.
+  for saved Phase 6 uploads; the 18 Dec persistence update also saves checklist ticks and Notes.
 - Verification: **19 fixture-only browser cases pass**, including Phase 6/Phase 2 modal dimensions
   at 1920×1080, 1440×900, 1104×792 and 390×844; equal desktop column widths/heights; dummy upload;
   direct selection/viewer return/focus; all search fields; stale account responses; error/retry/empty;
@@ -1641,7 +1761,7 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
   - Scheduling: `scheduledRegistrationAt` (Date, UTC), `scheduledCountry`, `scheduledCity`, `scheduledTimeZone` (IANA), `scheduledCredentialsEnc` (**`select:false`**, AES-GCM), `registeredAt`, `approvedAt`, `approvedByUserId`.
   - `onboardingType`: `individual | joint | corporate | trust`. Only **individual** has a form.
   - `onboarding`: `{ status (not_started|in_progress|submitted|approved|rejected), currentStep (1–6), completedSteps[], progress 0–100, submittedAt, approvedAt, rejectedAt, rejectionReason }`.
-  - Large sub-documents for the form data (`accountHolders`, `investmentServices`, `externalAdvisers`, `sourceOfWealth`, `financialProfile`, `riskProfile`, signature, documents…). **Ordinary form fields are not written yet** (§11); Phase 6 uploads persist under `documents.uploads`.
+  - `onboardingForms` (**`select:false`**) stores schema version, optimistic revision, six phase answer-entry arrays (`{name,value}` keeps dotted field names out of MongoDB keys), subsection save/completion dates and the final answer/document snapshot. Validated writes also synchronize supported canonical profile fields; `documents.uploads` retains actual provider uploads. Derived `onboarding.sections`, `sectionStatuses` and `phaseProgress` describe individual saved subsections.
   - `rmRemarks`.
   - Drive uploads/history, folder claims, upload sessions (including replaced connection), replicas
     and cleanup tasks all pin `storageConnectionId`. Private reads resolve the authorized profile's
@@ -1695,9 +1815,9 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 - Everything else under `/dashboard/*` and `/api/*` needs a valid `token`; missing/invalid → redirect to `/login`.
 - `ROLE_RULES` = allowed **path prefixes per role** (non-matching → JSON 403):
   - superadmin: `/dashboard, /api/companies, /api/users, /api/register, /api/clients, /api/log, /api/logs, /api/demo-requests, /api/demo-users, /api/me, /api/logout, /api/verify-password, /api/storage`
-  - supervisor: `/dashboard, /api/users, /api/companies, /api/clients, /api/teams, /api/team-assessments, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
-  - rm: `/dashboard, /api/users, /api/clients, /api/teams, /api/team-assessments, /api/client-documents, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
-  - client: `/dashboard, /api/me, /api/clients/me, /api/client-documents/mine, /api/client-documents/upload, /api/client-documents/file, /api/logout, /api/log`
+  - supervisor: `/dashboard, /api/users, /api/companies, /api/clients, /api/teams, /api/team-assessments, /api/client-documents, /api/client-onboarding, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
+  - rm: `/dashboard, /api/users, /api/clients, /api/teams, /api/team-assessments, /api/client-documents, /api/client-onboarding, /api/client-reports, /api/notification-reads, /api/me, /api/logout, /api/verify-password, /api/log`
+  - client: `/dashboard, /api/me, /api/clients/me, /api/client-onboarding, /api/client-documents/mine, /api/client-documents/upload, /api/client-documents/file, /api/logout, /api/log`
 - **When you add an API route, add its prefix to `ROLE_RULES` or it will 403.** Handlers must still do their own fine-grained role/tenant checks.
 
 ### API surface (`src/app/api/**/route.js`)
@@ -1719,7 +1839,8 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `clients` | GET POST PATCH DELETE | Core client list + lifecycle. PATCH `action: "approve"` → `register`; `action: "review"` → `under_review`; `{status}` for ongoing/on_hold/cancelled; Investment Managers may only change status of their own engaged clients. GET also runs `dispatchScheduledOnboardings()` as a backup trigger |
 | `clients/registry` | POST PATCH | Investment Manager only. POST registers a client now, or `action:"schedule"` (stores encrypted password + schedule, `isActive=false`); PATCH edits basic details before registration |
 | `clients/scheduled` | GET PATCH | Investment Manager only. GET decrypts credentials for the details modal; PATCH re-schedules |
-| `clients/me` | GET | **client only**: own profile + onboarding + `assignedRm: { name, email } \| null` from the assigned Investment Manager in the same tenant (safe contact projection only) |
+| `clients/me` | GET | Active persisted client only: safe own profile, derived saved onboarding progress and assigned manager contact. `?view=status` returns the lightweight status/contact/progress response; blocked clients receive no profile answers/uploads. |
+| `client-onboarding` | GET PATCH | Active persisted client reads/saves own forms; assigned/shared RM and same-company CO read `?list=1` summaries or `?profileId=` details. PATCH takes `{phase,section,answers,revision,completeSection?,completePhase?}`, validates ordering/types/required fields and atomically matches revision/status/account type; 409 on conflict/blocked workflow, 422 on incomplete sections. Final phase verifies document ownership and unchanged upload bindings before storing full snapshot. |
 | `client-documents`, `client-documents/mine`, `client-documents/upload`, `client-documents/file/[id]` | GET / GET / POST / GET+HEAD+DELETE | Officer primary+explicitly-granted-company list/reads and Investment Manager assigned/shared-client list, client's own list/upload; active persisted grants reloaded every request. Private Drive/legacy GridFS streams use the authorized profile company and pinned connection with role/profile/provider bindings and byte ranges. New uploads use Drive, validated types/content/hash/size and idempotent UUIDs. Optional `replaceStorageId` creates a new version and preserves history. DELETE requires an own ongoing Drive document; durable cleanup intent protects retries. |
 | `client-documents/upload/[id]` | GET PUT DELETE | Owning-client resumable upload status, bounded 3 MiB chunks and cancellation; private Drive session URLs stay server-side. |
 | `storage/status?companyId=...`, `storage/reconcile` | GET / POST | Active Super Admin only: company quota/connection/80-90-95% thresholds and bounded manual document reconciliation; no global account default. |
@@ -1820,15 +1941,19 @@ leadership/membership; historical records remain stored when teams or membership
 Client sidebar → **Onboarding** (`OnboardingPage`): a timeline of Phase 0–6. Clicking phases 1–6 toggles an inline accordion; clicking the open phase closes it, and selecting another shows that phase's own sections.
 - **Phase 0** (Prerequisites, `PrerequisitesModal` + `onboarding/legal/*`): read-only legal documents. The overlay portals to `document.body` above the full dashboard, centered with the same 6px backdrop blur as the phase forms. Internal reader styling and two-document scroll gates retain their rules. **Do not restyle without being asked.**
 - **Phases 1–6**: `onboarding/PhaseDetails.js` displays the selected phase's subheadings from `PHASE_SECTIONS`, following `public/images/client_dashbaord_new_timeline_view.png`: descriptions, subsection labels, a status-colored solid track, dashed vertical guides and staggered tags confined to their matching equal-width subsection columns (purple/lavender when incomplete, teal/mint when complete). Dense columns put icons above wrapping text. The saved current phase opens initially. Panels retain the 800 ms reversible height/fade transition; reduced-motion users get immediate transitions. Phase buttons have `aria-expanded`, `aria-controls`, focus styles and `data-log-title`; collapsed panels are inert and their action controls are excluded from keyboard focus. At 1100px and below, subsection tags stack as labelled full-width rows without desktop column guides; only the phase track scrolls horizontally.
-- **Panel actions** (top-right, before the pale phase number): **Contact Investment Manager** opens a `mailto:` compose link addressed to the assigned Investment Manager, with a phase-specific subject (disabled if no email); **Start Phase N** opens that phase's existing full form modal from the top. Subsection buttons open the form at the matching heading and focus it. Closing restores the initiating control; Next phase updates the form and inline panel, then closes back to the new phase's Start button. Opening/viewing a form does not change submission status.
-- **Submission colours**: `completedSteps` or whole-form status `submitted|approved` determines submitted phases; `currentStep` alone does not. Completed/current timeline nodes are teal, pending nodes purple; completed connectors are solid and pending connectors dashed. Incomplete detail sections use lavender fills and purple text, hollow dot markers, tracks and focus/hover accents; completed sections use mint fills, green ticks and teal tracks. Start Phase stays teal as an action. There is no subsection submission state in the model yet, so all subheadings inherit their phase's status. Phase 0 has no persisted read state; completed form phases are treated as evidence the prerequisites were read.
-- **Phase forms** (`PhaseModal` + `phases/Phase1..6*.js`) cover Personal Details, Source of Wealth, Financial Profile, Risk Profile, Signature and Documentation Checklist. They use primitives in `onboarding/fields.js` (`Field`, `TextArea`, `SelectField`, `CountrySelect`, `ChoiceGroup`, `CheckRow`, `YesNo`, `SectionTitle`, `Note`). Ordinary inputs are **uncontrolled** (`name` attributes only) and are not saved. Phase 6's `ClientDocumentUploads` is the exception: its private document uploads are persisted through the document API.
-- `OnboardingPage` loads `/api/clients/me` (type, onboarding, profile, assigned Investment Manager contact) and uses `onboarding.currentStep` for the highlighted node. Non-individual types show a "coming soon" message.
+- **Panel actions** (top-right, before the pale phase number): **Contact Investment Manager** opens a `mailto:` compose link addressed to the assigned Investment Manager, with a phase-specific subject (disabled if no email); **Start Phase N** opens the phase form at its current saved subsection. Unlocked subsection buttons open their matching form section. Closing restores the initiating control; completing a phase returns to the timeline, expands the next phase and focuses its trigger. Opening/viewing a form does not change submission status.
+- **Submission colours**: the shared saved-answer contract validates recorded subsection/phase completions before awarding progress. Legacy `currentStep`, completed flags and seeded percentages cannot fabricate submissions. Completed/current timeline nodes are teal, pending nodes purple; incomplete subsections are lavender and completed subsections mint with ticks. Phase 0 remains a read-only prerequisite reader without a persisted legal acceptance record.
+- **Phase forms** (`PhaseModal` + `phases/Phase1..6*.js`) use controlled `FormAnswerContext` primitives in `onboarding/fields.js`. Only the current subsection is shown; applicable conditional fields participate in validation. Draft edits autosave after 650ms; Close flushes pending changes, failed saves preserve edits with Retry, and revision conflicts merge untouched server fields with the current dirty patch. Auto Fill generates fresh examples for the visible subsection; Use Magnifier reuses the Help reader. Completion validates the whole phase and returns to the timeline; later phases/sections remain locked until predecessors complete.
+- `OnboardingPage` loads saved forms through `/api/client-onboarding`; client status/contact is refreshed through `ClientOnboardingAccessProvider`. Saved subsection progress refreshes visible manager/officer status, clients, submissions and home dashboards. Non-individual types retain the coming-soon message. Final Phase 6 requires actual Identity and Proof of Address documents and stores a protected full snapshot after provider ownership checks.
 
-### Submissions (UI-only for now)
+### Submissions (saved form records)
 `SubmissionsPage` (Investment Manager + Compliance Officer): pass key gate (`PassKeyGate` with `section="information"` → `/api/me/passkeys/verify`, 4-digit keypad, Pass Key 1, default `0000` must be changed first, asked on every open; **client-side gate only**) → paginated accordion of engaged clients (ongoing/on_hold/cancelled) → per-phase rows (`PhaseRow`) → `SubmissionViewModal`.
-`ClientSubmissionsPage` (client, Submissions → Submitted Information): only the client's own phase rows (no staff accordion or pass key gate), with All Fields / Phase number / Phase name / Status search with **Notify Investment Manager** and **Edit** placeholder buttons in the modal (no behaviour yet).
-**All submission data is generated by `submissions/dummySubmissions.js`** (phases below the client's `currentStep` = completed; the current phase = partial). Replace with real data once the form persists.
+`ClientSubmissionsPage` shows only the client's own saved phases (no staff accordion or pass key gate), with All Fields / Phase number / Phase name / Status search. `useSavedOnboarding` refreshes protected summaries/details; `buildSavedSubmissions` includes saved drafts, exact applicable values and recorded dates, with individual subsection completion states. Blank or legacy seeded profiles have no invented rows. Client **Edit** opens the matching saved form via `?menu=onboarding&phase=&section=`. The unfinished Notify action was removed; automatic notifications remain deferred. On-hold/cancelled status seals both submitted sections and onboarding, with Contact Investment Manager opening the system email app.
+
+All six phase data views share a 1200px maximum width, capped to the content stage, and have
+Use Magnifier immediately before the close cross. The saved-data lens preserves grouping,
+wrapping and theme; Escape dismisses it before closing the modal. Mobile controls sit above
+the title with Edit on a separate row. Saved answers and the onboarding form modal sizes are unchanged.
 
 The separate Clients table/Info progress display is limited to individual clients after the
 approval/registration workflow. Approval pending, Under review, Awaiting registry and Scheduled show
@@ -1862,7 +1987,7 @@ selection and focus retained. It loads only `/api/client-documents/mine` for the
 with clear empty/unavailable/error/retry states; it never requests the staff list. Rendered
 choices, errors and dialogs are tied to the current role/company/account identity, and inactive
 loads cannot replace a later account’s results. Client uploads remain available in Phase 6,
-separate from the unpersisted form fields above.
+alongside the saved form fields above. Client read/list/HEAD/range/download access also requires ongoing status; staff authorized reads retain their scoped access.
 
 Phase 6 places both checklist checkboxes and Notes in one left panel, with the complete upload
 panel on the right. Desktop panels each occupy half the available width and stretch equally in
@@ -1939,6 +2064,42 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 18 Dec 2026 — Find and highlight saved submission rows
+
+- Added compact modal search, local label/value/context matching, yellow row highlights,
+  internal scroll-to-result, Enter navigation and clear/no-match states across all phase views.
+- Added accessible translated search labels/status/instructions and magnifier highlight copying.
+
+### 18 Dec 2026 — Standardize submission data-view width and magnifier
+
+- Removed narrower single-subsection sizing so all six phase views match Personal Details.
+- Added text Use Magnifier before the close cross, with responsive header placement and reuse
+  of the existing reading lens for saved data, including grouped holder/adviser fields.
+
+### 18 Dec 2026 — Separate account holders and advisers in submission details
+
+- Added titled, spaced groups for saved Account Holder 1/2 and Adviser 1/2 details within their
+  existing subsection cards, retaining label/value rows and removing repeated group-name prefixes.
+- Shared client/staff viewer only; saved records and other phase subsections are unchanged.
+
+### 18 Dec 2026 — Stack Submitted Information view sections
+
+- Changed the shared submission detail viewer to full-width stacked subsections and aligned
+  label/value rows at every viewport size. Removed the desktop/tablet column overrides.
+- Verification and affected guide captures are recorded in the latest handoff above.
+
+### 18 Dec 2026 — Complete saved onboarding and interrupted verification
+
+- Finished verification of the six-phase/21-subsection saved-form workflow, real submissions,
+  provider-verified final snapshots, visible dashboard progress and lifecycle restrictions.
+- Updated report/document regression suites for saved-answer progress and sealed client reads;
+  refreshed client Help/User Guide and corrected stale architecture/known-gap descriptions.
+- Fixed runtime translation loading and missing phrases, strengthened runtime catalog checks,
+  and corrected saved-section resume/Submission Edit navigation.
+- Protected explicit navigation saves from late input changes and duplicate navigation, retaining
+  uninterrupted typing during background autosaves and recoverable drafts after save failures.
+- Localization and browser verification details are in the latest handoff above.
 
 ### 15 Dec 2026 — Match Company View to Edit and align information
 
@@ -3129,16 +3290,16 @@ treating historical work as uncommitted.
 1. **Resolved 14 Dec 2026:** `/api/register` requires an active persisted Super Admin and is no longer in `PUBLIC_PATHS`. Offline and real localhost checks reject anonymous privilege escalation.
 2. **`db_credentials.txt` and `cookies.txt` are tracked in git.** Treat any secret in them (and in git history) as compromised: rotate, `git rm --cached`, add to `.gitignore`.
 3. `/api/demo-users` returns `passwordHash` for demo users (superadmin-only through middleware). Strip the hash.
-4. The Submitted Information/Documents pass key gates are **UI gates only**; `/api/clients` returns the data regardless. `api/login` returns different errors for unknown user vs bad password (user enumeration).
+4. The staff Submitted Information/Documents pass key gates are **UI gates only**; authorized detail reads through `/api/client-onboarding` and `/api/client-documents` do not require a pass-key proof. `/api/clients` exposes safe summaries/progress rather than saved form answers. `api/login` returns different errors for unknown user vs bad password (user enumeration).
 5. `middleware.js` uses prefix matching (`/api/log` also matches `/api/logs`; handlers re-check roles).
 
 **Functional gaps**
-- Ordinary client onboarding form fields (phases 1–6) are **not persisted** — no phase save/submit API, `onboarding.currentStep/completedSteps` never advance, so Submissions shows dummy data. Phase 6 document uploads persist through the private Drive API; legacy GridFS uploads remain readable.
+- **Resolved 18 Dec 2026:** ordinary form fields, subsection/phase completion, saved submissions and final answer/document snapshots now persist through the protected onboarding API. Phase 6 uploads persist through the private Drive API; legacy GridFS uploads remain readable to authorized ongoing clients/staff.
 - Drive production cleanup requires hosting `CRON_SECRET` plus deployment of the daily schedule in
   `vercel.json`. Higher cleanup volumes need more frequent bounded runs. Google variables are local;
   hosting environment, OAuth publishing policy and deployed large-file behavior need verification.
-- Subsection submission status is not tracked independently; each phase's subheadings currently share its recorded submission status.
-- Submissions client buttons **Notify Investment Manager** and **Edit** are placeholders (planned: email/in-app notification to the Investment Manager; Edit → open the phase form).
+- Subsection completion is tracked independently. Editing an earlier answer intentionally invalidates affected later completion while preserving its saved answers.
+- Client submission **Edit** opens the saved phase. Automated Investment Manager notification generation remains deferred; Contact Investment Manager opens an email compose window.
 - Only `individual` onboarding exists; joint/corporate/trust show "coming soon".
 - The generic row-details modal and Logs filters still use the old look (§9a). Compliance Officer and Investment Manager Notifications now share a recorded-activity table with persisted per-account Read/Unread state; separate message generation, inbox delivery and push notifications are still absent.
 - Scheduled emails need the external cron (§8) — without it they are only sent when someone loads the client list. Not deployed yet.
@@ -3147,7 +3308,7 @@ treating historical work as uncommitted.
 - Client onboarding reports now persist for RM/CO through `/api/client-reports`. Platform-wide reports and system health/compliance/session metrics still have no backend; home dashboards show unavailable health values.
 
 **User-requested upcoming work (recorded 16 Oct; implement when directed)**
-- Complete onboarding persistence and the remaining finalization changes.
+- Onboarding persistence was completed on 18 Dec 2026; unsupported account types and the remaining notification work remain separate follow-ups.
 - Internal notifications, external email generation and toast triggers.
 - Complete the superadmin audit trail for user clicks, including user name, date/time and clicked button title; build on the existing logger.
 - The four role dashboard redesigns were completed on 20 Oct using the supplied images (latest handoff above).
@@ -3177,10 +3338,17 @@ treating historical work as uncommitted.
   `GUIDE_JWT_SECRET`, then run `node scripts/user-guide/generate-client-report-screenshots.cjs`
   with external Playwright/sharp `NODE_PATH`. Report endpoint regression checks:
   `node scripts/check-client-reports.cjs` (entirely mocked DB/auth plus in-memory Mongoose schema).
+- Saved onboarding: `node scripts/check-onboarding-persistence.cjs` exercises real handlers,
+  contract and Mongoose schema with isolated DB/auth/provider doubles (23 cases); run
+  `node scripts/check-saved-submissions.cjs` for six saved-value/progress/scoping regressions.
+  `node scripts/reset-sample-onboarding.cjs` is a read-only inventory by default; the authorized
+  one-time sample cleanup was already applied on 15 Dec. Do not reapply it to newly entered data.
+- `node scripts/check-localization.cjs` verifies all translation files are included in the runtime
+  catalog and each phrase resolves in all nine languages, along with source/interpolation checks.
 - Team assessment backend checks: `node scripts/check-team-assessments.cjs` exercises real handlers,
   validation and schema against isolated DB/auth doubles, including leadership/tenant restrictions,
   retained history and concurrent retry-safe assessment/note writes. No live DB or network access.
-- Document backend checks: `node scripts/check-document-storage.cjs` (67 offline cases) and
+- Document backend checks: `node scripts/check-document-storage.cjs` (68 offline cases) and
   `node scripts/check-company-storage.cjs` (34 company configuration/encryption/authorization cases).
   Officer access: `node scripts/check-company-document-access.cjs` (13 offline cases) and
   `node scripts/check-officer-document-assignments.cjs` (29 offline cases, including concurrent scope changes).

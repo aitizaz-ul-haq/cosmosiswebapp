@@ -17,9 +17,11 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
   const definition = getPhaseDefinition(id);
   const initialForm = snapshot?.forms?.[String(id)] || {};
   const allowedInitially = initialForm.completedAt ? definition.sections.length - 1 : Number(initialForm.currentSection) || 0;
-  const [section, setSection] = useState(Math.min(Math.max(Number(initialSection) || 0, 0), allowedInitially));
+  const requestedSection = initialSection == null ? Number(initialForm.currentSection) || 0 : Number(initialSection) || 0;
+  const [section, setSection] = useState(Math.min(Math.max(requestedSection, 0), allowedInitially));
   const [answers, setAnswers] = useState(initialForm.answers || {});
   const [saving, setSaving] = useState(false);
+  const [navigating, setNavigating] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [savedAt, setSavedAt] = useState(null);
   const [dirtyVersion, setDirtyVersion] = useState(0);
@@ -28,6 +30,7 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
   const bodyRef = useRef(null), magnifierButton = useRef(null);
   const answersRef = useRef(answers), dirtyRef = useRef({}), revisionRef = useRef(snapshot?.revision || 0);
   const requestRef = useRef(null), mounted = useRef(true), sectionRef = useRef(section);
+  const navigationPending = useRef(false);
   const callbacks = useRef({ onSaved, onCompleted, onBlocked });
   callbacks.current = { onSaved, onCompleted, onBlocked };
   answersRef.current = answers; sectionRef.current = section;
@@ -61,7 +64,7 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
   }, [snapshot, id]);
 
   const change = useCallback((fieldName, value) => {
-    if (!fields.has(fieldName)) return;
+    if (navigationPending.current || !fields.has(fieldName)) return;
     const patch = { [fieldName]: value };
     const primary = /^holder([12])\.nci\.primary([12])$/.exec(fieldName);
     if (primary && value === true) patch[`holder${primary[1]}.nci.primary${primary[2] === "1" ? 2 : 1}`] = false;
@@ -135,10 +138,19 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
     return () => window.clearTimeout(timer);
   }, [dirtyVersion, saving, saveError]);
 
-  const requestClose = useCallback(async () => {
-    const saved = await persistRef.current();
-    if (saved && mounted.current) onClose();
-  }, [onClose]);
+  const navigateAfterSave = useCallback(async (options, move) => {
+    if (navigationPending.current) return;
+    navigationPending.current = true;
+    setNavigating(true);
+    try {
+      const saved = await persistRef.current(options);
+      if (saved && mounted.current) move(saved);
+    } finally {
+      navigationPending.current = false;
+      if (mounted.current) setNavigating(false);
+    }
+  }, []);
+  const requestClose = useCallback(() => navigateAfterSave({}, onClose), [navigateAfterSave, onClose]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -169,6 +181,7 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; setMagnifying(false); setServerErrors({}); }, [section]);
 
   const autoFill = () => {
+    if (navigationPending.current) return;
     const patch = randomSectionAnswers(subsection, answersRef.current, context);
     Object.assign(dirtyRef.current, patch);
     setAnswers((current) => ({ ...current, ...patch }));
@@ -176,17 +189,14 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
   };
   const advance = async () => {
     if (!validation.valid || saving) return;
-    const saved = await persist({ completeSection: true, ...(lastSection ? { completePhase: true } : {}) });
-    if (!saved || !mounted.current) return;
-    if (lastSection) callbacks.current.onCompleted?.(saved);
-    else setSection((index) => index + 1);
+    await navigateAfterSave({ completeSection: true, ...(lastSection ? { completePhase: true } : {}) }, (saved) => {
+      if (lastSection) callbacks.current.onCompleted?.(saved);
+      else setSection((index) => index + 1);
+    });
   };
-  const previous = async () => {
-    const saved = await persist();
-    if (saved && mounted.current) setSection((index) => Math.max(0, index - 1));
-  };
+  const previous = () => navigateAfterSave({}, () => setSection((index) => Math.max(0, index - 1)));
   const formContext = {
-    answers, section, change, disabled: false, errors: { ...validation.errors, ...serverErrors },
+    answers, section, change, disabled: navigating, errors: { ...validation.errors, ...serverErrors },
     required: (fieldName) => {
       const field = fields.get(fieldName);
       return Boolean(field && field.required !== false && isFieldApplicable(field, validationAnswers, context));
@@ -215,7 +225,7 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
         </div>
         <div className="onb-modal-body" ref={bodyRef}>
           <p className="onb-form-instructions"><UiText text="Required fields are marked with an asterisk. Complete this subsection before continuing. Auto Fill inserts random example answers for this subsection; review them before saving completion." /></p>
-          <FormAnswerProvider value={formContext}>{children}</FormAnswerProvider>
+          <FormAnswerProvider value={formContext}><fieldset disabled={navigating} style={{ display: "contents" }}>{children}</fieldset></FormAnswerProvider>
           {missing.length > 0 && <details className="onb-incomplete-fields"><summary><UiText text="Fields remaining: {value0}" values={{ value0: missing.length }} /></summary><ul>{missing.map((key) => <li key={key}><UiText text={fieldLabel(key)} /></li>)}</ul></details>}
           {saveError && <div className="onb-form-save-error" role="alert"><p><UiText text={saveError} /></p><button type="button" className="onb-modal-btn neutral" disabled={saving} onClick={() => persist()}><UiText text="Retry saving" /></button></div>}
         </div>

@@ -929,6 +929,10 @@
 /* Submission details use the available content-stage width and scroll inside. */
 .mk-overlay.mk-submission-overlay {
   --mk-content-gap: 1.25rem;
+  --sub-search-highlight: #fff5bd;
+  --sub-search-active: #ffe38a;
+  --sub-search-ink: #5b4408;
+  --sub-search-line: #d4a51b;
   position: absolute;
   padding: var(--mk-content-gap);
 }
@@ -954,7 +958,7 @@
 
 .mk-submission-overlay .sub-details-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   flex: 0 0 auto;
   align-items: start;
   gap: 1rem;
@@ -978,6 +982,29 @@
   padding: .9rem 1rem;
 }
 
+.mk-submission-overlay .sub-field-groups {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.mk-submission-overlay .sub-field-group {
+  min-width: 0;
+}
+
+.mk-submission-overlay .sub-field-group + .sub-field-group {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--mk-line);
+}
+
+.mk-submission-overlay .sub-field-group-title {
+  margin: 0 0 .5rem;
+  color: var(--mk-green-deep);
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .mk-submission-overlay .mk-section-head > div,
 .mk-submission-overlay .mk-detail-label,
 .mk-submission-overlay .mk-detail-label > span,
@@ -993,20 +1020,94 @@
 
 .mk-submission-overlay .mk-detail-row {
   grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: .5rem 1.25rem;
 }
 
-.mk-submission-overlay:not(.has-multiple-sections) .mk-card {
-  max-width: 720px;
+.mk-submission-overlay .mk-detail-label,
+.mk-submission-overlay .mk-detail-value {
+  line-height: 1.5;
 }
 
-.mk-submission-overlay:not(.has-multiple-sections) .sub-details-grid {
-  grid-template-columns: minmax(0, 1fr);
+.mk-submission-overlay .sub-data-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: clamp(140px, 14vw, 180px);
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid var(--mk-card-line);
+  border-radius: 10px;
+  background: var(--mk-soft);
 }
 
-@media (max-width: 1200px) {
-  .mk-submission-overlay .sub-details-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.mk-submission-overlay .sub-data-search:focus-within {
+  border-color: var(--mk-green-deep);
+  box-shadow: 0 0 0 2px var(--mk-green-tint);
+}
+
+.mk-submission-overlay .sub-data-search input {
+  width: 100%;
+  min-width: 0;
+  padding: .45rem .55rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--mk-ink);
+  font: inherit;
+  font-size: .8rem;
+}
+
+.mk-submission-overlay .sub-data-search input::placeholder {
+  color: var(--mk-slate);
+}
+
+.mk-submission-overlay .sub-data-search-count {
+  flex: none;
+  padding-right: .55rem;
+  color: var(--mk-slate);
+  font-size: .7rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mk-submission-overlay .sub-data-search-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.mk-submission-overlay .mk-detail-row.is-search-match {
+  border-radius: 6px;
+  background: var(--sub-search-highlight);
+  box-shadow: inset 0 0 0 1px var(--sub-search-line);
+}
+
+.mk-submission-overlay .mk-detail-row.is-current-search-match {
+  background: var(--sub-search-active);
+  outline: 2px solid var(--sub-search-line);
+  outline-offset: 1px;
+}
+
+.mk-submission-overlay .is-search-match :is(.mk-detail-label, .mk-detail-value, a) {
+  color: var(--sub-search-ink);
+}
+
+html[data-dashboard-theme="dark"] .mk-overlay.mk-submission-overlay {
+  --sub-search-highlight: #493c1c;
+  --sub-search-active: #645020;
+  --sub-search-ink: #fff0bd;
+  --sub-search-line: #d4ac4b;
+}
+
+.help-reading-lens.sub-reading-lens {
+  z-index: 1100;
 }
 
 @media (max-width: 760px) {
@@ -1014,8 +1115,8 @@
     --mk-content-gap: .75rem;
   }
 
-  .mk-submission-overlay .sub-details-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .mk-submission-overlay .mk-detail-row {
+    column-gap: .75rem;
   }
 
   .mk-submission-overlay .mk-header {
@@ -1028,22 +1129,41 @@
   .mk-submission-overlay .mk-header > .mk-tile,
   .mk-submission-overlay .mk-header > .mk-avatar {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 3;
   }
 
   .mk-submission-overlay .mk-header-text {
-    grid-column: 2;
-    grid-row: 1;
+    grid-column: 2 / -1;
+    grid-row: 3;
   }
 
   .mk-submission-overlay .mk-close {
     grid-column: 3;
-    grid-row: 1;
+    grid-row: 2;
   }
 
   .mk-submission-overlay .mk-header-actions {
-    grid-column: 2 / -1;
+    display: contents;
+  }
+
+  .mk-submission-overlay .sub-magnifier-toggle {
+    grid-column: 1 / 3;
     grid-row: 2;
+    justify-self: end;
+    max-width: 100%;
+  }
+
+  .mk-submission-overlay .sub-data-search {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: stretch;
+    width: auto;
+  }
+
+  .mk-submission-overlay .sub-edit-action {
+    grid-column: 2 / -1;
+    grid-row: 4;
+    justify-self: start;
     min-width: 0;
   }
 }
