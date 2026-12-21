@@ -1,8 +1,9 @@
 import { connectToDatabase } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
-import { blockedOnboardingResponse, clientOnboardingBlocked, clientOnboardingEditable, effectiveClientStatus } from "@/lib/clientOnboardingAccess";
-import { prepareFilledOnboardingPdf } from "./pdfDocument";
+import { blockedOnboardingResponse, clientOnboardingBlocked, clientOnboardingEditable, clientOnboardingAnswersEditable, effectiveClientStatus } from "@/lib/clientOnboardingAccess";
+import { FilledPdfError, commitFilledOnboardingPdf, prepareFilledOnboardingPdf, synchronizeFilledOnboardingPdfCurrent } from "./pdfDocument";
 import { filledFormDocument } from "./filledFormDocument";
+import { verificationSnapshot } from "./verification";
 import ClientProfile from "@/models/ClientProfile";
 import User from "@/models/User";
 import { getDocumentProvider } from "@/lib/storage/documentProvider";
@@ -48,7 +49,8 @@ export function serializeOnboarding(profile, { person = {}, assignedRm = null, c
   const revision = Number.isSafeInteger(profile.onboardingForms?.revision) ? profile.onboardingForms.revision : 0;
   const base = { success: true, profileId: id(profile._id), userId: id(profile.userId), companyId: id(profile.companyId), companyName: profile.companyName || "",
     fullName: person.fullName || person.username || "", username: person.username || "", createdAt: dateString(profile.createdAt),
-    onboardingType: profile.onboardingType || "individual", status, assignedRm, onboarding, revision, isJoint: context.isJoint === true };
+    onboardingType: profile.onboardingType || "individual", status, assignedRm, onboarding, revision, isJoint: context.isJoint === true,
+    isSubmitted: Boolean(profile.onboardingForms?.completedSnapshot?.submittedAt), canEditAnswers: clientOnboardingAnswersEditable(profile) };
   if (client && clientOnboardingBlocked(status)) return { ...base, ...blockedOnboardingResponse(status) };
   for (const definition of ONBOARDING_PHASES) {
     const saved = forms[String(definition.phase)];
@@ -114,7 +116,36 @@ function recordFromForms(forms, revision, now, snapshot = null) {
     }),
   };
 }
+function submittedSnapshot(profile, forms, uploads, context, now) {
+  return { schemaVersion: 1, submittedAt: now,
+    phases: ONBOARDING_PHASES.map(({ phase, name, sections }) => ({ phase, name, answers: sections.flatMap((entry) => entry.fields)
+      .filter((entry) => Object.hasOwn(forms[String(phase)].answers, entry.name) && isFieldApplicable(entry, forms[String(phase)].answers, context))
+      .map((entry) => ({ name: entry.name, value: forms[String(phase)].answers[entry.name] })), completedAt: forms[String(phase)].completedAt })),
+    documents: (profile.documents?.uploads || []).filter((entry) => uploads.some((upload) => upload.id === id(entry.storageId))).map((entry) => ({ storageId: id(entry.storageId), storageProvider: entry.storageProvider || "gridfs", storageConnectionId: id(entry.storageConnectionId) || null, driveFileId: entry.driveFileId || "", name: entry.originalName || entry.label || "Document", category: entry.category || "Other Documents", mimeType: entry.mimeType || "", sizeBytes: entry.sizeBytes ?? null, uploadedAt: dateString(entry.uploadedAt) })),
+  };
+}
+function prepareSubmittedAmendment(profile, input, now) {
+  if (!clientOnboardingAnswersEditable(profile)) { const blocked = blockedOnboardingResponse(effectiveClientStatus(profile));fail(blocked.error, 409, blocked.code); }
+  const revision = profile.onboardingForms?.revision || 0;
+  if (input.revision !== revision) fail("Your form changed in another window. Reload the latest saved answers.", 409, "ONBOARDING_CONFLICT", { revision });
+  try { verificationSnapshot(profile); }
+  catch { fail("The complete submitted form must be available before saving changes.", 409, "ONBOARDING_AMENDMENT_NOT_READY"); }
+  const forms = structuredClone(formsFromProfile(profile)), saved = forms[String(input.phase)];
+  if (!Object.entries(input.answers).some(([name, value]) => saved.answers[name] !== value)) return { unchanged: true };
+  Object.assign(saved.answers, input.answers);
+  const uploads = onboardingUploads(profile), context = { uploads, isJoint: isJointAnswers(forms["1"].answers) };
+  for (const definition of ONBOARDING_PHASES) {
+    const validation = phaseValidation(definition.phase, forms[String(definition.phase)].answers, context);
+    if (!validation.valid) fail("Complete all applicable fields before saving changes to your submitted form.", 422, "ONBOARDING_INCOMPLETE", { ...validation, phase: definition.phase });
+  }
+  saved.savedAt = now;saved.completedAt = now;
+  saved.sections[input.section].savedAt = now;saved.sections[input.section].completedAt = now;
+  const onboarding = deriveOnboardingState({ forms, ...context });
+  onboarding.submittedAt = now;
+  return { amendment: true, record: recordFromForms(forms, revision + 1, now, submittedSnapshot(profile, forms, uploads, context, now)), onboarding, forms, uploads };
+}
 export function prepareOnboardingUpdate(profile, input, now = new Date().toISOString()) {
+  if (profile.onboardingForms?.completedSnapshot?.submittedAt) return prepareSubmittedAmendment(profile, input, now);
   if (!clientOnboardingEditable(profile)) { const blocked = blockedOnboardingResponse(effectiveClientStatus(profile)); fail(blocked.error, 409, blocked.code); }
   if ((profile.onboardingType || "individual") !== "individual") fail("This onboarding form is unavailable for this account type.", 409, "ONBOARDING_TYPE_UNAVAILABLE");
   const currentRevision = Number.isSafeInteger(profile.onboardingForms?.revision) ? profile.onboardingForms.revision : 0;
@@ -160,10 +191,7 @@ export function prepareOnboardingUpdate(profile, input, now = new Date().toISOSt
       const validation = phaseValidation(definition.phase, forms[String(definition.phase)].answers, context);
       if (!forms[String(definition.phase)].completedAt || !validation.valid) fail("Review all phases before submitting the complete form.", 422, "ONBOARDING_INCOMPLETE", validation);
     }
-    snapshot = { schemaVersion: 1, submittedAt: now,
-      phases: ONBOARDING_PHASES.map(({ phase, name, sections }) => ({ phase, name, answers: sections.flatMap((entry) => entry.fields).filter((entry) => Object.hasOwn(forms[String(phase)].answers, entry.name) && isFieldApplicable(entry, forms[String(phase)].answers, context)).map((entry) => ({ name: entry.name, value: forms[String(phase)].answers[entry.name] })), completedAt: forms[String(phase)].completedAt })),
-      documents: (profile.documents?.uploads || []).filter((entry) => uploads.some((upload) => upload.id === id(entry.storageId))).map((entry) => ({ storageId: id(entry.storageId), storageProvider: entry.storageProvider || "gridfs", storageConnectionId: id(entry.storageConnectionId) || null, driveFileId: entry.driveFileId || "", name: entry.originalName || entry.label || "Document", category: entry.category || "Other Documents", mimeType: entry.mimeType || "", sizeBytes: entry.sizeBytes ?? null, uploadedAt: dateString(entry.uploadedAt) })),
-    };
+    snapshot = submittedSnapshot(profile, forms, uploads, context, now);
   } else if (!changed) snapshot = profile.onboardingForms?.completedSnapshot || null;
   const onboarding = deriveOnboardingState({ forms, ...context });
   return { record: recordFromForms(forms, currentRevision + 1, now, snapshot), onboarding, forms, uploads };
@@ -225,30 +253,49 @@ async function verifyFinalDocuments(profile) {
 }
 export async function saveOnboarding(req, body) {
   const actor = await onboardingAccount(req, ["client"]), input = validateOnboardingInput(body);
-  const profile = await ClientProfile.findOne(onboardingScope(actor)).select("+onboardingForms -storagePlacement").lean();
+  const profile = await ClientProfile.findOne(onboardingScope(actor)).select("+onboardingForms +onboardingVerification -storagePlacement").lean();
   if (!profile) fail("Client profile not found.", 404, "ONBOARDING_NOT_FOUND");
   let prepared;
   try { prepared = prepareOnboardingUpdate(profile, input); }
   catch (error) { if (error.code === "ONBOARDING_CONFLICT") error.details.current = serializeOnboarding(profile, { person: actor, client: true }); throw error; }
-  if (input.phase === 6 && input.completePhase) {
+  if (prepared.unchanged) {
+    try { await synchronizeFilledOnboardingPdfCurrent({ profile }); }
+    catch (error) { if (error instanceof FilledPdfError) fail(error.message, error.status, error.code);throw error; }
+    const manager = profile.assignedToUserId ? await User.findOne({ _id: profile.assignedToUserId, companyId: profile.companyId, role: "rm", isActive: { $ne: false } }).select("fullName username email").lean() : null;
+    return serializeOnboarding(profile, { person: actor, client: true, assignedRm: manager });
+  }
+  const finalSubmission = prepared.amendment || (input.phase === 6 && input.completePhase);
+  if (finalSubmission) {
     await verifyFinalDocuments(profile);
     const descriptor = await prepareFilledOnboardingPdf({ profile, snapshot: prepared.record.completedSnapshot, person: actor });
     prepared.record.completedSnapshot.filledFormDocument = descriptor;
   }
-  const filter = { _id: profile._id, companyId: actor.companyId, userId: actor.id, status: "ongoing", onboardingType: profile.onboardingType || { $exists: false },
+  const filter = { _id: profile._id, companyId: actor.companyId, userId: actor.id, status: prepared.amendment ? profile.status : "ongoing", onboardingType: profile.onboardingType || { $exists: false },
     ...(input.revision ? { "onboardingForms.revision": input.revision } : { $or: [{ "onboardingForms.revision": 0 }, { "onboardingForms.revision": { $exists: false } }] }),
   };
   // Final completion must still reference the very uploads validated above if
   // a concurrent upload replacement/deletion changes the document collection.
-  if (input.phase === 6 && input.completePhase) filter["documents.uploads"] = profile.documents?.uploads || [];
-  const updated = await ClientProfile.findOneAndUpdate(filter, { $set: {
+  if (finalSubmission) filter["documents.uploads"] = profile.documents?.uploads || [];
+  if (prepared.amendment) {
+    filter["onboardingForms.completedSnapshot"] = profile.onboardingForms.completedSnapshot;
+    filter.onboardingVerification = profile.onboardingVerification || null;
+  }
+  const write = () => ClientProfile.findOneAndUpdate(filter, { $set: {
     onboardingForms: prepared.record, ...Object.fromEntries(Object.entries(prepared.onboarding).map(([key, value]) => [`onboarding.${key}`, value])),
-    ...(input.phase === 6 && input.completePhase ? { status: "awaiting_verification" } : {}),
+    ...(finalSubmission ? { status: "awaiting_verification" } : {}),
+    ...(prepared.amendment ? { onboardingVerification: null, "onboarding.approvedAt": null } : {}),
     ...canonicalFormUpdates(prepared.forms), updatedByUserId: actor.id, updatedByNameSnapshot: actor.fullName || actor.username || "",
-  } }, { new: true, runValidators: true }).select("+onboardingForms -storagePlacement").lean();
+  }, ...(prepared.amendment && profile.onboardingVerification?.reportId ? { $push: { onboardingVerificationHistory: profile.onboardingVerification } } : {}) }, { new: true, runValidators: true }).select("+onboardingForms -storagePlacement").lean();
+  let updated;
+  try {
+    updated = finalSubmission ? await commitFilledOnboardingPdf({ profile, document: prepared.record.completedSnapshot.filledFormDocument,
+      commit: write, isCommitted: (current) => current.onboardingForms?.revision === prepared.record.revision
+        && id(current.onboardingForms.completedSnapshot?.filledFormDocument?.id) === id(prepared.record.completedSnapshot.filledFormDocument.id),
+    }) : await write();
+  } catch (error) { if (error instanceof FilledPdfError) fail(error.message, error.status, error.code);throw error; }
   if (!updated) {
     const current = await ClientProfile.findOne(onboardingScope(actor)).select("+onboardingForms -storagePlacement").lean();
-    if (current && current.status !== "ongoing") { const blocked = blockedOnboardingResponse(current.status); fail(blocked.error, 409, blocked.code); }
+    if (current && !clientOnboardingAnswersEditable(current)) { const blocked = blockedOnboardingResponse(current.status); fail(blocked.error, 409, blocked.code); }
     fail("Your form changed in another window. Reload the latest saved answers.", 409, "ONBOARDING_CONFLICT", { revision: current?.onboardingForms?.revision ?? 0, ...(current ? { current: serializeOnboarding(current, { person: actor, client: true }) } : {}) });
   }
   const manager = updated.assignedToUserId ? await User.findOne({ _id: updated.assignedToUserId, companyId: updated.companyId, role: "rm", isActive: { $ne: false } }).select("fullName username email").lean() : null;

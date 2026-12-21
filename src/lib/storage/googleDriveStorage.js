@@ -8,7 +8,7 @@ import { CompanyStorageError, resolveDriveConnectionCredentials, recordDriveConn
 import { DOCUMENT_CATEGORIES } from "@/lib/storage/documentCategories";
 
 const FOLDER_TYPE = "application/vnd.google-apps.folder";
-const FILE_FIELDS = "id,name,mimeType,size,parents,appProperties,trashed,md5Checksum,version,capabilities(canDownload)";
+const FILE_FIELDS = "id,name,mimeType,size,parents,appProperties,trashed,md5Checksum,sha256Checksum,version,capabilities(canDownload)";
 const CHUNK_UNIT = 256 * 1024;
 export { DOCUMENT_CATEGORIES } from "@/lib/storage/documentCategories";
 
@@ -253,6 +253,23 @@ export function createGoogleDriveStorage(options = {}) {
     });
     return response.data;
   });
+  const ensureGeneratedPdfHistoryFolder = ({ companyId: ownerCompanyId, clientId, profileId, parentId }) => run(async () => {
+    if (![ownerCompanyId, clientId, profileId].every((id) => /^[a-f\d]{24}$/i.test(String(id || "")))
+      || !storageConnectionId || (companyId && ownerCompanyId !== companyId)) {
+      throw new StorageError("STORAGE_INVALID_REQUEST", "Invalid generated document folder ownership.", 400);
+    }
+    requireId(parentId);
+    const key = `${storageConnectionId}:generated-pdf-history:${profileId}:${parentId}`;
+    const folderId = await ensureFolder({ key,
+      name: "Onboarding Form History", parentId, companyId: ownerCompanyId, clientId, category: "filled-onboarding-history" });
+    const folder = await getFileMetadata(folderId);
+    if (folder.mimeType !== FOLDER_TYPE || !folder.parents?.includes(parentId)
+      || folder.appProperties?.cosmosisKey !== digest(key) || folder.appProperties?.companyId !== ownerCompanyId
+      || folder.appProperties?.clientId !== clientId || folder.appProperties?.category !== "filled-onboarding-history") {
+      throw new StorageError("STORAGE_FOLDER_CONFLICT", "The generated document history folder could not be confirmed.", 409);
+    }
+    return folderId;
+  });
   const startResumableUpload = ({ fileId, folderId, name, mimeType, sizeBytes, appProperties = {} }) => run(async () => {
     if (!validBytes(sizeBytes)) throw new StorageError("STORAGE_INVALID_REQUEST", "Choose a nonempty document to upload.", 400);
     requireId(fileId); requireId(folderId);
@@ -389,7 +406,7 @@ export function createGoogleDriveStorage(options = {}) {
     if (!user?.emailAddress || !user?.permissionId) throw new StorageError("STORAGE_ACCOUNT_UNVERIFIED", "The connected Google account could not be verified.", 503);
     return { accountEmail: String(user.emailAddress).toLowerCase(), googleAccountId: String(user.permissionId), displayName: user.displayName || "" };
   });
-  return { generateFileId, createFolder, ensureRootFolder, ensureClientFolder, uploadFile, startResumableUpload,
+  return { generateFileId, createFolder, ensureRootFolder, ensureClientFolder, ensureGeneratedPdfHistoryFolder, uploadFile, startResumableUpload,
     uploadChunk, getUploadStatus, getFileMetadata, getFileStream, replaceFile, copyFile, moveFile, deleteFile, testConnection, getStorageQuota,
     getAccountInfo, companyId, storageConnectionId, layoutVersion };
 }

@@ -4,10 +4,10 @@ import { verifyToken } from "@/lib/auth";
 import ClientProfile from "@/models/ClientProfile";
 import User from "@/models/User";
 import { ONBOARDING_PHASES, formsFromProfile, deriveOnboardingState, isFieldApplicable, isJointAnswers } from "./contract";
-import { prepareFilledOnboardingPdf } from "./pdfDocument";
+import { FilledPdfError, commitFilledOnboardingPdf, filledPdfBindingCurrent, prepareFilledOnboardingPdf, synchronizeFilledOnboardingPdfCurrent } from "./pdfDocument";
 import { filledFormDocument } from "./filledFormDocument";
 
-const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status onboardingType onboarding documents.uploads accountHolders.isJoint +onboardingForms +onboardingVerification";
+const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status onboardingType onboarding documents.uploads accountHolders.isJoint +onboardingForms +onboardingVerification +onboardingVerificationHistory";
 const id = (value) => String(value?._id || value || "");
 const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 const dateString = (value) => value && Number.isFinite(new Date(value).getTime()) ? new Date(value).toISOString() : null;
@@ -101,13 +101,12 @@ export function verificationSnapshot(profile) {
 function reportDocuments(profile, snapshot, documents) {
   const filled = filledFormDocument({ ...profile, onboardingForms: { ...profile.onboardingForms, completedSnapshot: snapshot } });
   return filled ? [...documents, { id: id(filled.id), name: filled.name, category: filled.category || "Filled Onboarding Form", kind: "filled_onboarding_form",
-    storageProvider: "generated", mimeType: "application/pdf", sizeBytes: filled.sizeBytes ?? null,
+    storageProvider: "google-drive", mimeType: "application/pdf", sizeBytes: filled.sizeBytes ?? null,
     uploadedAt: dateString(filled.uploadedAt) || dateString(snapshot.submittedAt), url: `/api/client-onboarding/pdf?profileId=${id(profile._id)}`,
   }] : documents;
 }
 
-export function serializeFinalReport(profile) {
-  const report = profile.onboardingVerification;
+export function serializeFinalReport(profile, report = profile.onboardingVerification) {
   if (!report?.reportId) return null;
   return {
     id: id(report.reportId), profileId: id(profile._id), title: "Final Onboarding Report", requestId: report.requestId,
@@ -117,7 +116,7 @@ export function serializeFinalReport(profile) {
     phases: (report.phases || []).map((phase) => ({ id: phase.id, title: phase.title, completed: phase.completed === true, completedAt: dateString(phase.completedAt) })),
     documents: (report.documents || []).map((document) => ({ id: document.id, name: document.name, category: document.category, kind: document.kind,
       mimeType: document.mimeType, sizeBytes: document.sizeBytes ?? null, uploadedAt: dateString(document.uploadedAt),
-      url: document.kind === "filled_onboarding_form" ? `/api/client-onboarding/pdf?profileId=${id(profile._id)}` : `/api/client-documents/file/${document.id}`,
+      url: document.kind === "filled_onboarding_form" ? `/api/client-onboarding/pdf?profileId=${id(profile._id)}&reportId=${id(report.reportId)}` : `/api/client-documents/file/${document.id}`,
     })),
   };
 }
@@ -141,6 +140,7 @@ export function serializeVerificationClient(profile, actor, people, verified = v
     revision: profile.onboardingForms?.revision || 0, submittedAt: dateString(verified.snapshot.submittedAt), verifiedAt: finalReport?.createdAt || null,
     canComplete: actor.role === "rm" && assignedRm?.id === actor.id && status === "awaiting_verification" && !finalReport,
     phases: verified.phases, documents: reportDocuments(profile, verified.snapshot, verified.documents), finalReport,
+    previousReports: (profile.onboardingVerificationHistory || []).map((report) => serializeFinalReport(profile, report)).filter(Boolean),
   };
 }
 
@@ -176,13 +176,24 @@ export async function completeOnboardingVerification(req, body) {
   // Shared managers may review; only the currently assigned Investment Manager completes.
   if (id(profile.assignedToUserId) !== actor.id) fail("Only this client's assigned Investment Manager can complete verification.", 403, "VERIFICATION_FORBIDDEN");
   const people = await peopleFor([profile], actor.companyId);
-  if (sameCompletion(profile, actor, input)) return { created: false, body: { success: true, client: serializeVerificationClient(profile, actor, people), report: serializeFinalReport(profile), serverTime: new Date().toISOString() } };
+  if (sameCompletion(profile, actor, input)) {
+    try { await synchronizeFilledOnboardingPdfCurrent({ profile }); }
+    catch (error) { if (error instanceof FilledPdfError) fail(error.message, error.status, error.code);throw error; }
+    return { created: false, body: { success: true, client: serializeVerificationClient(profile, actor, people), report: serializeFinalReport(profile), serverTime: new Date().toISOString() } };
+  }
+  if ((profile.onboardingVerificationHistory || []).some((report) => report.requestId === input.requestId && id(report.authorId) === actor.id)) {
+    fail("This completion request ID belongs to an earlier report. Reload before completing verification.", 409, "VERIFICATION_CONFLICT");
+  }
+  const archivedRequest = await ClientProfile.findOne({ companyId: actor.companyId,
+    onboardingVerificationHistory: { $elemMatch: { authorId: actor.id, requestId: input.requestId } },
+  }).select("_id").lean();
+  if (archivedRequest) fail("This completion request ID belongs to an earlier report. Reload before completing verification.", 409, "VERIFICATION_CONFLICT");
   if (profile.onboardingVerification?.reportId || !["awaiting_verification", "ongoing"].includes(profile.status)) fail("This onboarding verification has already been completed or is no longer available.", 409, "VERIFICATION_CONFLICT");
   if (profile.onboardingForms?.revision !== input.revision) fail("The submitted form changed. Reload it before completing verification.", 409, "VERIFICATION_CONFLICT");
   const verified = verificationSnapshot(profile), person = people.get(id(profile.userId));
   if (!person || person.role !== "client") fail("This client is unavailable for verification.", 404, "VERIFICATION_NOT_FOUND");
   let snapshot = verified.snapshot;
-  if (!snapshot.filledFormDocument?.id) {
+  if (!filledPdfBindingCurrent({ profile, snapshot, person })) {
     let document;
     try { document = await prepareFilledOnboardingPdf({ profile, snapshot: structuredClone(snapshot), person }); }
     catch { fail("The filled onboarding form could not be prepared. Please try again.", 503, "VERIFICATION_PDF_UNAVAILABLE"); }
@@ -198,7 +209,9 @@ export async function completeOnboardingVerification(req, body) {
   await ClientProfile.init();
   let updated;
   try {
-    updated = await ClientProfile.findOneAndUpdate({
+    updated = await commitFilledOnboardingPdf({ profile, document: snapshot.filledFormDocument,
+      isCommitted: (current) => sameCompletion(current, actor, input),
+      commit: () => ClientProfile.findOneAndUpdate({
       _id: profile._id, companyId: actor.companyId, userId: profile.userId, assignedToUserId: actor.id,
       status: profile.status, onboardingType: profile.onboardingType || { $exists: false },
       "onboardingForms.revision": input.revision, "onboardingForms.completedSnapshot": verified.snapshot,
@@ -206,8 +219,10 @@ export async function completeOnboardingVerification(req, body) {
     }, { $set: {
       status: "completed", onboardingVerification: report, "onboardingForms.completedSnapshot": snapshot,
       "onboarding.status": "approved", "onboarding.approvedAt": now, updatedByUserId: actor.id, updatedByNameSnapshot: report.authorName,
-    } }, { new: true, runValidators: true }).select(PROFILE_FIELDS).lean();
+    } }, { new: true, runValidators: true }).select(PROFILE_FIELDS).lean(),
+    });
   } catch (error) {
+    if (error instanceof FilledPdfError) fail(error.message, error.status, error.code);
     if (error?.code !== 11000) throw error;
     fail("This completion request ID was already used. Reload the verification list.", 409, "VERIFICATION_CONFLICT");
   }

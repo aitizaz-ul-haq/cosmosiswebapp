@@ -5,10 +5,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { createServerModuleLoader } = require('./lib/load-server-module.cjs');
+const { createFilledPdfDriveFixture } = require('./lib/filled-pdf-drive-fixture.cjs');
 const OUT = '/tmp/cosmosis-onboarding-completion';
 fs.mkdirSync(OUT, { recursive: true });
 const load = createServerModuleLoader();
 const contract = load('src/lib/onboarding/contract.js');
+const { getFormExplanations } = load('src/lib/onboarding/formExplanations.js');
 const { renderFilledOnboardingPdf } = load('src/lib/onboarding/filledPdf.js');
 const { filledFormDocument } = load('src/lib/onboarding/filledFormDocument.js');
 const { completeProfile } = require('./check-onboarding-persistence.cjs');
@@ -18,6 +20,7 @@ const initial = completeProfile({ documents: true });
 initial.companyName = 'Example Wealth Management';
 const originalSnapshot = copy(initial.onboardingForms.completedSnapshot);
 originalSnapshot.phases[0].answers.find(answer => answer.name === 'holder1.forenames').value = 'Élodie Zoë';
+initial.onboardingForms.phases[0].answers.find(answer => answer.name === 'holder1.forenames').value = 'Élodie Zoë';
 const person = { fullName: 'Élodie Zoë O’Connor', username: 'example.client' };
 const results = [];
 let normal;
@@ -34,6 +37,16 @@ function geometry(layout) {
     assert(field.x >= 33.99 && field.x + field.width <= 561.3);
     assert(field.y >= 45 && field.y + field.height <= 801.9, `${field.name} escaped page ${field.page}`);
     assert(field.column >= 0 && field.column <= 2);
+    assert.equal(field.width, layout.cellWidth, 'A field has a different standard width');
+    assert.equal(field.height, layout.cellHeight, 'A field has a different standard height');
+    assert(field.contentBottom <= field.y + field.height - 8, `${field.name} overflowed its field box`);
+  }
+  for (const block of layout.explanations) {
+    assert(block.y >= 45 && block.y + block.height <= 801.9, `${block.id} escaped page ${block.page}`);
+    for (const field of layout.fields.filter(field => field.page === block.page)) {
+      assert(block.y + block.height <= field.y || block.y >= field.y + field.height,
+        `${block.id} overlaps ${field.name} on page ${block.page}`);
+    }
   }
   for (const page of layout.pages) for (const column of [0, 1, 2]) {
     const fields = layout.fields.filter(field => field.page === page.page && field.column === column).sort((a, b) => a.y - b.y);
@@ -89,17 +102,13 @@ const profileModel = {
     state.bindings++;return copy(state.profile);
   }),
 };
-const pdfModel = {
-  init: async () => {},
-  findOne: filter => query(() => state.artifacts.find(row => matches(row, filter)) || null),
-  findOneAndUpdate: (filter, update) => query(() => {
-    const row = state.artifacts.find(row => matches(row, filter));if (row) return row;
-    const created = { _id: oid(100 + state.artifacts.length), ...update.$setOnInsert };state.artifacts.push(created);return created;
-  }),
-};
-const helperLoad = createServerModuleLoader({ overrides: { '@/models/FilledOnboardingPdf': { __esModule: true, default: pdfModel } } });
+const driveFixture = createFilledPdfDriveFixture({ getState: () => state, artifactsKey: 'artifacts' });
+const pdfModel = driveFixture.pdfModel;
+const helperLoad = createServerModuleLoader({ overrides: { ...driveFixture.overrides, '@/models/ClientProfile': { __esModule: true, default: profileModel } } });
 const helper = helperLoad('src/lib/onboarding/pdfDocument.js');
 const routeLoad = createServerModuleLoader({ overrides: {
+  ...driveFixture.overrides,
+  '@/lib/mongodb': { connectToDatabase: async () => {} },
   '@/models/User': { __esModule: true, default: userModel },
   '@/models/ClientProfile': { __esModule: true, default: profileModel },
   '@/models/FilledOnboardingPdf': { __esModule: true, default: pdfModel },
@@ -118,6 +127,7 @@ const routeLoad = createServerModuleLoader({ overrides: {
 const route = routeLoad('src/app/api/client-onboarding/pdf/route.js');
 function reset() {
   state = { profile: profile(), artifacts: [], users: Object.values(actors).map(actor => ({ _id: actor.id, ...actor, isActive: true, fullName: 'Example Person', documentCompanyIds: [] })), bindings: 0, conflict: false };
+  Object.assign(state.users.find(user => user._id === actors.client.id), person);
 }
 const request = (actor = 'client', range, method = 'GET', suffix = '') => new Request(`http://localhost/api/client-onboarding/pdf?profileId=${state.profile._id}${suffix}`, { method, headers: { 'x-actor': actor, ...(range ? { Range: range } : {}) } });
 async function prepareBound() {
@@ -133,6 +143,26 @@ async function prepareBound() {
     assert(extracted.includes('Élodie Zoë O’Connor'));assert(extracted.includes('Phase 3: Financial Profile'));
     fs.writeFileSync(path.join(OUT, 'pdf-layout.json'), JSON.stringify(normal.layout, null, 2));
   });
+  await check('Every field box has one standard size, including long-choice and value continuations', () => {
+    assert.equal(normal.layout.cellHeight, 112);
+    assert(normal.layout.fields.some(field => field.continued && field.name === 'risk.q5'));
+    assert.equal(new Set(normal.layout.fields.map(field => `${field.width}:${field.height}`)).size, 1);
+  });
+  await check('Form explanations, agreements, field guidance and warnings render in their own phase and subsection', () => {
+    for (const phase of contract.ONBOARDING_PHASES) for (const section of [null, ...phase.sections.map(section => section.index)]) {
+      for (const block of getFormExplanations(phase.phase, section, { companyName: initial.companyName })) {
+        const rendered = normal.layout.explanations.filter(entry => entry.id === block.id && entry.phase === phase.phase);
+        assert(rendered.length, `The filled form omitted ${block.id}`);
+        assert(rendered.every(entry => entry.section === section), `${block.id} appeared under another subsection`);
+      }
+    }
+    const extracted = execFileSync('pdftotext', ['-raw', path.join(OUT, 'filled-onboarding-sample.pdf'), '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
+    for (const phrase of ['Do not use a PO box.', 'Please ensure that all information provided is complete, accurate, and up to date.',
+      'Our agreement with you comprises this document', 'Self-certification is not permitted.', 'Tax advice is recommended before investing.',
+      'You can unsubscribe at any time via the link at the bottom of the email.']) {
+      assert(extracted.includes(phrase), `A descriptive form passage is absent from extracted PDF text: ${phrase}`);
+    }
+  });
   await check('Unselected choices and unused conditional fields remain visible without inventing answers', async () => {
     const snapshot = copy(originalSnapshot);snapshot.phases[0].answers.push({ name: 'holder1.spouseName', value: 'DO NOT PRINT INACTIVE VALUE' });
     const rendered = await renderFilledOnboardingPdf({ profile: initial, snapshot, person });
@@ -140,6 +170,10 @@ async function prepareBound() {
     assert(extracted.includes('Civil Partnership'));assert(extracted.includes('Not applicable'));
     const raw = execFileSync('pdftotext', ['-raw', path.join(OUT, 'filled-onboarding-options.pdf'), '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
     assert(raw.includes('long-term buying opportunity.'));
+    for (const option of ['Low (< 1 year)', 'Medium (1–5 years)', 'High (> 5 years)',
+      'Less than 25%', 'Between 25% and 50%', 'Between 50% and 75%', 'More than 75%']) {
+      assert(raw.includes(option), `The filled form omitted the full option label: ${option}`);
+    }
     assert(!extracted.includes('DO NOT PRINT INACTIVE VALUE'));
   });
   await check('Long values and unbroken Unicode text continue onto later pages without clipping or losing the end', async () => {
@@ -156,15 +190,20 @@ async function prepareBound() {
     assert.equal(filledFormDocument(p).id, oid(100));
     assert.equal(filledFormDocument({ ...p, onboardingForms: { completedSnapshot: null } }), null);
   });
-  await check('Immutable generation caches one artifact per snapshot and keeps model bytes unselected', async () => {
+  await check('Immutable generation caches Drive versions and stores only private metadata in Mongo', async () => {
     reset();const first = await prepareBound();const again = await helper.prepareFilledOnboardingPdf({ profile: state.profile, snapshot: state.profile.onboardingForms.completedSnapshot, person });
     assert.equal(first.id, again.id);assert.equal(state.artifacts.length, 1);assert(first.sizeBytes > 0);
     const model = load('src/models/FilledOnboardingPdf.js').default;assert.equal(model.schema.path('bytes').options.select, false);
+    assert(!Object.hasOwn(state.artifacts[0], 'bytes'));assert.equal(state.artifacts[0].storageProvider, 'google-drive');
+    assert.equal(driveFixture.artifactBytes(state.artifacts[0]).subarray(0, 5).toString(), '%PDF-');
   });
   await check('Protected client/assigned/shared manager/officer reads support GET HEAD byte ranges and download', async () => {
     reset();const descriptor = await prepareBound();
     for (const actor of ['client', 'manager', 'shared', 'officer']) assert.equal((await route.GET(request(actor))).status, 200);
+    const mediaReads = state.drivePdfEvents.filter(event => event === 'verify').length;
     const head = await route.HEAD(request('client', undefined, 'HEAD'));assert.equal(head.status, 200);assert.equal((await head.arrayBuffer()).byteLength, 0);
+    assert.equal(state.drivePdfEvents.filter(event => event === 'verify').length, mediaReads, 'Cached HEAD must inspect metadata without reading PDF media');
+    assert(state.drivePdfEvents.includes('metadata'));
     const range = await route.GET(request('client', 'bytes=0-9'));assert.equal(range.status, 206);assert.equal((await range.arrayBuffer()).byteLength, 10);
     assert.equal(range.headers.get('content-range'), `bytes 0-9/${descriptor.sizeBytes}`);
     assert.equal((await route.GET(request('client', 'bytes=999999999-'))).status, 416);

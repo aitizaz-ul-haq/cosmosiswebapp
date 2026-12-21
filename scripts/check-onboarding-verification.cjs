@@ -2,6 +2,7 @@
 // and isolated model/auth/PDF doubles. No live database, storage or network calls.
 const assert = require('node:assert/strict');
 const { createServerModuleLoader } = require('./lib/load-server-module.cjs');
+const { createFilledPdfDriveFixture } = require('./lib/filled-pdf-drive-fixture.cjs');
 const oid = n => n.toString(16).padStart(24, '0');
 const ids = { company: oid(1), otherCompany: oid(2), profile: oid(3), client: oid(4), manager: oid(5), officer: oid(6), shared: oid(7), outsider: oid(8), inactive: oid(9) };
 const actors = {
@@ -38,7 +39,10 @@ function setPath(row, path, value) {
 }
 const query = getter => { const q = { select() { return q; }, sort() { return q; }, lean: async () => clone(await getter()) };return q; };
 let state, checks = 0;
+const driveFixture = createFilledPdfDriveFixture({ getState: () => state });
+const realRender = createServerModuleLoader()('src/lib/onboarding/filledPdf.js').renderFilledOnboardingPdf;
 const load = createServerModuleLoader({ overrides: {
+  ...driveFixture.overrides,
   '@/lib/mongodb': { connectToDatabase: async () => {} },
   '@/lib/auth': { verifyToken: req => actors[req.headers.get('x-actor')] || null },
   '@/models/User': { __esModule: true, default: {
@@ -57,23 +61,24 @@ const load = createServerModuleLoader({ overrides: {
       const profile = state.profiles.find(row => matches(row, filter));
       if (!profile) return null;
       const report = update.$set.onboardingVerification;
-      if (state.profiles.some(row => row._id !== profile._id && row.companyId === profile.companyId && row.onboardingVerification?.authorId === report.authorId && row.onboardingVerification.requestId === report.requestId)) {
+      if (report && state.profiles.some(row => row._id !== profile._id && row.companyId === profile.companyId && row.onboardingVerification?.authorId === report.authorId && row.onboardingVerification.requestId === report.requestId)) {
         const error = new Error('Invented duplicate request');error.code = 11000;throw error;
       }
       for (const [path, value] of Object.entries(update.$set)) setPath(profile, path, value);
       state.writes++;return profile;
     }),
   } },
-  './pdfDocument': { prepareFilledOnboardingPdf: async ({ profile }) => {
+  './filledPdf': { renderFilledOnboardingPdf: async (input) => {
     state.pdfCalls++;
     if (state.pdfFailure) throw new Error('Private provider token must never leak');
     if (state.onPdf) state.onPdf();
-    return { id: oid(500), name: 'Filled Onboarding Form.pdf', kind: 'filled_onboarding_form', category: 'Filled Onboarding Form', storageProvider: 'generated', mimeType: 'application/pdf', sizeBytes: 10000, uploadedAt: '2026-01-02T00:00:00.000Z', url: `/api/client-onboarding/pdf?profileId=${profile._id}` };
+    return realRender(input);
   } },
   'next/server': { NextResponse: { json: (body, options) => Response.json(body, options) } },
 } });
 const contract = load('src/lib/onboarding/contract.js');
 const service = load('src/lib/onboarding/verification.js');
+const pdfHelper = load('src/lib/onboarding/pdfDocument.js');
 const api = load('src/app/api/onboarding-verification/route.js');
 const when = '2026-01-02T00:00:00.000Z';
 function completedProfile() {
@@ -162,23 +167,33 @@ async function check(name, run) { reset();await run();checks++;console.log(`ok $
    assert.equal(body.client.status, 'completed');assert.equal(body.client.onboarding.status, 'approved');assert.equal(body.client.canComplete, false);
    assert.equal(body.report.title, 'Final Onboarding Report');assert.equal(body.report.remarks, input().remarks);assert.equal(body.report.authorName, 'Invented manager');
    assert.equal(body.report.phases.length, 6);assert(body.report.phases.every(phase => phase.completed));assert.equal(body.report.documents.length, 3);
-   assert.equal(body.report.documents[2].kind, 'filled_onboarding_form');assert.equal(state.profiles[0].onboardingForms.completedSnapshot.filledFormDocument.id, oid(500));assert.equal(state.writes, 1);
+   assert.equal(body.report.documents[2].kind, 'filled_onboarding_form');assert.equal(state.profiles[0].onboardingForms.completedSnapshot.filledFormDocument.id, String(state.pdfs[0]._id));assert.equal(state.writes, 1);
+   assert(!Object.hasOwn(state.pdfs[0], 'bytes'));assert.equal(state.pdfs[0].storageProvider, 'google-drive');
  });
  await check('legacy ongoing submitted forms appear as awaiting and complete safely with the missing PDF', async () => {
    state.profiles[0].status = 'ongoing';const list = await (await api.GET(req())).json();assert.equal(list.clients[0].status, 'awaiting_verification');assert.equal(list.clients[0].canComplete, true);
    assert.equal((await api.POST(req('POST', input()))).status, 201);assert.equal(state.pdfCalls, 1);assert.equal(state.profiles[0].status, 'completed');
  });
  await check('already generated immutable PDF is reused while finalizing', async () => {
-   state.profiles[0].onboardingForms.completedSnapshot.filledFormDocument = { id: oid(700), sizeBytes: 1234, uploadedAt: when };
-   const response = await api.POST(req('POST', input()));assert.equal(response.status, 201);assert.equal(state.pdfCalls, 0);assert.equal((await response.json()).report.documents[2].id, oid(700));
+   const profile = state.profiles[0], person = state.users.find(user => user._id === ids.client);
+   const descriptor = await pdfHelper.prepareFilledOnboardingPdf({ profile, snapshot: profile.onboardingForms.completedSnapshot, person });
+   profile.onboardingForms.completedSnapshot.filledFormDocument = descriptor;const renders = state.pdfCalls;
+   const response = await api.POST(req('POST', input()));assert.equal(response.status, 201);assert.equal(state.pdfCalls, renders);assert.equal((await response.json()).report.documents[2].id, descriptor.id);
  });
  await check('same completion retry returns the original report without another write or PDF', async () => {
    const first = await (await api.POST(req('POST', input()))).json();const retry = await api.POST(req('POST', input()));assert.equal(retry.status, 200);
    assert.equal((await retry.json()).report.id, first.report.id);assert.equal(state.writes, 1);assert.equal(state.pdfCalls, 1);
    assert.equal((await api.POST(req('POST', input({ remarks: 'Changed report' })))).status, 409);
  });
- await check('parallel identical retries create one report; different requests cannot overwrite it', async () => {
-   const responses = await Promise.all([api.POST(req('POST', input())), api.POST(req('POST', input()))]);assert.deepEqual(responses.map(response => response.status).sort(), [200, 201]);assert.equal(state.writes, 1);
+ await check('parallel identical completions serialize under the publication lease and retry returns the same report', async () => {
+   const responses = await Promise.all([api.POST(req('POST', input())), api.POST(req('POST', input()))]);
+   const created = responses.find(response => response.status === 201);assert(created);
+   for (const response of responses.filter(response => response !== created)) {
+     assert([200, 409].includes(response.status));
+     if (response.status === 409) assert.equal((await response.json()).code, 'ONBOARDING_PDF_SYNC_BUSY');
+   }
+   const original = await created.json(), retry = await api.POST(req('POST', input()));assert.equal(retry.status, 200);
+   assert.equal((await retry.json()).report.id, original.report.id);assert.equal(state.writes, 1);assert.equal(state.pdfs.length, 1);
    assert.equal((await api.POST(req('POST', input({ requestId: '10000000-0000-4000-8000-000000000002' })))).status, 409);
  });
  await check('reusing a completion request ID for another client is rejected without partial lifecycle writes', async () => {

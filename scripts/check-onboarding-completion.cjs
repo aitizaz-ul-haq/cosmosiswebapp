@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const { createServerModuleLoader } = require("./lib/load-server-module.cjs");
+const { createFilledPdfDriveFixture } = require("./lib/filled-pdf-drive-fixture.cjs");
 const { completeProfile, ids } = require("./check-onboarding-persistence.cjs");
 const oid = n => n.toString(16).padStart(24, "0");
 const clone = value => {
@@ -69,25 +70,17 @@ const profiles = {
     state.writes++;return state.profile;
   }),
 };
-const pdfs = {
-  init: async () => {},
-  findOne: filter => query(() => state.pdfs.find(row => matches(row, filter)) || null),
-  findOneAndUpdate: (filter, update) => query(() => {
-    let row = state.pdfs.find(entry => matches(entry, filter));
-    if (!row) { row = { _id: oid(700 + state.pdfs.length), ...clone(update.$setOnInsert) };state.pdfs.push(row); }
-    return row;
-  }),
-};
+const driveFixture = createFilledPdfDriveFixture({ getState: () => state });
 const users = {
   findOne: filter => query(() => state.users.find(row => matches(row, filter)) || null),
   find: filter => query(() => state.users.filter(row => matches(row, filter))),
 };
 const load = createServerModuleLoader({ overrides: {
+  ...driveFixture.overrides,
   "@/lib/mongodb": { connectToDatabase: async () => {} },
   "@/lib/auth": { verifyToken: req => actors[req.headers.get("x-actor")] || null },
   "@/models/User": { __esModule: true, default: users },
   "@/models/ClientProfile": { __esModule: true, default: profiles },
-  "@/models/FilledOnboardingPdf": { __esModule: true, default: pdfs },
   "@/lib/storage/documentPlacement": { synchronizeClientDocumentPlacement: async () => { throw new Error("Unexpected storage mutation"); } },
   "@/lib/storage/documentProvider": { getDocumentProvider: upload => ({ getMetadata: async () => ({
     companyId: ids.company, clientId: ids.client, profileId: ids.profile, storageId: String(upload.storageId), sizeBytes: 10,
@@ -107,10 +100,12 @@ async function check(name, work) { reset();await work();checks++;console.log(`PA
   await check("final client submission generates, binds and lists an actual private PDF", async () => {
     const response = await submit();assert.equal(response.status, 200);
     const body = await response.json();assert.equal(body.status, "awaiting_verification");assert.equal(body.onboarding.progress, 100);
-    assert.equal(state.pdfs.length, 1);assert.equal(state.pdfs[0].bytes.subarray(0, 5).toString(), "%PDF-");
+    assert.equal(state.pdfs.length, 1);assert.equal(driveFixture.artifactBytes(state.pdfs[0]).subarray(0, 5).toString(), "%PDF-");
+    assert(!Object.hasOwn(state.pdfs[0], "bytes"));assert.equal(state.pdfs[0].storageProvider, "google-drive");
+    assert.equal(driveFixture.currentBytes(ids.profile).length, state.pdfs[0].sizeBytes);
     const list = await (await mine.GET(request("client-documents/mine"))).json();assert.equal(list.documents.length, 3);assert.equal(list.canUpload, false);
     const generated = list.documents.find(doc => doc.kind === "filled_onboarding_form");assert(generated);assert(generated.sizeBytes > 1000);
-    const read = await pdf.GET(request(`client-onboarding/pdf?profileId=${ids.profile}`));assert.equal(read.status, 200);assert.equal(read.headers.get("content-type"), "application/pdf");
+    const read = await pdf.GET(request(`client-onboarding/pdf?profileId=${ids.profile}`));assert.equal(read.status, 200, read.status !== 200 ? await read.text() : "");assert.equal(read.headers.get("content-type"), "application/pdf");
     assert.equal(Buffer.from(await read.arrayBuffer()).length, generated.sizeBytes);
   });
   await check("IM verification writes one immutable final report and keeps form/docs readable", async () => {

@@ -17,13 +17,14 @@ const help = step("help-sidebar", "Select Help in the sidebar.");
 const phaseOpen = (number) => [onboarding,
   step(`phase-${number}-start`, `Select Phase ${number} in the timeline, then click Start Phase ${number}.`),
 ];
-const phaseLimit = "Complete every applicable field to enable Next subsection. Answers save automatically; check the save message or choose Retry after an error. Complete phase saves and validates the whole phase, then returns to the timeline.";
+const phaseLimit = "Before final submission, answers save automatically. Complete every applicable field to enable Next subsection; Complete phase validates the phase and returns to the timeline. After submission, use Save Changes to save valid answers and the updated PDF together.";
 
 export const clientUserGuideTopics = [
   {
     id: "dashboard-overview", title: "How to read your onboarding overview", section: SECTIONS.dashboard, tone: "blue",
     keywords: ["status", "cards", "progress", "completion", "current", "phase", "last updated", "home"],
     steps: [dashboard, step("dashboard-cards", "The cards show your Onboarding Status, Current Phase, Overall Completion and Last Updated date."),
+      step("dashboard-cards", "Your saved status, current phase, completed phases, progress and last updated date. Final submission shows Awaiting verification; your assigned Investment Manager completes the review to set Completed."),
       step("dashboard-progress", "Onboarding Phase Progress shows the recorded state of all six phases. View all phases opens Onboarding.")],
   },
   {
@@ -120,7 +121,8 @@ export const clientUserGuideTopics = [
     id: "phase-checklist", title: "How to review Phase 6 documentation checklist", section: SECTIONS.onboarding, tone: "blue",
     keywords: ["passport", "utility bill", "address", "certified", "checklist", "notes", "documents"],
     steps: [...phaseOpen(6), step("phase-6-form", "Read the documentation instructions. The checklist and notes occupy the left half; the upload section occupies the right half. On smaller screens they stack. Ask your Investment Manager which documents apply to you."),
-      step("documents-upload", "Auto Fill supplies new random examples for the current subsection; review them before continuing. Use Magnifier enlarges the form. Phase 6 requires Identity and Proof of Address uploads and both checklist confirmations before Complete onboarding.")],
+      step("documents-upload", "Auto Fill supplies new random examples for the current subsection; review them before continuing. Use Magnifier enlarges the form. Phase 6 requires Identity and Proof of Address uploads and both checklist confirmations before Complete onboarding."),
+      step("docs-list", "Complete onboarding submits all six phases and creates Filled Onboarding Form.pdf in Submitted Documents.")],
   },
   {
     id: "documents-upload", title: "How to upload your onboarding documents", section: SECTIONS.onboarding, tone: "green", featured: true, tag: "Upload Documents",
@@ -145,7 +147,9 @@ export const clientUserGuideTopics = [
     id: "onboarding-navigation", title: "Does Next phase save or submit my answers?", section: SECTIONS.onboarding, tone: "amber",
     keywords: ["save", "submit", "lost", "answers", "next", "close", "complete", "persistence"],
     steps: [...phaseOpen(1), step("phase-navigation", phaseLimit),
-      step("documents-uploaded", "Your saved answers, subsection completion and phase progress are shared with your Investment Manager and Compliance Officer.")],
+      step("documents-uploaded", "Your saved answers, subsection completion and phase progress are shared with your Investment Manager and Compliance Officer."),
+      step("docs-list", "Complete onboarding submits all six phases and creates Filled Onboarding Form.pdf in Submitted Documents."),
+      step("submissions-list", "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to Awaiting verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.")],
   },
   {
     id: "submissions-view", title: "How to view your phase submissions", section: SECTIONS.submissions, tone: "blue", featured: true, tag: "View Submissions",
@@ -161,13 +165,15 @@ export const clientUserGuideTopics = [
   {
     id: "submissions-actions", title: "Can I edit a submission or notify my Investment Manager?", section: SECTIONS.submissions, tone: "amber",
     keywords: ["edit", "notify", "send", "manager", "button", "not working", "sample"],
-    steps: [...submissions, step("submission-actions", "Choose Edit in a phase window to reopen the saved form in Onboarding. Use Contact Investment Manager in Onboarding to compose an email."),
-      step("contact-manager", "Editing an earlier answer preserves later answers but requires affected subsections and phases to be completed again. Automatic manager notifications are not available yet.")],
+    steps: [...submissions, step("submission-actions", "Choose Edit in a phase window or Edit Phase in Onboarding to update saved answers. Contact Investment Manager opens your email app."),
+      step("contact-manager", "Save Changes updates your form and PDF together. Moving to another subsection also saves your changes. Saved changes return your onboarding to Awaiting verification. Cancel discards unsaved changes."),
+      step("submissions-list", "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to Awaiting verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.")],
   },
   {
     id: "documents-storage", title: "How to review your document storage", section: SECTIONS.documents, tone: "blue",
     keywords: ["files", "uploads", "count", "size", "storage", "search", "own", "documents"],
     steps: [...documents, step("docs-list", "Your saved documents appear directly on this page with their count and storage total. Search by Name, Type, Size or Upload Date; clear the search to restore all choices."),
+      step("docs-list", "Your saved uploads and Filled Onboarding Form.pdf appear here with their document count and storage usage. The PDF is created after final submission."),
       step("docs-review", "Choose an available document on the page to open Document Viewer. If there are no documents, upload them in Phase 6.")],
   },
   {

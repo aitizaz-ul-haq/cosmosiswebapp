@@ -2,6 +2,13 @@ import { deriveOnboardingState } from "./onboarding/contract";
 
 export const clientOnboardingBlocked = (status) => !["ongoing", "awaiting_verification", "completed"].includes(status);
 export const clientOnboardingEditable = (profile) => profile?.status === "ongoing" && !profile.onboardingForms?.completedSnapshot?.submittedAt;
+// Form amendments are distinct from upload permission: submitted evidence stays sealed.
+export const clientOnboardingAnswersEditable = (profile) => clientOnboardingEditable(profile) || (
+  ["ongoing", "awaiting_verification", "completed"].includes(profile?.status)
+  && (profile.onboardingType || "individual") === "individual"
+  && Boolean(profile.onboardingForms?.completedSnapshot?.submittedAt)
+  && deriveOnboardingState(profile).completedSteps.length === 6
+);
 export function effectiveClientStatus(profile) {
   if (profile?.status === "ongoing" && profile.onboardingForms?.completedSnapshot?.submittedAt
     && deriveOnboardingState(profile).completedSteps.length === 6) return "awaiting_verification";

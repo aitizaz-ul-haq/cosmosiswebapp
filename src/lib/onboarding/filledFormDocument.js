@@ -14,7 +14,7 @@ export function filledFormDocument(profile = {}) {
   return {
     id: validId(cached?.id) ? String(cached.id) : `filled-form:${profileId}:${profile.onboardingForms?.revision || 0}`,
     name: "Filled Onboarding Form.pdf", kind: FILLED_ONBOARDING_DOCUMENT_KIND,
-    category: "Filled Onboarding Form", storageProvider: "generated", mimeType: "application/pdf", previewType: "pdf",
+    category: "Filled Onboarding Form", storageProvider: "google-drive", mimeType: "application/pdf", previewType: "pdf",
     sizeBytes: Number.isSafeInteger(cached?.sizeBytes) && cached.sizeBytes > 0 ? cached.sizeBytes : null,
     uploadedAt: iso(snapshot.submittedAt), url: `/api/client-onboarding/pdf?profileId=${profileId}`,
     ...(cached?.sha256 ? { sha256: cached.sha256 } : {}),

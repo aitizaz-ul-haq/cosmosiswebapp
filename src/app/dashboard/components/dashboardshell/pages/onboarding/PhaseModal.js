@@ -17,7 +17,7 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
   const definition = getPhaseDefinition(id);
   const initialForm = snapshot?.forms?.[String(id)] || {};
   const allowedInitially = initialForm.completedAt ? definition.sections.length - 1 : Number(initialForm.currentSection) || 0;
-  const requestedSection = initialSection == null ? Number(initialForm.currentSection) || 0 : Number(initialSection) || 0;
+  const requestedSection = initialSection == null ? snapshot?.isSubmitted ? 0 : Number(initialForm.currentSection) || 0 : Number(initialSection) || 0;
   const [section, setSection] = useState(Math.min(Math.max(requestedSection, 0), allowedInitially));
   const [answers, setAnswers] = useState(initialForm.answers || {});
   const [saving, setSaving] = useState(false);
@@ -48,6 +48,7 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
   const missing = validation.missingFields || [];
   const lastSection = section === definition.sections.length - 1;
   const isLast = id >= totalPhases;
+  const amendment = snapshot?.isSubmitted === true;
 
   useEffect(() => {
     mounted.current = true;
@@ -133,10 +134,10 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
   const persistRef = useRef(persist); persistRef.current = persist;
 
   useEffect(() => {
-    if (!Object.keys(dirtyRef.current).length || saving || saveError) return;
+    if (amendment || !Object.keys(dirtyRef.current).length || saving || saveError) return;
     const timer = window.setTimeout(() => { persistRef.current(); }, 650);
     return () => window.clearTimeout(timer);
-  }, [dirtyVersion, saving, saveError]);
+  }, [dirtyVersion, saving, saveError, amendment]);
 
   const navigateAfterSave = useCallback(async (options, move) => {
     if (navigationPending.current) return;
@@ -150,7 +151,13 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
       if (mounted.current) setNavigating(false);
     }
   }, []);
-  const requestClose = useCallback(() => navigateAfterSave({}, onClose), [navigateAfterSave, onClose]);
+  const requestClose = useCallback(() => {
+    if (amendment) {
+      if (!requestRef.current && !navigationPending.current) onClose();
+      return;
+    }
+    navigateAfterSave({}, onClose);
+  }, [navigateAfterSave, onClose, amendment]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -195,8 +202,16 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
     });
   };
   const previous = () => navigateAfterSave({}, () => setSection((index) => Math.max(0, index - 1)));
+  const saveAmendment = () => {
+    if (!validation.valid || saving || !Object.keys(dirtyRef.current).length) return;
+    navigateAfterSave({}, (saved) => callbacks.current.onCompleted?.(saved));
+  };
+  const nextAmendment = () => {
+    if (!validation.valid || saving) return;
+    navigateAfterSave({}, () => setSection((index) => Math.min(definition.sections.length - 1, index + 1)));
+  };
   const formContext = {
-    answers, section, change, disabled: navigating, errors: { ...validation.errors, ...serverErrors },
+    answers, section, change, disabled: navigating || (amendment && saving), errors: { ...validation.errors, ...serverErrors },
     required: (fieldName) => {
       const field = fields.get(fieldName);
       return Boolean(field && field.required !== false && isFieldApplicable(field, validationAnswers, context));
@@ -218,24 +233,27 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
             <p className="onb-modal-sub"><UiText text="Subsection " />{section + 1} / {definition.sections.length} · <UiText text={subsection.title} /></p>
           </div>
           <div className="onb-modal-text-actions" data-help-magnifier-ignore>
-            <button type="button" className="onb-modal-btn neutral" onClick={autoFill} disabled={saving} data-log-title={`Auto fill onboarding phase ${id} subsection ${section + 1}`}><UiText text="Auto Fill" /></button>
+            {!amendment && <button type="button" className="onb-modal-btn neutral" onClick={autoFill} disabled={saving} data-log-title={`Auto fill onboarding phase ${id} subsection ${section + 1}`}><UiText text="Auto Fill" /></button>}
             <button ref={magnifierButton} type="button" className="onb-modal-btn neutral" aria-pressed={magnifying} onClick={() => setMagnifying((value) => !value)} data-log-title="Toggle onboarding form magnifier"><UiText text="Use Magnifier" /></button>
           </div>
-          <button type="button" className="onb-modal-close" onClick={requestClose} aria-label={t("Close")}>×</button>
+          <button type="button" className="onb-modal-close" onClick={requestClose} disabled={amendment && saving} aria-label={t("Close")}>×</button>
         </div>
         <div className="onb-modal-body" ref={bodyRef}>
-          <p className="onb-form-instructions"><UiText text="Required fields are marked with an asterisk. Complete this subsection before continuing. Auto Fill inserts random example answers for this subsection; review them before saving completion." /></p>
-          <FormAnswerProvider value={formContext}><fieldset disabled={navigating} style={{ display: "contents" }}>{children}</fieldset></FormAnswerProvider>
+          <p className="onb-form-instructions"><UiText text={amendment ? "Save Changes updates your form and PDF together. Moving to another subsection also saves your changes. Saved changes return your onboarding to Awaiting verification. Cancel discards unsaved changes." : "Required fields are marked with an asterisk. Complete this subsection before continuing. Auto Fill inserts random example answers for this subsection; review them before saving completion."} /></p>
+          <FormAnswerProvider value={formContext}><fieldset disabled={navigating || (amendment && saving)} style={{ display: "contents" }}>{children}</fieldset></FormAnswerProvider>
           {missing.length > 0 && <details className="onb-incomplete-fields"><summary><UiText text="Fields remaining: {value0}" values={{ value0: missing.length }} /></summary><ul>{missing.map((key) => <li key={key}><UiText text={fieldLabel(key)} /></li>)}</ul></details>}
-          {saveError && <div className="onb-form-save-error" role="alert"><p><UiText text={saveError} /></p><button type="button" className="onb-modal-btn neutral" disabled={saving} onClick={() => persist()}><UiText text="Retry saving" /></button></div>}
+          {saveError && <div className="onb-form-save-error" role="alert"><p><UiText text={saveError} /></p><button type="button" className="onb-modal-btn neutral" disabled={saving} onClick={amendment ? saveAmendment : () => persist()}><UiText text="Retry saving" /></button></div>}
         </div>
         <div className="onb-modal-footer">
-          <span className="onb-form-save-status" role="status" aria-live="polite">{saving ? <UiText text="Saving…" /> : Object.keys(dirtyRef.current).length ? <UiText text="Unsaved changes" /> : savedAt ? <UiText text="Saved automatically" /> : <UiText text="Your saved answers appear here." />}</span>
-          <button type="button" className="onb-modal-btn neutral" onClick={requestClose}><UiText text="Close" /></button>
-          {section > 0 && <button type="button" className="onb-modal-btn neutral" onClick={previous} disabled={saving}><UiText text="Previous subsection" /></button>}
-          <button type="button" className="onb-modal-btn primary" onClick={advance} disabled={!validation.valid || saving} data-log-title={`Complete onboarding phase ${id} subsection ${section + 1}`}>
+          <span className="onb-form-save-status" role="status" aria-live="polite">{saving ? <UiText text="Saving…" /> : Object.keys(dirtyRef.current).length ? <UiText text="Unsaved changes" /> : savedAt ? <UiText text={amendment ? "Saved" : "Saved automatically"} /> : <UiText text="Your saved answers appear here." />}</span>
+          <button type="button" className="onb-modal-btn neutral" disabled={amendment && saving} onClick={requestClose}><UiText text={amendment ? "Cancel" : "Close"} /></button>
+          {section > 0 && <button type="button" className={`onb-modal-btn neutral${amendment ? " onb-amendment-nav" : ""}`} aria-label={amendment ? t("Previous subsection") : undefined} title={amendment ? t("Previous subsection") : undefined} onClick={previous} disabled={saving || (amendment && !validation.valid)}>{amendment ? <span aria-hidden="true">←</span> : <UiText text="Previous subsection" />}</button>}
+          {amendment ? <>
+            {!lastSection && <button type="button" className="onb-modal-btn neutral onb-amendment-nav" aria-label={t("Next subsection")} title={t("Next subsection")} onClick={nextAmendment} disabled={!validation.valid || saving}><span aria-hidden="true">→</span></button>}
+            <button type="button" className="onb-modal-btn primary" onClick={saveAmendment} disabled={!validation.valid || saving || !Object.keys(dirtyRef.current).length} data-log-title={`Save onboarding and PDF changes: phase ${id} subsection ${section + 1}`}><UiText text="Save Changes" /></button>
+          </> : <button type="button" className="onb-modal-btn primary" onClick={advance} disabled={!validation.valid || saving} data-log-title={`Complete onboarding phase ${id} subsection ${section + 1}`}>
             <UiText text={lastSection ? isLast ? "Complete onboarding" : "Complete phase" : "Next subsection"} />
-          </button>
+          </button>}
         </div>
       </div>
       <HelpMagnifier enabled={magnifying} sourceRef={bodyRef} contentVersion={`${id}:${section}:${dirtyVersion}`} ignoredTargets="button, a, [data-help-magnifier-ignore]" className="onb-reading-lens" includeFormValues />

@@ -1,6 +1,7 @@
 import PDFDocument from "pdfkit";
 import path from "node:path";
-import { ONBOARDING_PHASES, isFieldApplicable, isJointAnswers } from "./contract";
+import { ONBOARDING_PHASES, formatOnboardingAnswer, isFieldApplicable, isJointAnswers } from "./contract";
+import { getFormExplanations, getFormFieldPresentation } from "./formExplanations";
 
 const FONT_ROOT = path.join(process.cwd(), "public", "fonts", "onboarding-pdf");
 const REGULAR_FONT = path.join(FONT_ROOT, "Poppins-Regular.ttf");
@@ -8,9 +9,9 @@ const BOLD_FONT = path.join(FONT_ROOT, "Poppins-SemiBold.ttf");
 const PAGE = { width: 595.28, height: 841.89, margin: 34, footer: 30 };
 const GAP = 10;
 const CELL_WIDTH = (PAGE.width - PAGE.margin * 2 - GAP * 2) / 3;
+const CELL_HEIGHT = 112;
 const INK = "#263047", MUTED = "#69738A", TEAL = "#159C89", BORDER = "#DCE3EC";
 const clean = (value) => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
-const readableOption = (value) => ({ yes: "Yes", no: "No", discretionary: "Discretionary", execution_only: "Execution Only", none: "None", low: "Low", medium: "Medium", high: "High" }[value] || value);
 
 function snapshotAnswers(snapshot, phase) {
   const saved = snapshot.phases.find((entry) => Number(entry.phase) === phase);
@@ -33,7 +34,8 @@ export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person
     info: { Title: "Filled Onboarding Form", Author: companyName || "Cosmosis", Subject: `Completed onboarding for ${clientName}`, CreationDate: submittedAt, ModDate: submittedAt },
   });
   doc.registerFont("FormRegular", REGULAR_FONT);doc.registerFont("FormBold", BOLD_FONT);
-  const chunks = [], layout = { pages: [], fields: [], headings: [], columnCount: 3 };
+  const chunks = [], layout = { pages: [], fields: [], headings: [], explanations: [], columnCount: 3,
+    cellWidth: CELL_WIDTH, cellHeight: CELL_HEIGHT };
   const finished = new Promise((resolve, reject) => { doc.on("data", (chunk) => chunks.push(chunk));doc.on("end", () => resolve(Buffer.concat(chunks)));doc.on("error", reject); });
   let y = 0, phase = null, sectionTitle = "";
   const bottom = PAGE.height - PAGE.footer - 10;
@@ -82,7 +84,7 @@ export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person
   }
   function heading(title, continuation = false) {
     const lines = wrap(title, PAGE.width - PAGE.margin * 2 - 16, 9, true), height = lines.length * 13 + 14;
-    if (y + height + 52 > bottom) page(true, false);
+    if (y + height + 9 + CELL_HEIGHT > bottom) page(true, false);
     doc.roundedRect(PAGE.margin, y, PAGE.width - PAGE.margin * 2, height, 5).fill("#EDF6F3");
     lines.forEach((line, index) => textLine(line, PAGE.margin + 8, y + 6 + index * 13, 9, true, TEAL));
     layout.headings.push({ page: layout.pages.length, phase: phase.phase, title, continuation, y, height });
@@ -94,8 +96,10 @@ export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person
     const parts = [];
     if (Array.isArray(definition.options)) {
       for (const option of definition.options) {
-        wrap(readableOption(option), CELL_WIDTH - 31, 7.7).forEach((line, index) => parts.push({ text: line, size: 7.7, height: 11.2, indent: 12,
-          choice: index === 0 ? { radio: definition.type === "radio", selected: present && value === option } : null }));
+        const caption = definition.optionLabels?.[option] || formatOnboardingAnswer(definition, option);
+        const choice = { radio: definition.type === "radio", selected: present && value === option };
+        wrap(caption, CELL_WIDTH - 31, 7.7).forEach((line, index) => parts.push({ text: line, size: 7.7, height: 11.2, indent: 12,
+          group: option, optionChoice: choice, choice: index === 0 ? choice : null }));
       }
     } else if (definition.type === "checkbox") {
       for (const [label, expected] of [["Yes", true], ["No", false]]) parts.push({ text: label, size: 8, height: 12, indent: 12, choice: { selected: present && value === expected } });
@@ -115,61 +119,139 @@ export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person
       if (choice.selected) doc.moveTo(x + 1.3, top + 5.2).lineTo(x + 2.8, top + 7).lineTo(x + 5.4, top + 3.3).lineWidth(.9).strokeColor(TEAL).stroke();
     }
   }
-  function card(definition, parts, column, count, continued) {
+  function cardLabels(definition, continued) {
+    const caption = `${continued ? definition.baseLabel || definition.label : definition.label}${continued ? " (continued)" : ""}`;
+    let size = 7.5, lines = wrap(caption, CELL_WIDTH - 18, size, true);
+    while (lines.length * size * 1.4 > 63 && size > 6) {
+      size -= .25;lines = wrap(caption, CELL_WIDTH - 18, size, true);
+    }
+    return { lines, size, lineHeight: size * 1.4 };
+  }
+  function card(definition, parts, column, continued) {
     const x = PAGE.margin + column * (CELL_WIDTH + GAP);
-    const caption = `${definition.label}${continued ? " (continued)" : ""}`;
-    const labels = wrap(caption, CELL_WIDTH - 18, 7.5, true);
-    const labelHeight = labels.length * 10.5;
-    const bodyHeight = parts.slice(0, count).reduce((total, part) => total + part.height, 0);
-    const height = 9 + labelHeight + 7 + bodyHeight + 9;
-    doc.roundedRect(x, y, CELL_WIDTH, height, 5).lineWidth(.6).fillAndStroke("#FFFFFF", BORDER);
-    labels.forEach((line, index) => textLine(line, x + 9, y + 8 + index * 10.5, 7.5, true, MUTED, CELL_WIDTH - 18));
+    const labels = cardLabels(definition, continued);
+    const labelHeight = labels.lines.length * labels.lineHeight;
+    doc.roundedRect(x, y, CELL_WIDTH, CELL_HEIGHT, 5).lineWidth(.6).fillAndStroke("#FFFFFF", BORDER);
+    labels.lines.forEach((line, index) => textLine(line, x + 9, y + 8 + index * labels.lineHeight, labels.size, true, MUTED, CELL_WIDTH - 18));
     const bodyTop = y + 9 + labelHeight + 6;
     doc.moveTo(x + 9, bodyTop - 3).lineTo(x + CELL_WIDTH - 9, bodyTop - 3).lineWidth(.35).strokeColor("#E9EDF2").stroke();
     let lineY = bodyTop;
-    for (const part of parts.slice(0, count)) {
+    for (const part of parts) {
       if (part.choice) checkbox(x + 9, lineY, part.choice);
       textLine(part.text, x + 9 + part.indent, lineY, part.size, false, part.color || INK, CELL_WIDTH - 18 - part.indent);
       lineY += part.height;
     }
-    layout.fields.push({ name: definition.name, page: layout.pages.length, phase: phase.phase, column, x, y, width: CELL_WIDTH, height, continued, lines: count });
-    return height;
+    layout.fields.push({ name: definition.name, page: layout.pages.length, phase: phase.phase, column, x, y,
+      width: CELL_WIDTH, height: CELL_HEIGHT, continued, lines: parts.length,
+      contentBottom: lineY, labelSize: labels.size });
   }
-  function row(fields, answers, context) {
-    const states = fields.map((definition) => ({ definition, parts: partsFor(definition, answers, isFieldApplicable(definition, answers, context)), continued: false }));
-    while (states.some((state) => state.parts.length)) {
-      const required = states.map((state) => state.parts.length ? 25 + wrap(state.definition.label + (state.continued ? " (continued)" : ""), CELL_WIDTH - 18, 7.5, true).length * 10.5 + state.parts.reduce((total, part) => total + part.height, 0) : 0);
-      const tallest = Math.max(...required);
-      if (y + tallest > bottom && y > 185) page(true);
-      let rowHeight = 0;
-      const available = bottom - y;
-      states.forEach((state, column) => {
-        if (!state.parts.length) return;
-        const labels = wrap(state.definition.label + (state.continued ? " (continued)" : ""), CELL_WIDTH - 18, 7.5, true);
-        let used = 25 + labels.length * 10.5, count = 0;
-        while (count < state.parts.length && used + state.parts[count].height <= available) { used += state.parts[count].height;count += 1; }
-        if (!count) throw new Error("A form field cannot fit inside the PDF page.");
-        rowHeight = Math.max(rowHeight, card(state.definition, state.parts, column, count, state.continued));
-        state.parts.splice(0, count);state.continued = true;
-      });
-      y += rowHeight + GAP;
-      if (states.some((state) => state.parts.length)) page(true);
+  function fieldsGrid(fields, answers, context) {
+    let cards = [];
+    const flush = () => {
+      if (!cards.length) return;
+      if (y + CELL_HEIGHT > bottom) page(true);
+      cards.forEach((entry, column) => card(entry.definition, entry.parts, column, entry.continued));
+      y += CELL_HEIGHT + GAP;cards = [];
+    };
+    for (const source of fields) {
+      const definition = { ...source, baseLabel: source.label, ...getFormFieldPresentation(source.name, { companyName }) };
+      const parts = partsFor(definition, answers, isFieldApplicable(definition, answers, context));
+      let continued = false;
+      while (parts.length) {
+        const labels = cardLabels(definition, continued);
+        let used = 25 + labels.lines.length * labels.lineHeight, count = 0;
+        while (count < parts.length && used + parts[count].height <= CELL_HEIGHT) { used += parts[count].height;count += 1; }
+        // Keep a complete option together whenever it fits in a fresh box.
+        // Exceptionally long choices continue with their selection marker.
+        if (count < parts.length && parts[count].group !== undefined && parts[count - 1]?.group === parts[count].group) {
+          let start = count - 1;
+          while (start > 0 && parts[start - 1].group === parts[count].group) start -= 1;
+          if (start > 0) count = start;
+        }
+        if (!count) throw new Error("A form field label cannot fit inside a standard PDF field box.");
+        const fragment = parts.splice(0, count);
+        if (!fragment[0].choice && fragment[0].optionChoice) fragment[0] = { ...fragment[0], choice: fragment[0].optionChoice };
+        cards.push({ definition, parts: fragment, continued });
+        continued = true;
+        if (cards.length === 3) flush();
+      }
+    }
+    flush();
+  }
+  function explanationText(text, block, section, { bold = false, size = 8, indent = 0 } = {}) {
+    const lineHeight = size * 1.5;
+    const lines = wrap(text, PAGE.width - PAGE.margin * 2 - indent, size, bold);
+    let segment = null;
+    for (const line of lines) {
+      if (y + lineHeight > bottom) page(true);
+      if (!segment || segment.page !== layout.pages.length) {
+        segment = { id: block.id, type: block.type, page: layout.pages.length, phase: phase.phase, section,
+          y, height: 0, text: "" };
+        layout.explanations.push(segment);
+      }
+      textLine(line, PAGE.margin + indent, y, size, bold, bold ? INK : MUTED, PAGE.width - PAGE.margin * 2 - indent);
+      y += lineHeight;segment.height += lineHeight;segment.text += `${line} `;
+    }
+    y += 6;
+  }
+  function explanationTable(block, section) {
+    const headers = block.headers || [];
+    const rows = block.rows || [];
+    const columns = Math.max(headers.length, ...rows.map((row) => row.length));
+    if (!columns) return;
+    const width = (PAGE.width - PAGE.margin * 2) / columns, lineHeight = 10.8;
+    const draw = (cells, isHeader = false) => {
+      const lines = Array.from({ length: columns }, (_, index) => wrap(cells[index] ?? "", width - 14, 7.2, isHeader));
+      while (lines.some((cell) => cell.length)) {
+        if (y + lineHeight + 12 > bottom) {
+          page(true);
+          if (!isHeader && headers.length) draw(headers, true);
+        }
+        const capacity = Math.max(1, Math.floor((bottom - y - 12) / lineHeight));
+        const count = Math.min(capacity, Math.max(...lines.map((cell) => cell.length)));
+        const height = count * lineHeight + 12;
+        const shown = lines.map((cell) => cell.splice(0, count));
+        shown.forEach((cell, index) => {
+          const x = PAGE.margin + index * width;
+          doc.rect(x, y, width, height).lineWidth(.4).fillAndStroke(isHeader ? "#EDF6F3" : "#FFFFFF", BORDER);
+          cell.forEach((line, row) => textLine(line, x + 7, y + 5 + row * lineHeight, 7.2, isHeader, isHeader ? TEAL : MUTED, width - 14));
+        });
+        layout.explanations.push({ id: block.id, type: "table", page: layout.pages.length, phase: phase.phase,
+          section, y, height, header: isHeader, text: shown.map((cell) => cell.join(" ")).join(" | ") });
+        y += height;
+      }
+    };
+    if (headers.length) draw(headers, true);
+    rows.forEach((row) => draw(row));
+    y += 10;
+  }
+  function explanations(section, position) {
+    for (const block of getFormExplanations(phase.phase, section, { companyName })) {
+      if ((block.position || "before") !== position) continue;
+      if (block.title) explanationText(block.title, block, section, { bold: true, size: 8.5 });
+      if (block.type === "table") explanationTable(block, section);
+      else if (block.type === "list") for (const item of block.items || []) explanationText(`• ${item}`, block, section, { indent: 6 });
+      else explanationText(block.text || "", block, section);
     }
   }
   const joint = isJointAnswers(snapshotAnswers(snapshot, 1));
   for (const definition of ONBOARDING_PHASES) {
     phase = definition;sectionTitle = "";page(false);
     const answers = snapshotAnswers(snapshot, phase.phase);
+    explanations(null, "before");
     for (const section of phase.sections) {
       sectionTitle = section.title;heading(section.title);
-      for (let index = 0; index < section.fields.length; index += 3) row(section.fields.slice(index, index + 3), answers, { isJoint: joint });
+      explanations(section.index, "before");
+      fieldsGrid(section.fields, answers, { isJoint: joint });
+      explanations(section.index, "after");
       y += 6;
     }
+    explanations(null, "after");
     if (phase.phase === 6 && Array.isArray(snapshot.documents) && snapshot.documents.length) {
       sectionTitle = "Submitted Documents";heading(sectionTitle);
       const fields = snapshot.documents.map((document, index) => ({ name: `document.${index}`, label: `Document ${index + 1} — ${document.category || "Other Documents"}` }));
       const values = Object.fromEntries(fields.map((field, index) => [field.name, clean(snapshot.documents[index].name || "Document")]));
-      for (let index = 0; index < fields.length; index += 3) row(fields.slice(index, index + 3), values, {});
+      fieldsGrid(fields, values, {});
     }
   }
   const range = doc.bufferedPageRange();

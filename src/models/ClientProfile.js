@@ -275,6 +275,7 @@ const ClientProfileSchema = new mongoose.Schema(
 
     onboardingForms: { type: SavedOnboardingSchema, default: () => ({}), select: false },
     onboardingVerification: { type: OnboardingVerificationSchema, default: null, select: false },
+    onboardingVerificationHistory: { type: [OnboardingVerificationSchema], default: [], select: false },
 
     /**
      * ✅ Account holders (single/joint)

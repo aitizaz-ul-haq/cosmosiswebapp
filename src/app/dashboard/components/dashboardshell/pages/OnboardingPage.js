@@ -58,7 +58,7 @@ export default function OnboardingPage() {
         const requestedPhaseAllowed = Number.isInteger(requested) && requested >= 1 && requested <= current;
         const phase = requestedPhaseAllowed ? requested : current;
         setExpandedPhase(phase);
-        if (requestedPhaseAllowed && data.status === "ongoing") {
+        if (requestedPhaseAllowed && data.canEditAnswers !== false && ["ongoing", "awaiting_verification", "completed"].includes(data.status)) {
           setOpenPhase(phase);
           setInitialSection(/^\d+$/.test(params.get("section") || "") ? Number(params.get("section")) : null);
         }
@@ -99,7 +99,7 @@ export default function OnboardingPage() {
     if (!isPhaseLocked(phase)) setExpandedPhase((current) => current === phase ? null : phase);
   };
   const startPhase = (phase, sectionIndex = null) => {
-    if (!visible || visible.status !== "ongoing" || isPhaseLocked(phase)) return;
+    if (!visible || visible.canEditAnswers === false || !["ongoing", "awaiting_verification", "completed"].includes(visible.status) || isPhaseLocked(phase)) return;
     const form = visible.forms?.[String(phase)];
     const allowed = form?.completedAt ? (form.sections?.length || 1) - 1 : Number(form?.currentSection) || 0;
     if (sectionIndex !== null && sectionIndex > allowed) return;
@@ -117,7 +117,7 @@ export default function OnboardingPage() {
   };
   const completePhase = (data) => {
     saved(data); setOpenPhase(null); setInitialSection(null);
-    const next = Number(data.onboarding?.currentStep) || 6;
+    const next = data.isSubmitted && openPhase ? openPhase : Number(data.onboarding?.currentStep) || 6;
     setExpandedPhase(next);
     requestAnimationFrame(() => document.getElementById(`onb-phase-trigger-${next}`)?.focus());
   };
@@ -128,7 +128,7 @@ export default function OnboardingPage() {
 
   if (loading && !visible) return <div className="onb-wrap onb-client-onboarding"><div className="onb-container"><div className="onb-loading"><UiText text="Loading your onboarding…" /></div></div></div>;
   if (!visible) return <div className="onb-wrap onb-client-onboarding"><div className="onb-container"><p role="alert"><UiText text={error || "Unable to load your onboarding. Please try again."} /></p><button type="button" className="onb-modal-btn neutral" onClick={() => refresh(true)}><UiText text="Retry" /></button></div></div>;
-  if (visible.status !== "ongoing") return null; // The common client access gate displays the status message.
+  if (!["ongoing", "awaiting_verification", "completed"].includes(visible.status)) return null; // The common client access gate displays the status message.
   if (visible.onboardingType && visible.onboardingType !== "individual") return <div className="onb-wrap onb-client-onboarding"><div className="onb-container"><h1 className="onb-heading"><UiText text="Client Onboarding" /></h1><p><UiText text="Onboarding for the " /><strong>{visible.onboardingType}</strong><UiText text=" account type is coming soon." /></p></div></div>;
 
   return <div className="onb-wrap onb-client-onboarding">
@@ -136,11 +136,11 @@ export default function OnboardingPage() {
       {error && <p className="onb-form-save-error" role="alert"><UiText text={error} /></p>}
       <div className="onb-progress-card">
         <h2 className="onb-card-heading"><UiText text="Onboarding Progress" /></h2>
-        <p className="onb-card-sub"><UiText text="Complete each subsection to save your progress and unlock the next phase." /></p>
+        <p className="onb-card-sub"><UiText text={visible.isSubmitted ? "Choose a phase to update your submitted information. Save Changes updates the form and PDF together and returns it to Awaiting verification." : "Complete each subsection to save your progress and unlock the next phase."} /></p>
         <OnboardingTimeline phases={TIMELINE_PHASES} activePhase={currentStep} expandedPhase={expandedPhase} onSelect={selectPhase} isPhaseSubmitted={isPhaseSubmitted} isPhaseLocked={isPhaseLocked} />
-        {visible.onboarding?.status === "submitted" && <p className="onb-form-completed" role="status"><UiText text="Your onboarding form and documents have been saved." /></p>}
+        {visible.isSubmitted && <p className="onb-form-completed" role="status"><UiText text={visible.status === "completed" ? "Your onboarding verification is complete." : "Your onboarding has been submitted and is awaiting verification by your Investment Manager."} /></p>}
       </div>
-      {PHASES.map((phase) => <PhaseDetails key={phase.id} phase={phase} expanded={expandedPhase === phase.id} submitted={isPhaseSubmitted(phase.id)} locked={isPhaseLocked(phase.id)} sectionProgress={visible.forms?.[String(phase.id)]?.sections || []} currentSection={visible.forms?.[String(phase.id)]?.currentSection || 0} assignedRm={visible.assignedRm || access.assignedRm} onStart={startPhase} />)}
+      {PHASES.map((phase) => <PhaseDetails key={phase.id} phase={phase} expanded={expandedPhase === phase.id} submitted={isPhaseSubmitted(phase.id)} editingSubmitted={visible.isSubmitted === true} locked={visible.canEditAnswers === false || isPhaseLocked(phase.id)} sectionProgress={visible.forms?.[String(phase.id)]?.sections || []} currentSection={visible.forms?.[String(phase.id)]?.currentSection || 0} assignedRm={visible.assignedRm || access.assignedRm} onStart={startPhase} />)}
     </div>
     {prerequisitesOpen && <PrerequisitesModal companyName={companyName} onClose={() => setPrerequisitesOpen(false)} />}
     {activePhase && ActiveComponent && <PhaseModal key={`${identity}:${activePhase.id}`} id={activePhase.id} name={activePhase.name} totalPhases={PHASES.length} onClose={closePhase} onCompleted={completePhase} onSaved={saved} onBlocked={blocked} initialSection={initialSection} snapshot={visible}><ActiveComponent companyName={companyName} /></PhaseModal>}

@@ -8,7 +8,7 @@ export const clientHelpSections = [
       {
         title: "Onboarding summary cards",
         action: "Read Onboarding Status, Current Phase, Overall Completion and Last Updated at the top of your dashboard.",
-        data: "Your recorded onboarding status, current phase, number of completed phases, progress percentage and latest saved profile date. Status can be Not Started, In Progress, Under Review, Approved or Changes Required.",
+        data: "Your saved status, current phase, completed phases, progress and last updated date. Final submission shows Awaiting verification; your assigned Investment Manager completes the review to set Completed.",
         note: "Opening a phase does not mark it completed. Progress reflects validated, saved subsections and completed phases.",
       },
       {
@@ -71,8 +71,8 @@ export const clientHelpSections = [
       },
       {
         title: "Saving answers and completing phases",
-        action: "Complete every applicable field to enable Next subsection. Answers save automatically; check the save message or choose Retry after an error. Complete phase saves and validates the whole phase, then returns to the timeline.",
-        data: "Your saved answers, subsection completion and phase progress are shared with your Investment Manager and Compliance Officer.",
+        action: "Before final submission, answers save automatically. Complete every applicable field to enable Next subsection; Complete phase validates the phase and returns to the timeline. After submission, use Save Changes to save valid answers and the updated PDF together.",
+        data: "Complete onboarding submits all six phases and creates Filled Onboarding Form.pdf in Submitted Documents.",
         note: "Auto Fill supplies new random examples for the current subsection; review them before continuing. Use Magnifier enlarges the form. Phase 6 requires Identity and Proof of Address uploads and both checklist confirmations before Complete onboarding.",
       },
       {
@@ -108,11 +108,12 @@ export const clientHelpSections = [
         title: "View phase information window",
         action: "Choose View next to a phase to read its available subsections. Choose Close, the X or Escape to return to Submitted Information.",
         data: "Your name, phase number, phase name, exact saved answers and each subsection's save time and completion status.",
+        note: "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to Awaiting verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.",
       },
       {
         title: "Edit saved answers and contact your manager",
-        action: "Choose Edit in a phase window to reopen the saved form in Onboarding. Use Contact Investment Manager in Onboarding to compose an email.",
-        data: "Editing an earlier answer preserves later answers but requires affected subsections and phases to be completed again. Automatic manager notifications are not available yet.",
+        action: "Choose Edit in a phase window or Edit Phase in Onboarding to update saved answers. Contact Investment Manager opens your email app.",
+        data: "Save Changes updates your form and PDF together. Moving to another subsection also saves your changes. Saved changes return your onboarding to Awaiting verification. Cancel discards unsaved changes.",
       },
     ],
   },
@@ -123,8 +124,8 @@ export const clientHelpSections = [
       {
         title: "Browse your document storage",
         action: "Expand Submissions in the sidebar and choose Submitted Documents. Search the document choices by Name, Type, Size or Upload Date. Clear the search to restore all choices. If loading fails, choose Retry.",
-        data: "Your own saved files, document count and storage usage appear directly on the page. Unknown sizes and an empty document list are identified.",
-        note: "These are your saved Phase 6 uploads. On hold or Cancelled status blocks Onboarding, Submitted Information and Submitted Documents. Use Contact Investment Manager on the status message to open your email app.",
+        data: "Your saved uploads and Filled Onboarding Form.pdf appear here with their document count and storage usage. The PDF is created after final submission.",
+        note: "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to Awaiting verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.",
       },
       {
         title: "Review Documents on the page",

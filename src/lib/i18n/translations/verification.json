@@ -361,5 +361,115 @@
     "Escolha Contactar gestor de investimentos para abrir um e-mail dirigido ao gestor de investimentos atribuído ao cliente.",
     "Välj Kontakta investeringsförvaltaren för att öppna ett e-postmeddelande till klientens tilldelade investeringsförvaltare.",
     "Müşterinin atanmış yatırım yöneticisine hitap eden bir e-posta açmak için Yatırım Yöneticisiyle İletişime Geç düğmesini seçin."
+  ],
+  "Your saved status, current phase, completed phases, progress and last updated date. Final submission shows Awaiting verification; your assigned Investment Manager completes the review to set Completed.": [
+    "Ihr gespeicherter Status, die aktuelle Phase, abgeschlossene Phasen, der Fortschritt und das letzte Aktualisierungsdatum. Nach der endgültigen Einreichung erscheint Prüfung ausstehend; Ihr zugewiesener Investmentmanager schließt die Prüfung ab und setzt den Status auf Abgeschlossen.",
+    "Votre statut enregistré, la phase actuelle, les phases terminées, la progression et la date de dernière mise à jour. L’envoi final affiche En attente de vérification ; votre gestionnaire d’investissement attitré termine l’examen pour définir le statut Terminé.",
+    "Su estado guardado, la fase actual, las fases completadas, el progreso y la fecha de última actualización. El envío final muestra Pendiente de verificación; su gestor de inversiones asignado finaliza la revisión para establecer Completado.",
+    "Lo stato salvato, la fase attuale, le fasi completate, l’avanzamento e la data dell’ultimo aggiornamento. L’invio finale mostra In attesa di verifica; il gestore degli investimenti assegnato conclude la verifica e imposta Completato.",
+    "Zapisany status, bieżący etap, ukończone etapy, postęp i data ostatniej aktualizacji. Po ostatecznym przesłaniu pojawia się status Oczekuje na weryfikację; przypisany zarządzający inwestycjami kończy przegląd i ustawia status Zakończone.",
+    "Uw opgeslagen status, huidige fase, voltooide fasen, voortgang en laatste wijzigingsdatum. Na de definitieve indiening verschijnt Wacht op verificatie; uw toegewezen beleggingsbeheerder rondt de controle af en stelt Voltooid in.",
+    "O estado guardado, a fase atual, as fases concluídas, o progresso e a data da última atualização. A submissão final mostra A aguardar verificação; o gestor de investimentos atribuído termina a análise e define Concluída.",
+    "Din sparade status, aktuell fas, slutförda faser, framsteg och senaste uppdateringsdatum. Efter slutlig inlämning visas Väntar på verifiering; din tilldelade investeringsförvaltare slutför granskningen och anger Slutförd.",
+    "Kaydedilmiş durumunuz, geçerli aşama, tamamlanan aşamalar, ilerleme ve son güncelleme tarihi. Son gönderimden sonra Doğrulama bekleniyor görünür; atanmış yatırım yöneticiniz incelemeyi bitirerek durumu Tamamlandı olarak ayarlar."
+  ],
+  "Complete onboarding submits all six phases and creates Filled Onboarding Form.pdf in Submitted Documents.": [
+    "Onboarding abschließen reicht alle sechs Phasen ein und erstellt Filled Onboarding Form.pdf unter Eingereichte Dokumente.",
+    "Terminer l’intégration envoie les six phases et crée Filled Onboarding Form.pdf dans Documents soumis.",
+    "Completar la incorporación envía las seis fases y crea Filled Onboarding Form.pdf en Documentos enviados.",
+    "Completa l’onboarding invia tutte e sei le fasi e crea Filled Onboarding Form.pdf in Documenti inviati.",
+    "Zakończ wdrożenie przesyła wszystkie sześć etapów i tworzy Filled Onboarding Form.pdf w sekcji Przesłane dokumenty.",
+    "Onboarding voltooien dient alle zes fasen in en maakt Filled Onboarding Form.pdf aan onder Ingediende documenten.",
+    "Concluir integração submete as seis fases e cria Filled Onboarding Form.pdf em Documentos submetidos.",
+    "Slutför onboarding skickar in alla sex faser och skapar Filled Onboarding Form.pdf i Inskickade dokument.",
+    "Müşteri kabulünü tamamla, altı aşamanın tümünü gönderir ve Gönderilen Belgeler bölümünde Filled Onboarding Form.pdf dosyasını oluşturur."
+  ],
+  "Your saved uploads and Filled Onboarding Form.pdf appear here with their document count and storage usage. The PDF is created after final submission.": [
+    "Ihre gespeicherten Uploads und Filled Onboarding Form.pdf erscheinen hier mit der Dokumentanzahl und dem Speicherverbrauch. Das PDF wird nach der endgültigen Einreichung erstellt.",
+    "Vos fichiers enregistrés et Filled Onboarding Form.pdf apparaissent ici avec le nombre de documents et l’espace utilisé. Le PDF est créé après l’envoi final.",
+    "Sus archivos guardados y Filled Onboarding Form.pdf aparecen aquí con el número de documentos y el espacio utilizado. El PDF se crea tras el envío final.",
+    "I file salvati e Filled Onboarding Form.pdf compaiono qui con il numero di documenti e lo spazio utilizzato. Il PDF viene creato dopo l’invio finale.",
+    "Zapisane pliki i Filled Onboarding Form.pdf są widoczne tutaj wraz z liczbą dokumentów i zajętym miejscem. PDF jest tworzony po ostatecznym przesłaniu.",
+    "Uw opgeslagen uploads en Filled Onboarding Form.pdf staan hier met het aantal documenten en het opslaggebruik. De PDF wordt na de definitieve indiening aangemaakt.",
+    "Os ficheiros guardados e Filled Onboarding Form.pdf aparecem aqui com o número de documentos e o espaço utilizado. O PDF é criado após a submissão final.",
+    "Dina sparade uppladdningar och Filled Onboarding Form.pdf visas här med antal dokument och lagringsutrymme. PDF-filen skapas efter slutlig inlämning.",
+    "Kaydedilmiş yüklemeleriniz ve Filled Onboarding Form.pdf burada belge sayısı ve depolama kullanımıyla birlikte görünür. PDF, son gönderimden sonra oluşturulur."
+  ],
+  "Choose a phase to update your submitted information. Save Changes updates the form and PDF together and returns it to Awaiting verification.": [
+    "Wählen Sie eine Phase, um Ihre eingereichten Informationen zu aktualisieren. Änderungen speichern aktualisiert Formular und PDF zusammen und setzt den Status wieder auf Prüfung ausstehend.",
+    "Choisissez une phase pour modifier vos informations soumises. Enregistrer les modifications met à jour le formulaire et le PDF ensemble et rétablit En attente de vérification.",
+    "Elija una fase para actualizar la información enviada. Guardar cambios actualiza el formulario y el PDF juntos y devuelve el estado a Pendiente de verificación.",
+    "Scegli una fase per aggiornare le informazioni inviate. Salva modifiche aggiorna insieme modulo e PDF e ripristina In attesa di verifica.",
+    "Wybierz etap, aby zaktualizować przesłane informacje. Zapisz zmiany aktualizuje formularz i PDF razem oraz przywraca status Oczekuje na weryfikację.",
+    "Kies een fase om uw ingediende informatie bij te werken. Wijzigingen opslaan werkt het formulier en de PDF samen bij en zet de status terug op Wacht op verificatie.",
+    "Escolha uma fase para atualizar as informações submetidas. Guardar alterações atualiza o formulário e o PDF em conjunto e repõe A aguardar verificação.",
+    "Välj en fas för att uppdatera din inskickade information. Spara ändringar uppdaterar formuläret och PDF-filen tillsammans och återställer Väntar på verifiering.",
+    "Gönderilmiş bilgilerinizi güncellemek için bir aşama seçin. Değişiklikleri Kaydet, formu ve PDF dosyasını birlikte günceller ve durumu Doğrulama bekleniyor olarak değiştirir."
+  ],
+  "Save Changes updates your form and PDF together. Moving to another subsection also saves your changes. Saved changes return your onboarding to Awaiting verification. Cancel discards unsaved changes.": [
+    "Änderungen speichern aktualisiert Ihr Formular und PDF zusammen. Der Wechsel zu einem anderen Unterabschnitt speichert Ihre Änderungen ebenfalls. Gespeicherte Änderungen setzen Ihr Onboarding auf Prüfung ausstehend zurück. Abbrechen verwirft ungespeicherte Änderungen.",
+    "Enregistrer les modifications met à jour le formulaire et le PDF ensemble. Changer de sous-section enregistre aussi vos modifications. Les modifications enregistrées rétablissent En attente de vérification. Annuler abandonne les modifications non enregistrées.",
+    "Guardar cambios actualiza el formulario y el PDF juntos. Cambiar de subsección también guarda los cambios. Los cambios guardados devuelven la incorporación a Pendiente de verificación. Cancelar descarta los cambios sin guardar.",
+    "Salva modifiche aggiorna insieme modulo e PDF. Anche il passaggio a un’altra sottosezione salva le modifiche. Le modifiche salvate riportano l’onboarding a In attesa di verifica. Annulla elimina le modifiche non salvate.",
+    "Zapisz zmiany aktualizuje formularz i PDF razem. Przejście do innej podsekcji również zapisuje zmiany. Zapisane zmiany przywracają status Oczekuje na weryfikację. Anuluj odrzuca niezapisane zmiany.",
+    "Wijzigingen opslaan werkt uw formulier en PDF samen bij. Naar een andere subsectie gaan slaat uw wijzigingen ook op. Opgeslagen wijzigingen zetten uw onboarding terug op Wacht op verificatie. Annuleren verwijdert niet-opgeslagen wijzigingen.",
+    "Guardar alterações atualiza o formulário e o PDF em conjunto. Mudar de subsecção também guarda as alterações. As alterações guardadas repõem a integração em A aguardar verificação. Cancelar descarta alterações não guardadas.",
+    "Spara ändringar uppdaterar formuläret och PDF-filen tillsammans. Att byta underavsnitt sparar också ändringarna. Sparade ändringar återställer onboarding till Väntar på verifiering. Avbryt förkastar osparade ändringar.",
+    "Değişiklikleri Kaydet, formunuzu ve PDF dosyasını birlikte günceller. Başka bir alt bölüme geçmek de değişikliklerinizi kaydeder. Kaydedilen değişiklikler durumu Doğrulama bekleniyor olarak değiştirir. İptal, kaydedilmemiş değişiklikleri siler."
+  ],
+  "Before final submission, answers save automatically. Complete every applicable field to enable Next subsection; Complete phase validates the phase and returns to the timeline. After submission, use Save Changes to save valid answers and the updated PDF together.": [
+    "Vor der endgültigen Einreichung werden Antworten automatisch gespeichert. Füllen Sie alle zutreffenden Felder aus, um Nächster Unterabschnitt zu aktivieren; Phase abschließen validiert die Phase und kehrt zur Zeitleiste zurück. Nach der Einreichung speichert Änderungen speichern gültige Antworten und das aktualisierte PDF zusammen.",
+    "Avant l’envoi final, les réponses s’enregistrent automatiquement. Remplissez tous les champs applicables pour activer Sous-section suivante ; Terminer la phase valide la phase et revient à la chronologie. Après l’envoi, Enregistrer les modifications sauvegarde ensemble les réponses valides et le PDF actualisé.",
+    "Antes del envío final, las respuestas se guardan automáticamente. Complete todos los campos aplicables para activar Siguiente subsección; Completar fase valida la fase y vuelve a la cronología. Tras el envío, use Guardar cambios para guardar juntos las respuestas válidas y el PDF actualizado.",
+    "Prima dell’invio finale, le risposte si salvano automaticamente. Compila tutti i campi applicabili per attivare Sottosezione successiva; Completa fase convalida la fase e torna alla sequenza temporale. Dopo l’invio, usa Salva modifiche per salvare insieme le risposte valide e il PDF aggiornato.",
+    "Przed ostatecznym przesłaniem odpowiedzi zapisują się automatycznie. Wypełnij wszystkie wymagane pola, aby włączyć Następna podsekcja; Zakończ etap sprawdza etap i wraca do osi czasu. Po przesłaniu użyj Zapisz zmiany, aby zapisać prawidłowe odpowiedzi i zaktualizowany PDF razem.",
+    "Vóór de definitieve indiening worden antwoorden automatisch opgeslagen. Vul alle toepasselijke velden in om Volgende subsectie te activeren; Fase voltooien valideert de fase en keert terug naar de tijdlijn. Gebruik na indiening Wijzigingen opslaan om geldige antwoorden en de bijgewerkte PDF samen op te slaan.",
+    "Antes da submissão final, as respostas são guardadas automaticamente. Preencha todos os campos aplicáveis para ativar Subsecção seguinte; Concluir fase valida a fase e regressa à cronologia. Após a submissão, use Guardar alterações para guardar as respostas válidas e o PDF atualizado em conjunto.",
+    "Före slutlig inlämning sparas svar automatiskt. Fyll i alla tillämpliga fält för att aktivera Nästa underavsnitt; Slutför fas validerar fasen och återgår till tidslinjen. Efter inlämning använder du Spara ändringar för att spara giltiga svar och den uppdaterade PDF-filen tillsammans.",
+    "Son gönderimden önce yanıtlar otomatik kaydedilir. Sonraki alt bölümün etkinleşmesi için geçerli tüm alanları doldurun; Aşamayı tamamla aşamayı doğrular ve zaman çizelgesine döner. Gönderimden sonra geçerli yanıtları ve güncellenmiş PDF dosyasını birlikte kaydetmek için Değişiklikleri Kaydet’i kullanın."
+  ],
+  "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to Awaiting verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.": [
+    "Nach der endgültigen Einreichung bleiben Uploads schreibgeschützt und eingereichte Unterlagen lesbar. Sie können Antworten bearbeiten; gespeicherte Änderungen setzen den Status auf Prüfung ausstehend zurück, während frühere Abschlussberichte erhalten bleiben. Pausiert oder Storniert sperrt den Zugriff; wenden Sie sich an Ihren Investmentmanager.",
+    "Après l’envoi final, les fichiers restent en lecture seule et les informations soumises consultables. Vous pouvez modifier les réponses ; les changements enregistrés rétablissent En attente de vérification et les rapports finaux précédents sont conservés. En attente ou Annulé bloque l’accès ; contactez votre gestionnaire d’investissement.",
+    "Tras el envío final, los archivos siguen siendo de solo lectura y los registros enviados pueden consultarse. Puede editar las respuestas; los cambios guardados devuelven el estado a Pendiente de verificación y conservan los informes finales anteriores. En espera o Cancelado bloquea el acceso; contacte con su gestor de inversiones.",
+    "Dopo l’invio finale, i file restano di sola lettura e i dati inviati consultabili. Puoi modificare le risposte; le modifiche salvate ripristinano In attesa di verifica, conservando i precedenti rapporti finali. In sospeso o Annullato blocca l’accesso; contatta il gestore degli investimenti per assistenza.",
+    "Po ostatecznym przesłaniu pliki pozostają tylko do odczytu, a przesłane dane można przeglądać. Możesz edytować odpowiedzi; zapisane zmiany przywracają status Oczekuje na weryfikację, zachowując poprzednie raporty końcowe. Wstrzymane lub Anulowane blokuje dostęp; poproś zarządzającego inwestycjami o pomoc.",
+    "Na de definitieve indiening blijven uploads alleen-lezen en ingediende gegevens zichtbaar. U kunt antwoorden bewerken; opgeslagen wijzigingen herstellen Wacht op verificatie en eerdere definitieve rapporten blijven bewaard. In de wacht of Geannuleerd blokkeert de toegang; vraag uw beleggingsbeheerder om hulp.",
+    "Após a submissão final, os ficheiros permanecem apenas de leitura e os registos submetidos podem ser consultados. Pode editar respostas; as alterações guardadas repõem A aguardar verificação e os relatórios finais anteriores são preservados. Em espera ou Cancelado bloqueia o acesso; contacte o gestor de investimentos.",
+    "Efter slutlig inlämning är uppladdningar skrivskyddade och inskickade uppgifter kan läsas. Du kan redigera svar; sparade ändringar återställer Väntar på verifiering och tidigare slutrapporter bevaras. Pausad eller Avbruten blockerar åtkomsten; kontakta din investeringsförvaltare för hjälp.",
+    "Son gönderimden sonra yüklemeler salt okunur kalır ve gönderilmiş kayıtlar görüntülenebilir. Yanıtları düzenleyebilirsiniz; kaydedilen değişiklikler durumu Doğrulama bekleniyor olarak değiştirir ve önceki nihai raporlar korunur. Beklemede veya İptal edildi erişimi engeller; yatırım yöneticinizden yardım isteyin."
+  ],
+  "Choose Edit in a phase window or Edit Phase in Onboarding to update saved answers. Contact Investment Manager opens your email app.": [
+    "Wählen Sie Bearbeiten in einem Phasenfenster oder Phase bearbeiten im Onboarding, um gespeicherte Antworten zu aktualisieren. Investmentmanager kontaktieren öffnet Ihr E-Mail-Programm.",
+    "Choisissez Modifier dans la fenêtre d’une phase ou Modifier la phase dans Intégration pour actualiser les réponses enregistrées. Contacter le gestionnaire d’investissement ouvre votre messagerie.",
+    "Elija Editar en la ventana de una fase o Editar fase en Incorporación para actualizar las respuestas guardadas. Contactar con el gestor de inversiones abre su aplicación de correo.",
+    "Scegli Modifica nella finestra di una fase o Modifica fase in Onboarding per aggiornare le risposte salvate. Contatta il gestore degli investimenti apre l’app di posta.",
+    "Wybierz Edytuj w oknie etapu lub Edytuj etap w sekcji Wdrożenie, aby zmienić zapisane odpowiedzi. Skontaktuj się z zarządzającym inwestycjami otwiera aplikację pocztową.",
+    "Kies Bewerken in een fasevenster of Fase bewerken onder Onboarding om opgeslagen antwoorden bij te werken. Contact opnemen met beleggingsbeheerder opent uw e-mailapp.",
+    "Escolha Editar na janela de uma fase ou Editar fase em Integração para atualizar as respostas guardadas. Contactar gestor de investimentos abre a aplicação de e-mail.",
+    "Välj Redigera i ett fasfönster eller Redigera fas under Onboarding för att uppdatera sparade svar. Kontakta investeringsförvaltaren öppnar din e-postapp.",
+    "Kaydedilmiş yanıtları güncellemek için aşama penceresinde Düzenle’yi veya Müşteri Kabulü bölümünde Aşamayı Düzenle’yi seçin. Yatırım Yöneticisiyle İletişime Geç, e-posta uygulamanızı açar."
+  ],
+  "Previous final reports": [
+    "Frühere Abschlussberichte",
+    "Rapports finaux précédents",
+    "Informes finales anteriores",
+    "Rapporti finali precedenti",
+    "Poprzednie raporty końcowe",
+    "Eerdere definitieve rapporten",
+    "Relatórios finais anteriores",
+    "Tidigare slutrapporter",
+    "Önceki nihai raporlar"
+  ],
+  "This report records an earlier version. Open its filled PDF to review the information saved at that time.": [
+    "Dieser Bericht dokumentiert eine frühere Version. Öffnen Sie das zugehörige ausgefüllte PDF, um die damals gespeicherten Informationen zu prüfen.",
+    "Ce rapport correspond à une version antérieure. Ouvrez son PDF rempli pour consulter les informations enregistrées à cette date.",
+    "Este informe recoge una versión anterior. Abra su PDF cumplimentado para revisar la información guardada en ese momento.",
+    "Questo rapporto documenta una versione precedente. Apri il relativo PDF compilato per consultare le informazioni salvate in quel momento.",
+    "Ten raport przedstawia wcześniejszą wersję. Otwórz jego wypełniony PDF, aby sprawdzić informacje zapisane w tamtym czasie.",
+    "Dit rapport bevat een eerdere versie. Open de bijbehorende ingevulde PDF om de destijds opgeslagen informatie te bekijken.",
+    "Este relatório regista uma versão anterior. Abra o respetivo PDF preenchido para consultar as informações guardadas nessa altura.",
+    "Den här rapporten visar en tidigare version. Öppna dess ifyllda PDF för att granska informationen som sparades då.",
+    "Bu rapor daha önceki bir sürümü kaydeder. O sırada kaydedilmiş bilgileri incelemek için raporun doldurulmuş PDF dosyasını açın."
   ]
 }

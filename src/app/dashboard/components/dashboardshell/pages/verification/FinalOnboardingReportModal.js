@@ -28,6 +28,26 @@ function DocumentRows({ documents, onView }) {
   </div>;
 }
 
+function PreviousReports({ reports, onViewDocument }) {
+  if (!reports.length) return null;
+  return <ModalSection icon="file" title="Previous final reports"><div className="verification-history">
+    {reports.map((report) => <details key={report.id}>
+      <summary><UiText text="Final Onboarding Report" /> · {formatCompletedAt(report.createdAt)}</summary>
+      <p className="client-report-muted"><UiText text="This report records an earlier version. Open its filled PDF to review the information saved at that time." /></p>
+      <DetailList>
+        <DetailRow icon="user" label="Client" value={report.clientName} />
+        <DetailRow icon="user" label="Investment Manager" value={report.authorName} />
+        <DetailRow icon="clock" label="Submitted at" value={formatCompletedAt(report.submittedAt)} />
+      </DetailList>
+      <ul className="verification-history-phases">{(report.phases || []).map((phase) => <li key={phase.id}>
+        <strong>{phase.id}. <UiText text={phase.title} /></strong><span><UiText text="Completed at" /> {formatCompletedAt(phase.completedAt)}</span>
+      </li>)}</ul>
+      <p className="client-report-remarks">{report.remarks}</p>
+      <DocumentRows documents={report.documents || []} onView={(document) => onViewDocument({ ...document, verificationClientName: report.clientName })} />
+    </details>)}
+  </div></ModalSection>;
+}
+
 export default function FinalOnboardingReportModal({ client, user, mode, onClose, onSaved }) {
   const { t } = useTranslation();
   const [view, setView] = useState(mode);
@@ -51,9 +71,11 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
   const draft = useRef(null);
   const profileId = client.profileId;
   const report = savedReport || client.finalReport || latestClient.finalReport;
+  const clientName = (view === "report" && report?.clientName) || client.fullName || client.username;
   const canComplete = user.role === "rm" && client.canComplete && client.status === "awaiting_verification" && latestClient.canComplete && latestClient.status === "awaiting_verification";
   const phases = details?.phases || [];
   const documents = view === "report" && report ? report.documents || [] : details?.uploads || [];
+  const previousReports = latestClient.previousReports || client.previousReports || [];
   const selectedPhase = phases.find((phase) => phase.phase === viewingPhase);
   const close = useCallback(() => { if (!savingRef.current) onClose(); }, [onClose]);
 
@@ -122,14 +144,14 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
   };
 
   if (selectedPhase) return createPortal(<div ref={dialogRef} data-verification-dialog tabIndex={-1}>
-    <SubmissionViewModal clientName={client.fullName || client.username} submission={selectedPhase} onClose={() => setViewingPhase(null)} />
+    <SubmissionViewModal clientName={clientName} submission={selectedPhase} onClose={() => setViewingPhase(null)} />
   </div>, document.body);
-  if (viewingDocument) return <><div data-verification-dialog /><DocumentViewerModal client={client} document={viewingDocument} onClose={() => setViewingDocument(null)} /></>;
+  if (viewingDocument) return <><div data-verification-dialog /><DocumentViewerModal client={{ ...client, fullName: viewingDocument.verificationClientName || clientName }} document={viewingDocument} onClose={() => setViewingDocument(null)} /></>;
 
   const title = view === "review" ? "Verify onboarding" : view === "complete" ? "Complete verification" : "Final Onboarding Report";
   const viewPhase = (phase) => setViewingPhase(phase.phase);
   return createPortal(<div data-verification-dialog>
-    <ModalShell icon="file" size="lg" title={title} subtitle={client.fullName || client.username}
+    <ModalShell icon="file" size="lg" title={title} subtitle={clientName}
       overlayClassName="client-report-overlay verification-report-overlay" as="form"
       wrapperProps={{ ref: dialogRef, tabIndex: -1, onSubmit: save }} onClose={saving ? undefined : close}
       closeLogTitle={`Close onboarding verification: ${profileId}`}
@@ -141,13 +163,13 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
       {loading ? <p role="status"><UiText text="Loading..." /></p> : loadError ? <div className="client-report-error"><p role="alert"><UiText text={loadError} /></p><ModalButton onClick={() => setReload((value) => value + 1)}><UiText text="Retry" /></ModalButton></div> : <>
         {savedReport && <p className="client-report-saved" role="status"><Icon name="checkCircle" size={18} /><UiText text="Verification completed. Final Onboarding Report saved." /></p>}
         {view !== "review" && <ModalSection icon="file" title="Report information"><DetailList>
-          <DetailRow icon="user" label="Client" value={client.fullName || client.username} />
+          <DetailRow icon="user" label="Client" value={clientName} />
           <DetailRow icon="clock" label="Submitted at" value={formatCompletedAt(report?.submittedAt || client.submittedAt || details.onboarding?.submittedAt)} />
           <DetailRow icon="clock" label="Date and Time" value={formatCompletedAt(view === "report" ? report?.createdAt : serverTime)} />
           <DetailRow icon="user" label="Investment Manager" value={view === "report" ? report?.authorName : client.assignedRm?.name || user.fullName || user.username} />
         </DetailList>{view === "complete" && <p className="client-report-muted"><UiText text="The report date and time are recorded automatically when you save." /></p>}</ModalSection>}
         <ModalSection icon="listCheck" title="Submitted phases"><div className="verification-phase-list">
-          {phases.map((phase) => <PhaseRow key={phase.phase} submission={phase} variant="staff" logLabel={client.fullName || client.username} onView={viewPhase} />)}
+          {phases.map((phase) => <PhaseRow key={phase.phase} submission={phase} variant="staff" logLabel={clientName} onView={viewPhase} />)}
         </div></ModalSection>
         <ModalSection icon="file" title="Submitted Documents"><DocumentRows documents={documents} onView={setViewingDocument} /></ModalSection>
         {view === "complete" ? <ModalSection icon="pencil" title="Final onboarding remarks"><ModalField label="Final onboarding remarks" required htmlFor="verification-final-remarks" hint="Record your final review of the submitted phases and documents.">
@@ -155,6 +177,7 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
         </ModalField>{!canComplete && <p className="client-report-error" role="status"><UiText text="Only the assigned Investment Manager can complete verification." /></p>}</ModalSection>
           : view === "report" && report ? <ModalSection icon="pencil" title="Final onboarding remarks"><p className="client-report-remarks">{report.remarks}</p></ModalSection> : null}
         {view === "report" && !report && <p className="client-report-empty"><UiText text="No final onboarding report is available." /></p>}
+        <PreviousReports reports={previousReports} onViewDocument={setViewingDocument} />
         {view === "review" && <div className="verification-review-status"><StatusPill status={client.status}><UiText text={client.status === "completed" ? "Completed" : "Awaiting verification"} /></StatusPill></div>}
         {saveError && <p className="client-report-error" role="alert"><UiText text={saveError} /></p>}
       </>}

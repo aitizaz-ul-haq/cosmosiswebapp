@@ -29,7 +29,7 @@ function SubmissionIcon({ submitted }) {
 }
 
 // Keep the panels mounted so the grid transition can reverse during rapid clicks.
-export default function PhaseDetails({ phase, expanded, submitted, locked = false, sectionProgress = [], currentSection = 0, assignedRm, onStart }) {
+export default function PhaseDetails({ phase, expanded, submitted, editingSubmitted = false, locked = false, sectionProgress = [], currentSection = 0, assignedRm, onStart }) {
   const { t: tUi } = useTranslation();
   const sections = PHASE_SECTIONS[phase.id] || [];
   const rmEmail = assignedRm?.email?.trim();
@@ -80,12 +80,12 @@ export default function PhaseDetails({ phase, expanded, submitted, locked = fals
                   onClick={() => onStart(phase.id)}
                   disabled={locked}
                   tabIndex={expanded ? 0 : -1}
-                  data-log-title={`Start Phase ${phase.id} button clicked: ${phase.name}`}
+                  data-log-title={`${editingSubmitted ? "Edit" : "Start"} Phase ${phase.id} button clicked: ${phase.name}`}
                 >
                   <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
                     <circle cx="10" cy="10" r="8" fill="currentColor" />
                     <path d="m8.5 6.5 4.5 3.5-4.5 3.5z" className="onb-start-play" />
-                  </svg><UiText text={"Start Phase "} />{phase.id}
+                  </svg>{editingSubmitted ? <><UiText text="Edit" /> <UiText text="Phase " /></> : <UiText text="Start Phase " />}{phase.id}
                 </button>
               </div>
               <span className="onb-phase-detail-number" aria-hidden="true">

@@ -17,6 +17,12 @@
 .verification-document small { color: var(--mk-slate); font-size: 12px; }
 .verification-document .mk-btn { flex: none; }
 .verification-review-status { margin-top: 16px; }
+.verification-history { display: grid; gap: 12px; }
+.verification-history details { min-width: 0; border: 1px solid var(--mk-card-line); border-radius: 10px; padding: 12px; }
+.verification-history summary { cursor: pointer; color: var(--mk-green-deep); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.verification-history-phases { display: grid; gap: 8px; padding: 0; margin: 16px 0; list-style: none; }
+.verification-history-phases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 12px; }
+.verification-history-phases span { color: var(--mk-slate); }
 html[data-dashboard-theme="dark"] .verification-status-filter select { color: var(--dm-text, #e4e9fa); background: var(--dm-surface, #1c243c); border-color: var(--dm-line, #3c4664); }
 html[data-dashboard-theme="dark"] .verification-notice { color: #6ce4bb; background: rgba(44, 170, 133, .16); }
 html[data-dashboard-theme="dark"] .verification-load-error { color: #ffadad; }

@@ -2,6 +2,7 @@
 // No environment configuration, network calls, real clients or documents.
 const assert = require("node:assert/strict");
 const { createServerModuleLoader } = require("./lib/load-server-module.cjs");
+const { createFilledPdfDriveFixture } = require("./lib/filled-pdf-drive-fixture.cjs");
 const oid = (n) => n.toString(16).padStart(24, "0");
 const ids = { company: oid(1), foreign: oid(2), profile: oid(3), client: oid(4), manager: oid(5), officer: oid(6), stranger: oid(7), inactive: oid(8) };
 const copy = (value) => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -21,6 +22,7 @@ function matches(row, filter) {
   return Object.entries(filter).every(([key, value]) => {
     if (key === "$or") return value.some((clause) => matches(row, clause));
     const actual = pathValue(row, key);
+    if (value === null) return actual == null;
     if (value && typeof value === "object" && !Array.isArray(value)) {
       if ("$ne" in value) return actual !== value.$ne;
       if ("$exists" in value) return (actual !== undefined) === value.$exists;
@@ -40,7 +42,9 @@ const query = (getter) => {
   const q = { select() { return q; }, sort() { return q; }, lean: async () => copy(await getter()) };
   return q;
 };
+const driveFixture = createFilledPdfDriveFixture({ getState: () => state });
 const load = createServerModuleLoader({ overrides: {
+  ...driveFixture.overrides,
   "@/lib/mongodb": { connectToDatabase: async () => {} },
   "@/lib/auth": { verifyToken: (req) => actors[req.headers.get("x-actor")] || null },
   "@/models/User": { __esModule: true, default: { findOne: (filter) => query(() => state.users.find((row) => matches(row, filter)) || null), find: (filter) => query(() => state.users.filter((row) => matches(row, filter))) } },
@@ -60,7 +64,6 @@ const load = createServerModuleLoader({ overrides: {
     if (state.providerFailure) throw new Error("upstream secret-token must not leak");
     return { companyId: options.companyId, clientId: ids.client, profileId: ids.profile, storageId: upload.storageId, sizeBytes: 10, storageConnectionId: upload.storageConnectionId, folderId: upload.driveFolderId };
   } }) },
-  "./pdfDocument": { prepareFilledOnboardingPdf: async ({ profile, snapshot }) => ({ id: oid(102), name: "Filled Onboarding Form.pdf", kind: "filled_onboarding_form", category: "Filled Onboarding Form", storageProvider: "generated", previewType: "pdf", mimeType: "application/pdf", sizeBytes: 1024, uploadedAt: snapshot.submittedAt, sha256: "a".repeat(64), url: `/api/client-onboarding/pdf?profileId=${profile._id}` }) },
   "next/server": { NextResponse: { json: (body, options) => Response.json(body, options) } },
 } });
 const contract = load("src/lib/onboarding/contract.js");
@@ -168,16 +171,19 @@ async function main() {
    const profile = advanceAll(); profile.onboardingForms.completedSnapshot = null; profile.onboardingForms.phases[5].completedAt = null; const result = service.prepareOnboardingUpdate(profile, service.validateOnboardingInput({ phase: 1, section: 0, answers: { "holder1.forenames": "Edited real answer" }, revision: profile.onboardingForms.revision }));
    assert.equal(result.onboarding.progress, 0); assert.equal(result.record.completedSnapshot, null); assert(result.forms[3].answers["fp.netWorth"]); assert(result.forms[6].sections.every((section) => !section.completedAt));
  });
- await check("submitted and verified forms stay readable but cannot be edited", async () => {
+ await check("submitted and verified forms allow complete validated answer amendments while uploads remain sealed", async () => {
    for (const status of ["ongoing", "awaiting_verification", "completed"]) {
      reset(); const profile = advanceAll(); profile.status = status;
      if (status === "completed") profile.onboarding.approvedAt = "2026-01-03T00:00:00.000Z";
      state.profiles[0] = profile;
      const read = await api.GET(req("GET")); assert.equal(read.status, 200);
      const data = await read.json(); assert.equal(Object.keys(data.forms).length, 6); assert.equal(data.status, status === "ongoing" ? "awaiting_verification" : status);
-     assert.equal((await api.PATCH(req("PATCH", { phase: 1, section: 0, revision: profile.onboardingForms.revision, answers: { "holder1.forenames": "Should remain sealed" } }))).status, 409);
+     assert.equal(data.isSubmitted, true);assert.equal(data.canEditAnswers, true);
+     const response = await api.PATCH(req("PATCH", { phase: 1, section: 0, revision: profile.onboardingForms.revision, answers: { "holder1.forenames": "Saved amendment" } }));
+     assert.equal(response.status, 200);const updated = await response.json();assert.equal(updated.status, "awaiting_verification");assert.equal(updated.onboarding.progress, 100);
+     assert.equal(updated.forms[1].answers["holder1.forenames"], "Saved amendment");
    }
-   assert.equal(state.writes, 0);
+   assert.equal(state.writes, 1);
  });
  await check("phase6 needs actual categorized documents and checked confirmations", () => {
    const answers = { "docs.passport": true, "docs.utilityBill": true, "docs.notes": "No additional documents" };
