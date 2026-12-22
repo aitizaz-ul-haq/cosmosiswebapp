@@ -178,8 +178,23 @@ async function check(name, run) { reset();await run();count++;console.log(`ok ${
     assert.equal((await complete("10000000-0000-4000-8000-000000000002")).status, 201);
     assert.equal(state.profile.status, "completed");assert.equal(state.profile.onboardingVerificationHistory.length, 1);
   });
+  await check("Original report PDFs survive company logo replacement and unavailable current branding", async () => {
+    const descriptor = await bind();assert.equal((await complete()).status, 201);
+    const reportId = String(state.profile.onboardingVerification.reportId);
+    const artifact = state.pdfs.find(pdf => String(pdf._id) === descriptor.id);
+    const original = driveFixture.artifactBytes(artifact), renders = state.renders, brandingReads = state.pdfBrandingReads;
+    state.profile.companyName = "New Company Display Name";state.pdfLogoIdentity = "replacement-private-company-logo";state.pdfBrandingFailure = true;
+    const report = await pdfApi.GET(pdfRequest(`&reportId=${reportId}`));assert.equal(report.status, 200);
+    assert.deepEqual(Buffer.from(await report.arrayBuffer()), original);
+    assert.equal(state.renders, renders);assert.equal(state.pdfBrandingReads, brandingReads, "Historical reads must not consult replacement branding");
+    assert.equal((await pdfApi.GET(pdfRequest())).status, 503, "Current regeneration must preserve its old binding if branding cannot be loaded");
+    assert.equal(state.profile.onboardingForms.completedSnapshot.filledFormDocument.id, descriptor.id);
+  });
   await check("Renderer or provider failure never saves partial amendments or supersedes the final report", async () => {
     await bind();assert.equal((await complete()).status, 201);const before = copy(state.profile);
+    state.pdfBrandingFailure = true;const brandingFailure = await patch();assert.equal(brandingFailure.status, 503);
+    assert.equal((await brandingFailure.json()).code, "ONBOARDING_PDF_BRANDING_UNAVAILABLE");assert.deepEqual(state.profile, before);
+    state.pdfBrandingFailure = false;
     state.pdfFailure = true;assert.equal((await patch()).status, 500);assert.deepEqual(state.profile, before);
     state.pdfFailure = false;state.providerFailure = true;assert.equal((await patch()).status, 503);assert.deepEqual(state.profile, before);
   });

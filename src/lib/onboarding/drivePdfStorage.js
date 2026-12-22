@@ -95,6 +95,24 @@ export function createDrivePdfStorage(options = {}) {
     assertContent(metadata, artifact, artifact.md5Checksum);
     return metadata;
   };
+  const getDrivePdfCurrentMetadata = async ({ profile, artifact, currentDriveFileId, storageConnectionId, driveFolderId }) => {
+    const scope = scopeFor(profile, artifact);
+    if (!DRIVE_ID.test(currentDriveFileId || "") || !DRIVE_ID.test(driveFolderId || "")
+      || id(storageConnectionId) !== id(artifact.storageConnectionId)) fail("STORAGE_REFERENCE_UNBOUND", 503);
+    const storage = await storageFor(profile, storageConnectionId);
+    let file;
+    try { file = await storage.getFileMetadata(currentDriveFileId); }
+    catch (error) { if (error?.code === "STORAGE_NOT_FOUND") return null;throw error; }
+    const expected = fileProperties(scope, artifact, id(storage.storageConnectionId), "current");
+    // A misplaced or outdated file can be repaired, but another owner's file
+    // must never become a repair target. This is the same boundary as publish.
+    assertOwnership(file, expected, { exactVersion: false, fileId: currentDriveFileId });
+    if (file.name !== "Filled Onboarding Form.pdf" || !file.parents?.includes(driveFolderId)
+      || Object.entries(expected).some(([key, value]) => file.appProperties?.[key] !== value)) return null;
+    try { assertContent(file, artifact, artifact.md5Checksum); }
+    catch (error) { if (["STORAGE_CONTENT_CONFLICT", "STORAGE_CONTENT_UNVERIFIED"].includes(error.code)) return null;throw error; }
+    return file;
+  };
   const verifyDrivePdfVersion = async ({ profile, artifact }) => {
     const metadata = await getDrivePdfVersionMetadata({ profile, artifact });
     const storage = await storageFor(profile, artifact.storageConnectionId);
@@ -210,7 +228,7 @@ export function createDrivePdfStorage(options = {}) {
     if (assertCurrent) await assertCurrent();
     return { deleted: true };
   };
-  return { allocateDrivePdfIds, stageDrivePdfVersion, verifyDrivePdfVersion, getDrivePdfVersionMetadata,
+  return { allocateDrivePdfIds, stageDrivePdfVersion, verifyDrivePdfVersion, getDrivePdfVersionMetadata, getDrivePdfCurrentMetadata,
     openDrivePdfVersion, publishDrivePdfCurrent, deleteDrivePdfCurrent };
 }
 
@@ -219,6 +237,7 @@ export const allocateDrivePdfIds = (input) => storage.allocateDrivePdfIds(input)
 export const stageDrivePdfVersion = (input) => storage.stageDrivePdfVersion(input);
 export const verifyDrivePdfVersion = (input) => storage.verifyDrivePdfVersion(input);
 export const getDrivePdfVersionMetadata = (input) => storage.getDrivePdfVersionMetadata(input);
+export const getDrivePdfCurrentMetadata = (input) => storage.getDrivePdfCurrentMetadata(input);
 export const openDrivePdfVersion = (input) => storage.openDrivePdfVersion(input);
 export const publishDrivePdfCurrent = (input) => storage.publishDrivePdfCurrent(input);
 export const deleteDrivePdfCurrent = (input) => storage.deleteDrivePdfCurrent(input);

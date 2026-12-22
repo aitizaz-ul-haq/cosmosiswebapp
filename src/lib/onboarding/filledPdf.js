@@ -1,268 +1,371 @@
 import PDFDocument from "pdfkit";
 import path from "node:path";
-import { ONBOARDING_PHASES, formatOnboardingAnswer, isFieldApplicable, isJointAnswers } from "./contract";
-import { getFormExplanations, getFormFieldPresentation } from "./formExplanations";
+import { buildOnboardingPdfModel } from "./pdfModel";
 
-const FONT_ROOT = path.join(process.cwd(), "public", "fonts", "onboarding-pdf");
+const ASSET_ROOT = path.join(process.cwd(), "public");
+const FONT_ROOT = path.join(ASSET_ROOT, "fonts", "onboarding-pdf");
 const REGULAR_FONT = path.join(FONT_ROOT, "Poppins-Regular.ttf");
-const BOLD_FONT = path.join(FONT_ROOT, "Poppins-SemiBold.ttf");
-const PAGE = { width: 595.28, height: 841.89, margin: 34, footer: 30 };
-const GAP = 10;
-const CELL_WIDTH = (PAGE.width - PAGE.margin * 2 - GAP * 2) / 3;
-const CELL_HEIGHT = 112;
-const INK = "#263047", MUTED = "#69738A", TEAL = "#159C89", BORDER = "#DCE3EC";
-const clean = (value) => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
+const SEMIBOLD_FONT = path.join(FONT_ROOT, "Poppins-SemiBold.ttf");
+const GENERATOR_LOGO = path.join(ASSET_ROOT, "images", "login_logo.png");
+const PAGE = { width: 595.28, height: 841.89, margin: 45, bottom: 770 };
+const WIDTH = PAGE.width - PAGE.margin * 2;
+const INK = "#1A1A1A", MUTED = "#666666", RULE = "#CCCCD2", GREEN = "#17B89B", STRIP = "#EFEAFD";
+const BODY_SIZE = 10.5, LABEL_SIZE = 9.5, LEADING = 13.5, LABEL_LEADING = 12.5;
+const TABLE_PADDING = 3;
+const clean = value => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
 
-function snapshotAnswers(snapshot, phase) {
-  const saved = snapshot.phases.find((entry) => Number(entry.phase) === phase);
-  return Object.fromEntries((saved?.answers || []).map((entry) => [entry.name, entry.value]));
-}
-
-// Render every defined field, including unselected choices and non-applicable
-// blanks. Values come only from the immutable submitted answer snapshot.
-export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person = {} }) {
-  if (!snapshot?.submittedAt || !Array.isArray(snapshot.phases)
-    || !ONBOARDING_PHASES.every(({ phase }) => snapshot.phases.some((entry) => Number(entry.phase) === phase && entry.completedAt && Array.isArray(entry.answers)))) {
-    throw new Error("A complete submitted onboarding snapshot is required to create the filled form.");
-  }
-  const submittedAt = new Date(snapshot.submittedAt);
-  if (!Number.isFinite(submittedAt.getTime())) throw new Error("The submitted onboarding date is invalid.");
-  const clientName = clean(person.fullName || person.username || "Client");
-  const companyName = clean(profile.companyName || "");
+// PDFKit retains the real pages for a final contents/footer pass. A measured
+// contents reservation makes pagination stable without shrinking long records.
+export async function renderFilledOnboardingPdf({ profile = {}, snapshot, person = {}, branding = {} }) {
+  const companyName = clean(branding.companyName || profile.companyName);
+  const model = buildOnboardingPdfModel({ profile: { ...profile, companyName }, snapshot, person });
+  const submittedAt = new Date(model.submittedAt);
+  const title = "Client Onboarding Form";
   const doc = new PDFDocument({ size: "A4", margin: 0, autoFirstPage: false, bufferPages: true,
     font: REGULAR_FONT, compress: true,
-    info: { Title: "Filled Onboarding Form", Author: companyName || "Cosmosis", Subject: `Completed onboarding for ${clientName}`, CreationDate: submittedAt, ModDate: submittedAt },
+    info: { Title: title, Author: companyName || "Cosmosis", Subject: `Completed onboarding for ${model.clientName}`,
+      CreationDate: submittedAt, ModDate: submittedAt },
   });
-  doc.registerFont("FormRegular", REGULAR_FONT);doc.registerFont("FormBold", BOLD_FONT);
-  const chunks = [], layout = { pages: [], fields: [], headings: [], explanations: [], columnCount: 3,
-    cellWidth: CELL_WIDTH, cellHeight: CELL_HEIGHT };
-  const finished = new Promise((resolve, reject) => { doc.on("data", (chunk) => chunks.push(chunk));doc.on("end", () => resolve(Buffer.concat(chunks)));doc.on("error", reject); });
-  let y = 0, phase = null, sectionTitle = "";
-  const bottom = PAGE.height - PAGE.footer - 10;
-  const font = (bold, size) => doc.font(bold ? "FormBold" : "FormRegular").fontSize(size);
-  function wrap(text, width, size, bold = false) {
+  doc.registerFont("FormRegular", REGULAR_FONT);doc.registerFont("FormSemibold", SEMIBOLD_FONT);
+  const chunks = [];
+  const finished = new Promise((resolve, reject) => {
+    doc.on("data", chunk => chunks.push(chunk));doc.on("end", () => resolve(Buffer.concat(chunks)));doc.on("error", reject);
+  });
+  finished.catch(() => {});
+  const layout = { pages: [], fields: [], headings: [], explanations: [], tables: [], sections: [], toc: [],
+    typography: { bodySize: BODY_SIZE, labelSize: LABEL_SIZE, minimumSize: LABEL_SIZE },
+    paginationPasses: 2, stablePagination: true, page: { ...PAGE } };
+  let y = 0, currentSection = null, currentPage = null;
+  const font = (bold = false, size = BODY_SIZE) => doc.font(bold ? "FormSemibold" : "FormRegular").fontSize(size);
+  function wrap(value, width = WIDTH, size = BODY_SIZE, bold = false) {
     font(bold, size);
-    const lines = [];
-    for (const paragraph of clean(text).split(/\r?\n/)) {
-      if (!paragraph.trim()) { lines.push("");continue; }
+    const result = [];
+    for (const paragraph of clean(value).split(/\r?\n/)) {
+      if (!paragraph.trim()) { result.push("");continue; }
       let line = "";
       for (const word of paragraph.trim().split(/\s+/)) {
         const joined = line ? `${line} ${word}` : word;
         if (doc.widthOfString(joined) <= width) { line = joined;continue; }
-        if (line) { lines.push(line);line = ""; }
-        if (doc.widthOfString(word) <= width) { line = word;continue; }
+        if (line) { result.push(line);line = ""; }
         for (const character of Array.from(word)) {
-          if (line && doc.widthOfString(line + character) > width) { lines.push(line);line = ""; }
+          if (line && doc.widthOfString(line + character) > width) { result.push(line);line = ""; }
           line += character;
         }
       }
-      if (line) lines.push(line);
+      if (line) result.push(line);
     }
-    return lines.length ? lines : [""];
+    return result.length ? result : [""];
   }
-  function textLine(text, x, top, size, bold = false, color = INK, width = PAGE.width) {
-    font(bold, size).fillColor(color).text(clean(text), x, top, { width, lineBreak: false, height: size * 1.7 });
+  function line(value, x, top, { size = BODY_SIZE, bold = false, color = INK, width = WIDTH, align = "left" } = {}) {
+    const text = clean(value);
+    font(bold, size).fillColor(color);
+    // All wrapping uses the embedded font. Explicit lines prevent PDFKit from
+    // silently adding pages while drawing in reserved header/footer space.
+    const measured = doc.widthOfString(text);
+    const start = align === "center" ? x + (width - measured) / 2 : align === "right" ? x + width - measured : x;
+    doc.text(text, start, top, { lineBreak: false, width: Math.max(width, measured + 1) });
   }
-  function page(continued = false, repeatSection = true) {
+  function rule(top, x = PAGE.margin, width = WIDTH, color = RULE, thickness = .55) {
+    doc.moveTo(x, top).lineTo(x + width, top).lineWidth(thickness).strokeColor(color).stroke();
+  }
+  const images = new Map();
+  function imageFit(source, x, top, width, height) {
+    // Buffer sources are not cached by PDFKit; reuse one embedded object on all
+    // pages so a large uploaded company logo does not multiply document size.
+    if (!images.has(source)) images.set(source, doc.openImage(source));
+    const image = images.get(source);
+    const scale = Math.min(width / image.width, height / image.height);
+    doc.image(image, x + (width - image.width * scale) / 2, top + (height - image.height * scale) / 2,
+      { width: image.width * scale, height: image.height * scale });
+  }
+  const date = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit",
+    minute: "2-digit", hourCycle: "h23", timeZone: "UTC" }).format(submittedAt).replace(",", " |") + " UTC";
+  const longDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit",
+    minute: "2-digit", hourCycle: "h23", timeZone: "UTC" }).format(submittedAt) + " UTC";
+  const coverNames = wrap(model.clientName, WIDTH, 14, true);
+  const extendedIdentity = coverNames.length > 4;
+  const compactIdentity = person.username && wrap(person.username, WIDTH - 190, LABEL_SIZE, true).length <= 3
+    ? clean(person.username) : "Client account";
+  const runningName = wrap(model.clientName, WIDTH - 190, LABEL_SIZE, true).length > 3 ? compactIdentity : model.clientName;
+  if (extendedIdentity) model.sections[0].blocks.unshift({ type: "paragraph", id: "client-display-name",
+    text: `Client display name: ${model.clientName}`, phase: 1, section: 0 });
+  function page(kind, section = currentSection, continuation = false) {
     if (layout.pages.length >= 2048) throw new Error("The completed onboarding form exceeds the PDF page limit.");
     doc.addPage();
-    const pageNumber = layout.pages.length + 1;
-    layout.pages.push({ page: pageNumber, phase: phase.phase, continuation: continued });
-    textLine("COSMOSIS", PAGE.margin, 25, 9, true, TEAL);
-    textLine("Filled Onboarding Form", PAGE.width - PAGE.margin - 182, 25, 8.5, true, MUTED, 182);
-    doc.moveTo(PAGE.margin, 44).lineTo(PAGE.width - PAGE.margin, 44).lineWidth(.6).strokeColor(BORDER).stroke();
-    y = 57;
-    for (const line of wrap(clientName, PAGE.width - PAGE.margin * 2, 11, true)) { textLine(line, PAGE.margin, y, 11, true);y += 15; }
-    const meta = [companyName, `Submitted ${submittedAt.toISOString().replace("T", " ").slice(0, 16)} UTC`].filter(Boolean).join("  |  ");
-    for (const line of wrap(meta, PAGE.width - PAGE.margin * 2, 7.5)) { textLine(line, PAGE.margin, y, 7.5, false, MUTED);y += 11; }
-    y += 10;
-    const title = `Phase ${phase.phase}: ${phase.name}${continued ? " (continued)" : ""}`;
-    for (const line of wrap(title, PAGE.width - PAGE.margin * 2, 15, true)) { textLine(line, PAGE.margin, y, 15, true, TEAL);y += 21; }
-    y += 9;
-    if (continued && repeatSection && sectionTitle) heading(`${sectionTitle} (continued)`, true);
-    return pageNumber;
+    currentPage = { page: layout.pages.length + 1, kind, sectionId: section?.id || null,
+      title: section?.title || (kind === "cover" ? title : "Contents"), phase: section?.phase || null,
+      continuation, contentTop: 0, contentBottom: 0 };
+    layout.pages.push(currentPage);y = 0;
+    if (kind === "cover") return;
+    if (branding.companyLogo) imageFit(branding.companyLogo, PAGE.margin, 10, 46, 46);
+    else {
+      const lines = wrap(companyName || "Client services", 200, LABEL_SIZE, true);
+      lines.slice(0, 3).forEach((text, index) => line(text, PAGE.margin, 17 + index * LABEL_LEADING, { size: LABEL_SIZE, bold: true, width: 200 }));
+    }
+    line(title.toUpperCase(), PAGE.margin + 215, 30, { size: LABEL_SIZE, color: MUTED, width: WIDTH - 215, align: "right" });
+    rule(66);
+    const phaseNames = { 1: "PERSONAL DETAILS", 3: "FINANCIAL PROFILE", 4: "RISK PROFILE", 5: "DECLARATIONS & SIGNATURES", 6: "DOCUMENTATION CHECKLIST" };
+    const caption = kind === "contents" ? "DOCUMENT GUIDE" : section.phase === 2
+      ? "PHASES 1–2 / ADVISERS & SOURCE OF WEALTH" : `PHASE ${section.phase} / ${phaseNames[section.phase] || "ONBOARDING"}`;
+    line(caption, PAGE.margin, 75, { size: LABEL_SIZE, bold: true, color: MUTED });
+    y = 92;
+    const pageTitle = `${kind === "contents" ? "Contents" : section.title}${continuation ? " (continued)" : ""}`;
+    for (const text of wrap(pageTitle, WIDTH, 22, true)) { line(text, PAGE.margin, y, { size: 22, bold: true });y += 28; }
+    y += 4;
+    const names = wrap(runningName, WIDTH - 190, LABEL_SIZE, true);
+    names.forEach((text, index) => line(text, PAGE.margin, y + index * LABEL_LEADING, { size: LABEL_SIZE, bold: true, color: MUTED, width: WIDTH - 190 }));
+    line(date, PAGE.width - PAGE.margin - 185, y, { size: LABEL_SIZE, color: MUTED, width: 185, align: "right" });
+    y += Math.max(1, names.length) * LABEL_LEADING + 20;
+    currentPage.contentTop = y;currentPage.contentBottom = y;
   }
-  function heading(title, continuation = false) {
-    const lines = wrap(title, PAGE.width - PAGE.margin * 2 - 16, 9, true), height = lines.length * 13 + 14;
-    if (y + height + 9 + CELL_HEIGHT > bottom) page(true, false);
-    doc.roundedRect(PAGE.margin, y, PAGE.width - PAGE.margin * 2, height, 5).fill("#EDF6F3");
-    lines.forEach((line, index) => textLine(line, PAGE.margin + 8, y + 6 + index * 13, 9, true, TEAL));
-    layout.headings.push({ page: layout.pages.length, phase: phase.phase, title, continuation, y, height });
-    y += height + 9;
+  function nextPage() { page("section", currentSection, true); }
+  function touch(bottom = y) { currentPage.contentBottom = Math.max(currentPage.contentBottom, bottom); }
+  function ensure(height) { if (y + height > PAGE.bottom) nextPage(); }
+  function fieldRecord(field, x, top, width, height, continued = false) {
+    for (const name of field.fieldIds || [field.name || field.id]) {
+      const source = model.fields.find(node => node.name === name) || field;
+      layout.fields.push({ name, type: source.type, page: currentPage.page, phase: source.phase || currentSection?.phase,
+        x, y: top, width, height, continued, contentBottom: top + height, labelSize: LABEL_SIZE,
+        applicable: source.applicable, answered: source.answered });
+    }
   }
-  function partsFor(definition, answers, applicable) {
-    const present = applicable && Object.hasOwn(answers, definition.name);
-    const value = present ? answers[definition.name] : "";
-    const parts = [];
-    if (Array.isArray(definition.options)) {
-      for (const option of definition.options) {
-        const caption = definition.optionLabels?.[option] || formatOnboardingAnswer(definition, option);
-        const choice = { radio: definition.type === "radio", selected: present && value === option };
-        wrap(caption, CELL_WIDTH - 31, 7.7).forEach((line, index) => parts.push({ text: line, size: 7.7, height: 11.2, indent: 12,
-          group: option, optionChoice: choice, choice: index === 0 ? choice : null }));
+  function paragraph(block) {
+    const lines = wrap(block.text || "", WIDTH, BODY_SIZE, block.bold);
+    let offset = 0;
+    while (offset < lines.length) {
+      if (PAGE.bottom - y < LEADING * Math.min(2, lines.length - offset)) nextPage();
+      let count = Math.min(lines.length - offset, Math.floor((PAGE.bottom - y) / LEADING));
+      if (lines.length - offset - count === 1 && count > 2) count -= 1;
+      const start = y, shown = lines.slice(offset, offset + count);
+      shown.forEach(text => { line(text, PAGE.margin, y, { bold: block.bold, color: block.muted ? MUTED : INK });y += LEADING; });
+      layout.explanations.push({ id: block.id, type: "paragraph", page: currentPage.page,
+        phase: block.phase || currentSection?.phase, section: block.section ?? null, y: start, height: y - start, text: shown.join(" ") });
+      touch();offset += count;
+      if (offset < lines.length) nextPage();
+    }
+    y += 8;
+  }
+  function heading(block, next) {
+    const lines = wrap(block.title, WIDTH - 16, BODY_SIZE, true);
+    const height = Math.max(26, lines.length * LEADING + 12);
+    let following = 42;
+    if (next?.type === "paragraph") following = Math.min(3, wrap(next.text).length) * LEADING;
+    if (next?.type === "table") following = tableHeader(next).height + firstRowHeight(next);
+    ensure(height + 8 + following);
+    doc.rect(PAGE.margin, y, WIDTH, height).fill(STRIP);
+    doc.rect(PAGE.margin, y, 1.2, height).fill(GREEN);
+    lines.forEach((text, index) => line(text, PAGE.margin + 8, y + 6 + index * LEADING, { bold: true, width: WIDTH - 16 }));
+    layout.headings.push({ page: currentPage.page, title: block.title, y, height });
+    y += height;touch();y += 7;
+  }
+  function fieldRow(block, question = false) {
+    const fields = block.fields || [block.field];
+    const weights = block.widths?.length === fields.length ? block.widths : fields.map(() => 1);
+    const gap = fields.length === 1 ? 0 : 14;
+    const available = WIDTH - gap * (fields.length - 1), total = weights.reduce((sum, value) => sum + value, 0);
+    const columns = fields.map((field, index) => {
+      const width = available * weights[index] / total;
+      return { field, width, labels: wrap(field.label, width, LABEL_SIZE, true),
+        values: wrap(question ? `Response: ${field.display}` : field.display, width, BODY_SIZE) };
+    });
+    let continued = false;
+    while (columns.some(column => column.values.length)) {
+      const labelHeight = Math.max(...columns.map(column => column.labels.length)) * LABEL_LEADING;
+      const valueCount = Math.max(...columns.map(column => column.values.length));
+      const fullHeight = labelHeight + 2 + valueCount * LEADING + 5;
+      const freshCapacity = PAGE.bottom - currentPage.contentTop;
+      if (!continued && fullHeight <= freshCapacity && y + fullHeight > PAGE.bottom) nextPage();
+      ensure(labelHeight + 2 + LEADING * Math.min(valueCount, 2) + 5);
+      let capacity = Math.max(1, Math.floor((PAGE.bottom - y - labelHeight - 7) / LEADING));
+      if (valueCount - capacity === 1 && capacity > 2) capacity -= 1;
+      const count = Math.min(valueCount, capacity), height = labelHeight + 2 + count * LEADING + 5;
+      let x = PAGE.margin;
+      for (const column of columns) {
+        const top = y;
+        column.labels.forEach((text, index) => line(text, x, top + index * LABEL_LEADING, { size: LABEL_SIZE, bold: true, width: column.width }));
+        const shown = column.values.splice(0, count);
+        shown.forEach((text, index) => line(text, x, top + labelHeight + 2 + index * LEADING, { width: column.width }));
+        rule(top + height - 1, x, column.width);
+        fieldRecord(column.field, x, top, column.width, height, continued);
+        x += column.width + gap;
       }
-    } else if (definition.type === "checkbox") {
-      for (const [label, expected] of [["Yes", true], ["No", false]]) parts.push({ text: label, size: 8, height: 12, indent: 12, choice: { selected: present && value === expected } });
-    } else {
-      for (const line of wrap(present && value !== "" ? value : "—", CELL_WIDTH - 18, 9)) parts.push({ text: line, size: 9, height: 12.6, indent: 0 });
-    }
-    if (!applicable) parts.push({ text: "Not applicable", size: 6.8, height: 10, color: MUTED, indent: 0 });
-    return parts;
-  }
-  function checkbox(x, top, choice) {
-    doc.lineWidth(.65).strokeColor(choice.selected ? TEAL : "#8992A3");
-    if (choice.radio) {
-      doc.circle(x + 3, top + 5, 3).stroke();
-      if (choice.selected) doc.circle(x + 3, top + 5, 1.6).fill(TEAL);
-    } else {
-      doc.roundedRect(x, top + 2, 6.5, 6.5, .8).stroke();
-      if (choice.selected) doc.moveTo(x + 1.3, top + 5.2).lineTo(x + 2.8, top + 7).lineTo(x + 5.4, top + 3.3).lineWidth(.9).strokeColor(TEAL).stroke();
+      y += height;touch();y += question ? 11 : 5;
+      if (columns.some(column => column.values.length)) { continued = true;nextPage(); }
     }
   }
-  function cardLabels(definition, continued) {
-    const caption = `${continued ? definition.baseLabel || definition.label : definition.label}${continued ? " (continued)" : ""}`;
-    let size = 7.5, lines = wrap(caption, CELL_WIDTH - 18, size, true);
-    while (lines.length * size * 1.4 > 63 && size > 6) {
-      size -= .25;lines = wrap(caption, CELL_WIDTH - 18, size, true);
-    }
-    return { lines, size, lineHeight: size * 1.4 };
+  const cellText = cell => clean(typeof cell === "object" && cell !== null ? cell.text : cell);
+  function tableColumns(block) {
+    const weights = block.widths?.length === block.headers.length ? block.widths : block.headers.map(() => 1);
+    const total = weights.reduce((sum, value) => sum + value, 0);
+    return weights.map(value => WIDTH * value / total);
   }
-  function card(definition, parts, column, continued) {
-    const x = PAGE.margin + column * (CELL_WIDTH + GAP);
-    const labels = cardLabels(definition, continued);
-    const labelHeight = labels.lines.length * labels.lineHeight;
-    doc.roundedRect(x, y, CELL_WIDTH, CELL_HEIGHT, 5).lineWidth(.6).fillAndStroke("#FFFFFF", BORDER);
-    labels.lines.forEach((line, index) => textLine(line, x + 9, y + 8 + index * labels.lineHeight, labels.size, true, MUTED, CELL_WIDTH - 18));
-    const bodyTop = y + 9 + labelHeight + 6;
-    doc.moveTo(x + 9, bodyTop - 3).lineTo(x + CELL_WIDTH - 9, bodyTop - 3).lineWidth(.35).strokeColor("#E9EDF2").stroke();
-    let lineY = bodyTop;
-    for (const part of parts) {
-      if (part.choice) checkbox(x + 9, lineY, part.choice);
-      textLine(part.text, x + 9 + part.indent, lineY, part.size, false, part.color || INK, CELL_WIDTH - 18 - part.indent);
-      lineY += part.height;
-    }
-    layout.fields.push({ name: definition.name, page: layout.pages.length, phase: phase.phase, column, x, y,
-      width: CELL_WIDTH, height: CELL_HEIGHT, continued, lines: parts.length,
-      contentBottom: lineY, labelSize: labels.size });
+  function tableHeader(block) {
+    const widths = tableColumns(block);
+    const lines = block.headers.map((header, index) => wrap(cellText(header), widths[index] - 12, LABEL_SIZE, true));
+    return { widths, lines, height: Math.max(26, Math.max(...lines.map(cell => cell.length)) * LABEL_LEADING + 12) };
   }
-  function fieldsGrid(fields, answers, context) {
-    let cards = [];
-    const flush = () => {
-      if (!cards.length) return;
-      if (y + CELL_HEIGHT > bottom) page(true);
-      cards.forEach((entry, column) => card(entry.definition, entry.parts, column, entry.continued));
-      y += CELL_HEIGHT + GAP;cards = [];
-    };
-    for (const source of fields) {
-      const definition = { ...source, baseLabel: source.label, ...getFormFieldPresentation(source.name, { companyName }) };
-      const parts = partsFor(definition, answers, isFieldApplicable(definition, answers, context));
+  function firstRowHeight(block) {
+    const first = block.rows?.[0], cells = first?.cells || first;
+    if (!cells) return 0;
+    const heights = tableColumns(block).map((width, index) => wrap(cellText(cells[index]), width - 12).length * LEADING + TABLE_PADDING * 2);
+    // An unusually long row may continue, but its heading and first two lines
+    // must stay with the table header rather than creating a stranded strip.
+    const height = Math.max(...heights);
+    return height + tableHeader(block).height + 34 > PAGE.bottom - currentPage.contentTop ? LEADING * 2 + TABLE_PADDING * 2 : height;
+  }
+  function table(block) {
+    const header = tableHeader(block);
+    function drawHeader() {
+      const top = y;
+      doc.rect(PAGE.margin, top, WIDTH, header.height).fill("#F5F5F7");
+      let x = PAGE.margin;
+      header.lines.forEach((lines, index) => {
+        lines.forEach((text, row) => line(text, x + 6, top + 6 + row * LABEL_LEADING,
+          { size: LABEL_SIZE, bold: true, width: header.widths[index] - 12 }));
+        x += header.widths[index];
+      });
+      rule(top + header.height);
+      layout.tables.push({ id: block.id, page: currentPage.page, y: top, height: header.height, header: true });
+      y += header.height;touch();
+    }
+    ensure(header.height + firstRowHeight(block));drawHeader();
+    for (const [rowIndex, row] of (block.rows || []).entries()) {
+      const cells = row.cells || row;
+      const content = header.widths.map((width, index) => ({ cell: cells[index],
+        original: wrap(cellText(cells[index]), width - 12), lines: wrap(cellText(cells[index]), width - 12) }));
       let continued = false;
-      while (parts.length) {
-        const labels = cardLabels(definition, continued);
-        let used = 25 + labels.lines.length * labels.lineHeight, count = 0;
-        while (count < parts.length && used + parts[count].height <= CELL_HEIGHT) { used += parts[count].height;count += 1; }
-        // Keep a complete option together whenever it fits in a fresh box.
-        // Exceptionally long choices continue with their selection marker.
-        if (count < parts.length && parts[count].group !== undefined && parts[count - 1]?.group === parts[count].group) {
-          let start = count - 1;
-          while (start > 0 && parts[start - 1].group === parts[count].group) start -= 1;
-          if (start > 0) count = start;
+      while (content.some(cell => cell.lines.length)) {
+        const lineCount = Math.max(...content.map(cell => cell.lines.length));
+        const rowHeight = lineCount * LEADING + TABLE_PADDING * 2;
+        const fresh = PAGE.bottom - currentPage.contentTop - header.height;
+        if ((rowHeight <= fresh && y + rowHeight > PAGE.bottom) || PAGE.bottom - y < LEADING * Math.min(2, lineCount) + TABLE_PADDING * 2) {
+          nextPage();drawHeader();
         }
-        if (!count) throw new Error("A form field label cannot fit inside a standard PDF field box.");
-        const fragment = parts.splice(0, count);
-        if (!fragment[0].choice && fragment[0].optionChoice) fragment[0] = { ...fragment[0], choice: fragment[0].optionChoice };
-        cards.push({ definition, parts: fragment, continued });
-        continued = true;
-        if (cards.length === 3) flush();
+        let count = Math.min(lineCount, Math.floor((PAGE.bottom - y - TABLE_PADDING * 2) / LEADING));
+        if (lineCount - count === 1 && count > 2) count -= 1;
+        if (count < 1) throw new Error("A document table cannot fit within the printable page.");
+        const height = count * LEADING + TABLE_PADDING * 2, top = y;
+        let x = PAGE.margin;
+        for (let index = 0; index < content.length; index++) {
+          const column = content[index], width = header.widths[index];
+          const shown = column.lines.splice(0, count);
+          // Keep short holder responses beside a warning that continues.
+          const display = continued && shown.length === 0 && column.original.length <= 2 ? column.original : shown;
+          display.forEach((text, row) => line(text, x + 6, top + TABLE_PADDING + row * LEADING, { bold: Boolean(column.cell?.bold), width: width - 12 }));
+          for (const name of column.cell?.fieldIds || []) {
+            const field = model.fields.find(field => field.name === name || field.id === name);
+            if (field) fieldRecord(field, x, top, width, height, continued);
+          }
+          x += width;
+        }
+        rule(top + height);
+        layout.tables.push({ id: block.id, rowId: row.id || String(rowIndex), page: currentPage.page,
+          y: top, height, header: false, continued, text: content.map(column => cellText(column.cell)).join(" | ") });
+        y += height;touch();
+        if (content.some(cell => cell.lines.length)) { continued = true;nextPage();drawHeader(); }
       }
     }
-    flush();
+    y += 10;
   }
-  function explanationText(text, block, section, { bold = false, size = 8, indent = 0 } = {}) {
-    const lineHeight = size * 1.5;
-    const lines = wrap(text, PAGE.width - PAGE.margin * 2 - indent, size, bold);
-    let segment = null;
-    for (const line of lines) {
-      if (y + lineHeight > bottom) page(true);
-      if (!segment || segment.page !== layout.pages.length) {
-        segment = { id: block.id, type: block.type, page: layout.pages.length, phase: phase.phase, section,
-          y, height: 0, text: "" };
-        layout.explanations.push(segment);
-      }
-      textLine(line, PAGE.margin + indent, y, size, bold, bold ? INK : MUTED, PAGE.width - PAGE.margin * 2 - indent);
-      y += lineHeight;segment.height += lineHeight;segment.text += `${line} `;
+  function signature(block) {
+    const fields = block.fields || [block.signature, block.name, block.date].filter(Boolean);
+    const height = fields.reduce((sum, field) => sum + wrap(field.label, WIDTH, LABEL_SIZE, true).length * LABEL_LEADING
+      + wrap(field.display, WIDTH).length * LEADING + 12, 0) + 19;
+    ensure(Math.min(height + 40, PAGE.bottom - currentPage.contentTop));
+    heading({ title: block.title || `Account holder ${block.holder}`, id: block.id }, null);
+    line(block.representation === "image" ? "Signature image as recorded" : "Signature recorded as typed text", PAGE.margin, y,
+      { size: LABEL_SIZE, color: MUTED });
+    y += 19;
+    fields.forEach(field => fieldRow({ fields: [field] }));y += 10;
+  }
+  function cover() {
+    page("cover");doc.addNamedDestination("cover");doc.outline.addItem(title);
+    if (branding.companyLogo) imageFit(branding.companyLogo, (PAGE.width - 156) / 2, 165, 156, 156);
+    else {
+      const names = wrap(companyName || "Client services", WIDTH, 22, true);
+      names.forEach((text, index) => line(text, PAGE.margin, 226 + index * 28, { size: 22, bold: true, align: "center" }));
+    }
+    font(true, 30);
+    if (doc.widthOfString(title) > WIDTH) throw new Error("The cover title does not fit the document margins.");
+    line(title, PAGE.margin, 382, { size: 30, bold: true, align: "center" });
+    rule(468, (PAGE.width - 70) / 2, 70, GREEN, .7);y = 497;
+    for (const text of extendedIdentity ? wrap(compactIdentity, WIDTH, 14, true) : coverNames) {
+      line(text, PAGE.margin, y, { size: 14, bold: true, align: "center" });y += 20;
+    }
+    if (extendedIdentity) {
+      line("Full client display name recorded in personal details", PAGE.margin, y, { size: LABEL_SIZE, color: MUTED, align: "center" });
+      y += 18;
     }
     y += 6;
+    line(`Submitted ${longDate}`, PAGE.margin, y, { size: LABEL_SIZE, color: MUTED, align: "center" });y += 58;
+    line("Personal details / Financial profile / Declarations", PAGE.margin, y, { size: LABEL_SIZE, color: MUTED, align: "center" });y += 42;
+    imageFit(GENERATOR_LOGO, (PAGE.width - 96) / 2, y, 96, 48);y += 59;
+    line("Generated by Cosmosis", PAGE.margin, y, { size: LABEL_SIZE, color: MUTED, align: "center" });touch(y + 15);
+    if (y + 15 > PAGE.bottom) throw new Error("The client display name is too long for the document cover.");
   }
-  function explanationTable(block, section) {
-    const headers = block.headers || [];
-    const rows = block.rows || [];
-    const columns = Math.max(headers.length, ...rows.map((row) => row.length));
-    if (!columns) return;
-    const width = (PAGE.width - PAGE.margin * 2) / columns, lineHeight = 10.8;
-    const draw = (cells, isHeader = false) => {
-      const lines = Array.from({ length: columns }, (_, index) => wrap(cells[index] ?? "", width - 14, 7.2, isHeader));
-      while (lines.some((cell) => cell.length)) {
-        if (y + lineHeight + 12 > bottom) {
-          page(true);
-          if (!isHeader && headers.length) draw(headers, true);
-        }
-        const capacity = Math.max(1, Math.floor((bottom - y - 12) / lineHeight));
-        const count = Math.min(capacity, Math.max(...lines.map((cell) => cell.length)));
-        const height = count * lineHeight + 12;
-        const shown = lines.map((cell) => cell.splice(0, count));
-        shown.forEach((cell, index) => {
-          const x = PAGE.margin + index * width;
-          doc.rect(x, y, width, height).lineWidth(.4).fillAndStroke(isHeader ? "#EDF6F3" : "#FFFFFF", BORDER);
-          cell.forEach((line, row) => textLine(line, x + 7, y + 5 + row * lineHeight, 7.2, isHeader, isHeader ? TEAL : MUTED, width - 14));
-        });
-        layout.explanations.push({ id: block.id, type: "table", page: layout.pages.length, phase: phase.phase,
-          section, y, height, header: isHeader, text: shown.map((cell) => cell.join(" ")).join(" | ") });
-        y += height;
+  try {
+    cover();
+    // A four-digit page-number column fits even the renderer's page limit, so
+    // populating final numbers cannot change the measured contents pagination.
+    const contents = [];
+    let rows = [], used = 0;
+    page("contents");
+    doc.addNamedDestination("contents", "XYZ", PAGE.margin, 75, null);doc.outline.addItem("Contents");
+    const contentsTop = y, contentsCapacity = PAGE.bottom - contentsTop;
+    for (const section of model.sections) {
+      const titleLines = wrap(section.title, WIDTH - 94, 11, true);
+      const subtitleLines = section.description || section.subtitle ? wrap(section.description || section.subtitle, WIDTH - 94, LABEL_SIZE) : [];
+      const height = Math.max(49, titleLines.length * 15 + subtitleLines.length * LABEL_LEADING + 17);
+      if (used + height > contentsCapacity && rows.length) {
+        contents.push({ page: currentPage.page, top: contentsTop, rows });rows = [];used = 0;page("contents");
       }
-    };
-    if (headers.length) draw(headers, true);
-    rows.forEach((row) => draw(row));
-    y += 10;
-  }
-  function explanations(section, position) {
-    for (const block of getFormExplanations(phase.phase, section, { companyName })) {
-      if ((block.position || "before") !== position) continue;
-      if (block.title) explanationText(block.title, block, section, { bold: true, size: 8.5 });
-      if (block.type === "table") explanationTable(block, section);
-      else if (block.type === "list") for (const item of block.items || []) explanationText(`• ${item}`, block, section, { indent: 6 });
-      else explanationText(block.text || "", block, section);
+      rows.push({ section, titleLines, subtitleLines, height });used += height;
     }
-  }
-  const joint = isJointAnswers(snapshotAnswers(snapshot, 1));
-  for (const definition of ONBOARDING_PHASES) {
-    phase = definition;sectionTitle = "";page(false);
-    const answers = snapshotAnswers(snapshot, phase.phase);
-    explanations(null, "before");
-    for (const section of phase.sections) {
-      sectionTitle = section.title;heading(section.title);
-      explanations(section.index, "before");
-      fieldsGrid(section.fields, answers, { isJoint: joint });
-      explanations(section.index, "after");
-      y += 6;
+    contents.push({ page: currentPage.page, top: contentsTop, rows });
+    for (const section of model.sections) {
+      currentSection = section;page("section", section);
+      const destination = `section-${section.id}`;
+      doc.addNamedDestination(destination, "XYZ", PAGE.margin, 75, null);doc.outline.addItem(section.title);
+      const entry = { id: section.id, title: section.title, page: currentPage.page, destination };
+      layout.sections.push(entry);layout.toc.push({ ...entry });
+      for (let index = 0; index < section.blocks.length; index++) {
+        const block = section.blocks[index];
+        if (block.type === "heading") heading(block, section.blocks[index + 1]);
+        else if (block.type === "paragraph") paragraph(block);
+        else if (block.type === "fieldRow") fieldRow(block);
+        else if (block.type === "question") fieldRow(block, true);
+        else if (block.type === "table") table(block);
+        else if (block.type === "signature") signature(block);
+        else throw new Error(`Unsupported onboarding document block: ${block.type}`);
+      }
     }
-    explanations(null, "after");
-    if (phase.phase === 6 && Array.isArray(snapshot.documents) && snapshot.documents.length) {
-      sectionTitle = "Submitted Documents";heading(sectionTitle);
-      const fields = snapshot.documents.map((document, index) => ({ name: `document.${index}`, label: `Document ${index + 1} — ${document.category || "Other Documents"}` }));
-      const values = Object.fromEntries(fields.map((field, index) => [field.name, clean(snapshot.documents[index].name || "Document")]));
-      fieldsGrid(fields, values, {});
+    let item = 0;
+    for (const contentsPage of contents) {
+      doc.switchToPage(contentsPage.page - 1);currentPage = layout.pages[contentsPage.page - 1];y = contentsPage.top;
+      for (const row of contentsPage.rows) {
+        const top = y, destination = layout.sections.find(entry => entry.id === row.section.id);
+        line(String(++item).padStart(2, "0"), PAGE.margin, y, { size: LABEL_SIZE, bold: true, color: MUTED, width: 28 });
+        row.titleLines.forEach((text, index) => line(text, PAGE.margin + 34, y + index * 15, { size: 11, bold: true, width: WIDTH - 94 }));
+        let subY = y + row.titleLines.length * 15 + 3;
+        row.subtitleLines.forEach(text => { line(text, PAGE.margin + 34, subY, { size: LABEL_SIZE, color: MUTED, width: WIDTH - 94 });subY += LABEL_LEADING; });
+        line(destination.page, PAGE.width - PAGE.margin - 40, y, { size: 11, bold: true, width: 40, align: "right" });
+        doc.goTo(PAGE.margin, y, WIDTH, row.height, destination.destination, { Border: [0, 0, 0] });
+        y += row.height;rule(y - 8);touch();
+        layout.toc.find(entry => entry.id === row.section.id).bounds = { page: currentPage.page, x: PAGE.margin, y: top, width: WIDTH, height: row.height };
+      }
     }
-  }
-  const range = doc.bufferedPageRange();
-  for (let index = 0; index < range.count; index += 1) {
-    doc.switchToPage(index);
-    const entry = layout.pages[index];
-    textLine(`Phase ${entry.phase}  |  ${clientName}`, PAGE.margin, PAGE.height - 23, 6.8, false, MUTED, PAGE.width - PAGE.margin * 2 - 100);
-    textLine(`Page ${index + 1} of ${range.count}`, PAGE.width - PAGE.margin - 85, PAGE.height - 23, 6.8, false, MUTED, 85);
-  }
-  doc.end();
-  const bytes = await finished;
-  if (bytes.length > 12 * 1024 * 1024) throw new Error("The completed onboarding PDF exceeds the document storage limit.");
-  return { bytes, pageCount: range.count, layout };
+    const range = doc.bufferedPageRange();
+    for (let index = 0; index < range.count; index++) {
+      doc.switchToPage(index);rule(785);
+      const coverPage = layout.pages[index].kind === "cover";
+      line(coverPage ? "Private & confidential" : title, PAGE.margin, 803, { size: LABEL_SIZE, color: MUTED, width: 210 });
+      if (!coverPage) imageFit(GENERATOR_LOGO, (PAGE.width - 72) / 2, 791, 72, 36);
+      line(`Page ${index + 1} of ${range.count}`, PAGE.width - PAGE.margin - 110, 803,
+        { size: LABEL_SIZE, color: MUTED, width: 110, align: "right" });
+    }
+    doc.end();
+    const bytes = await finished;
+    if (bytes.length > 12 * 1024 * 1024) throw new Error("The completed onboarding PDF exceeds the document storage limit.");
+    return { bytes, pageCount: range.count, layout };
+  } catch (error) { doc.destroy(error);throw error; }
 }

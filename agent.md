@@ -13,6 +13,73 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 22 Dec 2026
 
+- **Taller document viewer and reliable Compliance Officer filled-PDF access:** the shared
+  `DocumentViewerModal` now uses almost the full viewport height, with a 1440px maximum width.
+  Client/file identity, MIME type, size, date and the existing fallback hint sit compactly
+  beneath Document Viewer. The former metadata row and hint below the preview are removed.
+  The gray preview fills the remaining modal body; header/footer actions stay visible and
+  PDFs open with whole-page fit and collapsed thumbnails. Desktop and mobile Chrome show
+  a complete A4 page at 100% browser zoom. At 1440×900 the gray area grows from 513.8px to
+  702.7px (about 37%). Review selection and phase-form modal sizing remain unchanged.
+  The reported filled form's stored binding, company access and private Drive version were
+  valid. Reproduced the real cause offline: concurrent officer HEAD/range requests plus
+  manager/client requests returned 409 because every warm read acquired a publication lease.
+  Healthy committed PDFs now use a verified read path; first publication, changes and repair
+  retain the existing serialized journal. Role/tenant/assignment and private storage checks
+  remain in force. No live answers, PDF bindings, documents or accounts were changed.
+  Relevant files: `SubmittedDocumentsPage.js`, `styles/submitted-documents.css`,
+  `onboarding/pdfDocument.js`, `onboarding/drivePdfStorage.js`, and the focused PDF/journal,
+  Drive adapter and viewer/browser regression scripts. The missing-file-type label is now
+  translated in all nine UI languages. **Verification:** 15 isolated viewer browser groups
+  pass across clients/Investment Managers/Compliance Officers, four desktop/mobile viewports,
+  dark mode, native whole-page PDF fit, exact open links, HEAD failure/retry and image/text
+  viewers; 29 existing onboarding verification browser groups also pass. No fixture runtime
+  errors, unhandled rejections or unexpected requests. Backend: **97 groups** pass (PDF/private
+  routes 22, publication journal 15, real Drive adapter 23, amendments 13, migration 10 and
+  company document access 14), including concurrent reads, stale bindings, active leases,
+  stable-current health checks/repair and foreign-owner rejection. Full-source ESLint,
+  localization (2,717 phrases × nine languages), whitespace checks and an isolated production
+  build pass; built production source matches the final working copy. Actual authorized CO
+  HEAD/two ranges/full GET of the reported 112,260-byte PDF return 200/206/206/200 with all
+  database writes guarded: zero write attempts and no live file/answer changes. Evidence:
+  `/tmp/cosmosis-document-viewer-checks/` and
+  `/tmp/cosmosis-onboarding-redesign/officer-readonly-current.json`. The user's development
+  server/cache remain healthy (`/login` HTTP 200); no deployment was performed.
+
+- **Completed onboarding PDF redesign:** the filled export now follows the supplied
+  `Cosmosis_Onboarding_Redesign.pdf` and `Cosmosis_Codex_Design_Brief.md`: company-led cover,
+  single-line title, Cosmosis generator credit, real clickable contents/bookmarks, grouped line
+  fields and compact ruled tables across ten logical sections. Poppins 400/600 is embedded;
+  body values are 10.5 pt and all labels/metadata are at least 9.5 pt. Dynamic pagination keeps
+  complete wording and repeats table headers. The live form controls/workflow are unchanged.
+  `pdfModel.js` preserves all applicable stable fields, empty/No/zero/conditional states,
+  decimal/currency precision, all agreements/suitability text/eight product warnings, actual
+  typed signature records and submitted filenames. Entry-only examples and unselected choices
+  no longer appear. Very long display names retain their full text in personal details.
+  `pdfBranding.js` resolves the profile company's uploaded private/pinned Drive logo; absent
+  artwork uses the company name. PNG/JPEG remain unchanged and WebP uses the existing Next
+  codec through an explicit server external. Logos are embedded once and reused across pages.
+  Renderer **3** fingerprints company-logo identity, so authorized current-PDF reads/final
+  verification refresh older layouts/branding. Original report PDFs retain their exact bytes.
+  No live client answers, logos or stored PDFs were modified during implementation.
+  Relevant files: `onboarding/{filledPdf,pdfModel,pdfBranding,pdfDocument,verification,server}.js`,
+  `api/client-onboarding/pdf/route.js`, `next.config.mjs`; details in
+  [docs/onboarding-verification.md](docs/onboarding-verification.md). Reviewable invented sample:
+  [artifacts/onboarding-redesign/Filled-Onboarding-Form-Sample.pdf](artifacts/onboarding-redesign/Filled-Onboarding-Form-Sample.pdf).
+  **Verification:** 21 PDF/fidelity/private-route groups, 10 private branding groups and 13
+  amendment/freshness groups pass, including a 5,000-character display name/username case,
+  exact TOC/bookmark destinations, selectable Unicode/embedded fonts, all eight warnings,
+  repeated table headings, long repeaters and immutable earlier report PDFs. Existing
+  persistence/completion/verification, publication/migration, Drive adapter, saved submissions,
+  form-copy parity and company-logo regressions also pass. Full-source ESLint and whitespace
+  checks are clean. The isolated dummy-config production build passes and matches all final
+  production source files; actual compiled WebP conversion and all three route asset traces
+  pass. The existing non-fatal logs-route build diagnostic remains. The invented joint sample
+  is **14 A4 pages / 133,028 bytes**; normal-size colour/grayscale and all-page visual review
+  pass. Evidence: `/tmp/cosmosis-onboarding-redesign/`. Poppins currently covers Latin/English
+  and accented data; other scripts require the existing future font fallback.
+  No deployment was performed; the user's development cache/server are preserved.
+
 - **Company logo upload and replacement:** Super Admin Companies Add/Edit and Compliance
   Officer Settings → Company Information → Edit now select/preview PNG, JPEG or WebP logos
   (2 MiB, maximum 4096×4096 pixels). Save uploads a private **Company Logo** image to the
@@ -41,12 +108,11 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   The user's development server/cache are preserved (`/login` HTTP 200 on port 3000).
   No existing company logos/live Drive files were changed; no deployment was performed.
 
-- **Complete onboarding PDF and verification workflow:** final client Phase 6 submission now validates
+- **Complete onboarding PDF and verification workflow:** final client Phase 6 submission validates
   all six phases/documents, creates a private **Filled Onboarding Form.pdf** and atomically enters
-  `awaiting_verification`. The PDF presents all defined fields/options in three columns with labels
-  above values. Every field box is **169.09 × 112 pt**, including long-value/option continuation
-  boxes. Phase/subsection explanations, agreements, guidance and product warnings are retained;
-  phases begin on fresh pages and overflow safely. Local Poppins fonts/OFL are traced for production.
+  `awaiting_verification`. The 22 December redesign above supersedes the earlier equal-box layout:
+  selected values now use grouped line fields and tables, with complete contractual wording and
+  risk warnings retained. Local Poppins fonts/OFL, logos and WebP codec are traced for production.
 - Both staff Onboarding dropdowns now include **Verification**. Verify reuses the existing six-phase
   Submitted Information and document viewers. Investment Managers get Complete; only the assigned
   active manager can save required final remarks. Compliance Officers get review and Contact
@@ -70,8 +136,8 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   same Drive file ID after saved answer edits. Private immutable versions live in **Onboarding
   Form History**. `FilledOnboardingPdf` retains metadata/checksums/Drive references only;
   `FilledOnboardingPdfState` journals the current-file publication and profile commit. New
-  generation never writes PDF bytes to MongoDB. Renderer version 2 refreshes old layouts or
-  changed printed account/company headings; `&reportId=` preserves earlier report PDFs.
+  generation never writes PDF bytes to MongoDB. Renderer version 3 refreshes old layouts or
+  changed printed account/company headings/company-logo identity; `&reportId=` preserves earlier report PDFs.
   `ClientProfile.onboardingVerification` embeds hidden, immutable report metadata/remarks/phases/docs
   and `onboardingVerificationHistory` retains earlier reports after amendments. Scoped APIs are
   `/api/client-onboarding/pdf` and `/api/onboarding-verification`. Role/tenant/assignment checks,
@@ -2248,6 +2314,26 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 22 Dec 2026 — Taller document preview and concurrent filled-PDF reads
+
+- Compacted file metadata/help into the viewer title description and expanded only the shared
+  document viewer to use the available viewport. The PDF embed opens in whole-page fit.
+- Reproduced warm HEAD/range requests competing for the publication journal; healthy committed
+  reads now avoid redundant writer leases, while actual publication/recovery remains serialized.
+- Added concurrent private-read/repair regressions and isolated desktop/mobile viewer checks;
+  updated the existing verification browser assertions for the PDF fit fragment. See the
+  latest handoff for measurements and final verification.
+
+### 22 Dec 2026 — Institutional completed onboarding PDF design
+
+- Replaced equal boxed fields with the supplied design's branded cover, contents, line fields,
+  grouped financial/holder tables, question responses, signature blocks and document register.
+- Added normalized schema/snapshot document modeling and tenant-scoped logo loading; current
+  artifacts refresh under renderer 3 while archived report-bound versions retain their bytes.
+- Added repeatable PDF structure/fidelity/pagination and private-logo checks, invented branded
+  sample/fixture artwork provenance, and updated the PDF workflow documentation. Final checks
+  and remaining limits are in the latest handoff above.
 
 ### 22 Dec 2026 — Company logos in private Google Drive storage
 - Replaced the Super Admin company form's former Logo URL text field with optional image

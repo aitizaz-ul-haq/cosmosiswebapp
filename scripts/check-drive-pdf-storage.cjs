@@ -133,6 +133,32 @@ async function check(name, work) { await work(fixture());checks++;console.log(`P
     await publish(artifact);assert.equal(state.counters.replace, before.replace + 1);
     assert.equal(state.files.get("stable-current").metadata.sha256Checksum, artifact.sha256);
   });
+  await check("healthy current-file probes validate both scope and content without media reads or writes", async ({ helper, stage, publish, state }) => {
+    const artifact = await stage();await publish(artifact);const before = { ...state.counters };
+    const metadata = await helper.getDrivePdfCurrentMetadata({ profile, artifact, currentDriveFileId: "stable-current", storageConnectionId: connection, driveFolderId: state.destination });
+    assert.equal(metadata.id, "stable-current");assert.deepEqual(state.counters, before);
+  });
+  await check("own current-file changes request serialized repair without the probe mutating anything", async ({ helper, stage, publish, state }) => {
+    const artifact = await stage();await publish(artifact);const request = { profile, artifact, currentDriveFileId: "stable-current", storageConnectionId: connection, driveFolderId: state.destination };
+    const original = structuredClone(state.files.get("stable-current"));const before = { ...state.counters };
+    for (const change of [file => { file.metadata.name = "Moved name.pdf"; }, file => { file.metadata.parents = ["moved-folder"]; },
+      file => { file.metadata.sha256Checksum = "f".repeat(64); }, file => { file.metadata.md5Checksum = "e".repeat(32); },
+      file => { file.metadata.appProperties.artifactId = oid(99); }]) {
+      const file = structuredClone(original);change(file);state.files.set("stable-current", file);
+      assert.equal(await helper.getDrivePdfCurrentMetadata(request), null);assert.deepEqual(state.counters, before);
+    }
+    state.files.delete("stable-current");assert.equal(await helper.getDrivePdfCurrentMetadata(request), null);assert.deepEqual(state.counters, before);
+  });
+  await check("wrong-owner current-file probes fail closed before a repair can acquire publication rights", async ({ helper, stage, publish, state }) => {
+    const artifact = await stage();await publish(artifact);const original = structuredClone(state.files.get("stable-current"));
+    const request = { profile, artifact, currentDriveFileId: "stable-current", storageConnectionId: connection, driveFolderId: state.destination };
+    const before = { ...state.counters };
+    for (const key of ["companyId", "clientId", "profileId", "storageConnectionId", "generatedKind", "pdfRole"]) {
+      const file = structuredClone(original);file.metadata.appProperties[key] = "wrong-owner";state.files.set("stable-current", file);
+      await assert.rejects(helper.getDrivePdfCurrentMetadata(request), error => error.code === "STORAGE_REFERENCE_CONFLICT");assert.deepEqual(state.counters, before);
+    }
+    await assert.rejects(helper.getDrivePdfCurrentMetadata({ ...request, storageConnectionId: oid(99) }), error => error.code === "STORAGE_REFERENCE_UNBOUND");
+  });
   await check("lost update acknowledgement is confirmed without another current file", async ({ stage, publish, state }) => {
     await publish(await stage());state.lostReplace = true;const next = await stage(artifactFor(11));await publish(next);
     assert.deepEqual(state.files.get("stable-current").bytes, next.bytes);assert.equal(state.counters.replace, 1);

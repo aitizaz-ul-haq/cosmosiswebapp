@@ -2,6 +2,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
 import { blockedOnboardingResponse, clientOnboardingBlocked, clientOnboardingEditable, clientOnboardingAnswersEditable, effectiveClientStatus } from "@/lib/clientOnboardingAccess";
 import { FilledPdfError, commitFilledOnboardingPdf, prepareFilledOnboardingPdf, synchronizeFilledOnboardingPdfCurrent } from "./pdfDocument";
+import { FilledPdfBrandingError } from "./pdfBranding";
 import { filledFormDocument } from "./filledFormDocument";
 import { verificationSnapshot } from "./verification";
 import ClientProfile from "@/models/ClientProfile";
@@ -267,7 +268,12 @@ export async function saveOnboarding(req, body) {
   const finalSubmission = prepared.amendment || (input.phase === 6 && input.completePhase);
   if (finalSubmission) {
     await verifyFinalDocuments(profile);
-    const descriptor = await prepareFilledOnboardingPdf({ profile, snapshot: prepared.record.completedSnapshot, person: actor });
+    let descriptor;
+    try { descriptor = await prepareFilledOnboardingPdf({ profile, snapshot: prepared.record.completedSnapshot, person: actor }); }
+    catch (error) {
+      if (error instanceof FilledPdfError || error instanceof FilledPdfBrandingError) fail(error.message, error.status, error.code);
+      throw error;
+    }
     prepared.record.completedSnapshot.filledFormDocument = descriptor;
   }
   const filter = { _id: profile._id, companyId: actor.companyId, userId: actor.id, status: prepared.amendment ? profile.status : "ongoing", onboardingType: profile.onboardingType || { $exists: false },

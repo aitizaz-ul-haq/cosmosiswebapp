@@ -2,6 +2,7 @@ import { onboardingAccount, onboardingScope, OnboardingError } from "@/lib/onboa
 import { filledFormDocument } from "@/lib/onboarding/filledFormDocument";
 import { FILLED_PDF_RENDERER_VERSION, FilledPdfError, commitFilledOnboardingPdf, ensureFilledOnboardingPdfOnDrive, filledPdfFingerprint, prepareFilledOnboardingPdf, readFilledOnboardingPdfArtifactBytes, synchronizeFilledOnboardingPdfCurrent } from "@/lib/onboarding/pdfDocument";
 import { getDrivePdfVersionMetadata } from "@/lib/onboarding/drivePdfStorage";
+import { FilledPdfBrandingError, loadFilledPdfBranding } from "@/lib/onboarding/pdfBranding";
 import { deriveOnboardingState } from "@/lib/onboarding/contract";
 import { verificationSnapshot, VerificationError } from "@/lib/onboarding/verification";
 import { clientOnboardingBlocked, blockedOnboardingResponse } from "@/lib/clientOnboardingAccess";
@@ -41,7 +42,8 @@ async function serve(req, head = false) {
     } else {
       if (!document) return json({ error: "The filled onboarding form is available after all phases are submitted." }, 404);
       const snapshot = profile.onboardingForms.completedSnapshot;
-      const context = { profile, person };fingerprint = filledPdfFingerprint(snapshot, context);
+      const branding = await loadFilledPdfBranding({ profile });
+      const context = { profile, person, branding };fingerprint = filledPdfFingerprint(snapshot, context);
       const binding = snapshot.filledFormDocument;
       if (!validId(document.id) || binding?.rendererVersion !== FILLED_PDF_RENDERER_VERSION || binding?.fingerprint !== fingerprint
         || binding?.storageProvider !== "google-drive" || binding?.driveBacked !== true) {
@@ -53,7 +55,7 @@ async function serve(req, head = false) {
         }
         try { verificationSnapshot(profile); }
         catch (error) { if (error instanceof VerificationError) return json({ error: "Filled onboarding form not found." }, 404);throw error; }
-        const prepared = await prepareFilledOnboardingPdf({ profile, snapshot, person });
+        const prepared = await prepareFilledOnboardingPdf({ profile, snapshot, person, branding });
         const latestScope = await documentReadScope(actor);
         if (!latestScope) return json({ error: "Your account is unavailable." }, 403);
         const cached = await commitFilledOnboardingPdf({ profile, document: prepared,
@@ -90,7 +92,7 @@ async function serve(req, head = false) {
     return new Response(head ? null : bytes.subarray(range.start, range.end + 1), { status: range.partial ? 206 : 200, headers });
   } catch (error) {
     if (error instanceof OnboardingError) return json({ error: error.message, code: error.code }, error.status);
-    if (error instanceof FilledPdfError) return json({ error: error.message, code: error.code }, error.status);
+    if (error instanceof FilledPdfError || error instanceof FilledPdfBrandingError) return json({ error: error.message, code: error.code }, error.status);
     console.error("Filled onboarding PDF unavailable:", error?.name || "Error");
     return json({ error: "Unable to open the filled onboarding form. Please try again." }, 500);
   }

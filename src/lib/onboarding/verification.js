@@ -5,6 +5,7 @@ import ClientProfile from "@/models/ClientProfile";
 import User from "@/models/User";
 import { ONBOARDING_PHASES, formsFromProfile, deriveOnboardingState, isFieldApplicable, isJointAnswers } from "./contract";
 import { FilledPdfError, commitFilledOnboardingPdf, filledPdfBindingCurrent, prepareFilledOnboardingPdf, synchronizeFilledOnboardingPdfCurrent } from "./pdfDocument";
+import { loadFilledPdfBranding } from "./pdfBranding";
 import { filledFormDocument } from "./filledFormDocument";
 
 const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status onboardingType onboarding documents.uploads accountHolders.isJoint +onboardingForms +onboardingVerification +onboardingVerificationHistory";
@@ -193,9 +194,12 @@ export async function completeOnboardingVerification(req, body) {
   const verified = verificationSnapshot(profile), person = people.get(id(profile.userId));
   if (!person || person.role !== "client") fail("This client is unavailable for verification.", 404, "VERIFICATION_NOT_FOUND");
   let snapshot = verified.snapshot;
-  if (!filledPdfBindingCurrent({ profile, snapshot, person })) {
+  let branding;
+  try { branding = await loadFilledPdfBranding({ profile }); }
+  catch { fail("The filled onboarding form could not be prepared. Please try again.", 503, "VERIFICATION_PDF_UNAVAILABLE"); }
+  if (!filledPdfBindingCurrent({ profile, snapshot, person, branding })) {
     let document;
-    try { document = await prepareFilledOnboardingPdf({ profile, snapshot: structuredClone(snapshot), person }); }
+    try { document = await prepareFilledOnboardingPdf({ profile, snapshot: structuredClone(snapshot), person, branding }); }
     catch { fail("The filled onboarding form could not be prepared. Please try again.", 503, "VERIFICATION_PDF_UNAVAILABLE"); }
     snapshot = { ...snapshot, filledFormDocument: document };
   }

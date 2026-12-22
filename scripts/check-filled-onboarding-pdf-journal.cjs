@@ -117,6 +117,68 @@ async function check(name, run) { reset();await run();groups++;console.log(`ok $
     await service.recoverFilledOnboardingPdfCurrent({ profile: copy(state.profile), force: true });
     assert.equal(publication().lease, null);assert.deepEqual(fixture.currentBytes(oid(1)), originalBytes);
   });
+  await check("Parallel reads of a committed publication verify private metadata without acquiring writer leases", async () => {
+    await initial();const before = copy(state.profile), journal = copy(publication());
+    const publications = state.drivePdfEvents.filter(event => event === "publish").length;
+    const metadata = state.drivePdfEvents.filter(event => event === "metadata").length;
+    state.drivePdfHooks = { beforePublish: () => { throw new Error("A warm reader attempted publication"); } };
+    const results = await Promise.all(Array.from({ length: 8 }, () => service.synchronizeFilledOnboardingPdfCurrent({ profile: copy(state.profile) })));
+    assert(results.every(result => result.lease === null));assert.deepEqual(state.profile, before);assert.deepEqual(publication(), journal);
+    assert.equal(state.drivePdfEvents.filter(event => event === "publish").length, publications);
+    assert.equal(state.drivePdfEvents.filter(event => event === "metadata").length, metadata + 8);
+  });
+  await check("Warm reads require the authoritative saved artifact and exact private descriptor", async () => {
+    for (const field of ["id", "fingerprint", "sha256", "sizeBytes", "driveBacked", "storageProvider"]) {
+      reset();await initial();const stale = copy(state.profile), before = copy(publication());
+      const binding = state.profile.onboardingForms.completedSnapshot.filledFormDocument;
+      binding[field] = field === "sizeBytes" ? binding[field] + 1 : field === "driveBacked" ? false : field === "id" ? oid(99) : "changed";
+      await assert.rejects(() => service.synchronizeFilledOnboardingPdfCurrent({ profile: stale }), error => error.code === "ONBOARDING_CONFLICT");
+      assert.deepEqual(publication(), before);
+    }
+    reset();await initial();const foreign = copy(state.profile);foreign.companyId = oid(99);
+    await assert.rejects(() => service.synchronizeFilledOnboardingPdfCurrent({ profile: foreign, artifact: copy(state.pdfs[0]) }), error => error.status === 404);
+  });
+  await check("An active writer is never bypassed by a warm publication or stolen due to its old timestamp", async () => {
+    await initial();const artifact = copy(state.pdfs[0]);
+    publication().lease = { token: "invented-active-publisher", phase: "publishing", targetArtifactId: artifact._id,
+      priorArtifactId: artifact._id, startedAt: new Date("2000-01-01") };
+    const lease = copy(publication().lease), publications = state.drivePdfEvents.filter(event => event === "publish").length;
+    await assert.rejects(() => service.synchronizeFilledOnboardingPdfCurrent({ profile: copy(state.profile), artifact }), error => error.code === "ONBOARDING_PDF_SYNC_BUSY");
+    assert.deepEqual(publication().lease, lease);assert.equal(state.drivePdfEvents.filter(event => event === "publish").length, publications);
+  });
+  await check("Warm reads fail closed on unavailable or wrong-owner private version metadata", async () => {
+    await initial();state.driveReadFailure = true;
+    await assert.rejects(() => service.synchronizeFilledOnboardingPdfCurrent({ profile: copy(state.profile) }), error => error.code === "STORAGE_UNAVAILABLE");
+    assert.equal(publication().lease, null);state.driveReadFailure = false;
+    state.drivePdfFiles.get(state.pdfs[0].driveFileId).companyId = oid(99);
+    await assert.rejects(() => service.synchronizeFilledOnboardingPdfCurrent({ profile: copy(state.profile) }));
+    assert.equal(publication().lease, null);
+  });
+  await check("Stale publication metadata and repair-required journals still run the serialized recovery path", async () => {
+    await initial();const original = fixture.currentBytes(oid(1)), artifact = copy(state.pdfs[0]);
+    publication().publishedArtifactId = null;
+    const publications = state.drivePdfEvents.filter(event => event === "publish").length;
+    await service.synchronizeFilledOnboardingPdfCurrent({ profile: copy(state.profile), artifact });
+    assert.equal(state.drivePdfEvents.filter(event => event === "publish").length, publications + 1);assert.equal(publication().publishedArtifactId, artifact._id);
+    publication().lease = { token: "invented-repair-journal", phase: "repair_required", targetArtifactId: oid(99),
+      priorArtifactId: artifact._id, startedAt: new Date() };
+    state.drivePdfFiles.get(publication().currentDriveFileId).bytes = Buffer.from("%PDF-invented-uncommitted-write");
+    await service.synchronizeFilledOnboardingPdfCurrent({ profile: copy(state.profile), artifact });
+    assert.equal(publication().lease, null);assert.deepEqual(fixture.currentBytes(oid(1)), original);
+  });
+  await check("An externally changed own current file triggers repair while a foreign owner never becomes a repair target", async () => {
+    await initial();const original = fixture.currentBytes(oid(1)), currentId = publication().currentDriveFileId;
+    for (const change of [file => { file.bytes = Buffer.from("%PDF-invented-external-change"); }, file => { file.driveFolderId = "invented-moved-folder"; }]) {
+      change(state.drivePdfFiles.get(currentId));
+      const publications = state.drivePdfEvents.filter(event => event === "publish").length;
+      await service.synchronizeFilledOnboardingPdfCurrent({ profile: copy(state.profile) });
+      assert.equal(state.drivePdfEvents.filter(event => event === "publish").length, publications + 1);assert.equal(publication().lease, null);
+      assert.deepEqual(fixture.currentBytes(oid(1)), original);assert.equal(state.drivePdfFiles.get(currentId).driveFolderId, publication().driveFolderId);
+    }
+    state.drivePdfFiles.get(currentId).companyId = oid(99);const journal = copy(publication());
+    await assert.rejects(() => service.synchronizeFilledOnboardingPdfCurrent({ profile: copy(state.profile) }));
+    assert.deepEqual(publication(), journal);
+  });
   await check("Legacy migration retains Mongo bytes until explicit verified cleanup and new schemas need no binary field", async () => {
     const bytes = Buffer.from("%PDF-invented-legacy-version");
     const legacy = { _id: oid(55), profileId: oid(1), companyId: oid(2), userId: oid(3), fingerprint: "f".repeat(64), submittedAt: new Date(),

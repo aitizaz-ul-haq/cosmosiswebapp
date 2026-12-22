@@ -197,7 +197,11 @@ function PdfDocumentPreview({ url, name }) {
   }, [url, attempt]);
   if (status === "loading") return <p className="submitted-documents-preview-message" role="status"><UiText text={"Loading PDF preview…"} /></p>;
   if (status === "failed") return <div className="submitted-documents-preview-message"><p role="alert"><UiText text={"This PDF could not be previewed. Retry or use Open Document to view it in a new tab."} /></p><ModalButton icon="clock" onClick={() => setAttempt((value) => value + 1)} data-log-title="Retry submitted PDF preview"><UiText text={"Retry Preview"} /></ModalButton></div>;
-  return <div className="submitted-documents-preview"><iframe title={tUi("PDF document: {value0}", { value0: name })} src={url} referrerPolicy="no-referrer" tabIndex={-1} onError={() => setStatus("failed")} /></div>;
+  const [fileUrl, fragment = ""] = url.split("#", 2);
+  const view = new URLSearchParams(fragment);
+  view.set("view", "Fit");
+  view.set("navpanes", "0");
+  return <div className="submitted-documents-preview"><iframe title={tUi("PDF document: {value0}", { value0: name })} src={`${fileUrl}#${view}`} referrerPolicy="no-referrer" tabIndex={-1} onError={() => setStatus("failed")} /></div>;
 }
 
 export function DocumentViewerModal({ client, document, onClose }) {
@@ -210,7 +214,15 @@ export function DocumentViewerModal({ client, document, onClose }) {
     <ModalShell
       icon="file"
       title="Document Viewer"
-      subtitle={`${clientName(client)} · ${document.name}`}
+      subtitle={<>
+        <span className="submitted-documents-viewer-identity" title={`${clientName(client)} · ${document.name}`}>{clientName(client)} · {document.name}</span>
+        <span className="submitted-documents-viewer-details">
+          <span>{document.mimeType || <UiText text="File type unavailable" />}</span>
+          <span>{formatBytes(document.sizeBytes)}</span>
+          <span>{uploadDate(document.uploadedAt)}</span>
+          {privatePdf && <span className="submitted-documents-viewer-hint"><UiText text="If the PDF preview is unavailable, use Open Document to view the file in a new tab." /></span>}
+        </span>
+      </>}
       size="lg"
       overlayClassName="submitted-documents-overlay submitted-documents-viewer-overlay"
       onClose={onClose}
@@ -220,13 +232,11 @@ export function DocumentViewerModal({ client, document, onClose }) {
         {url ? <a className="mk-btn mk-btn-primary" href={url} target="_blank" rel="noopener noreferrer" data-log-title="Open submitted document in a new tab"><Icon name="file" size={17} /><UiText text={"Open Document in New Tab"} /></a> : <ModalButton variant="primary" icon="file" disabled><UiText text={"Open Document in New Tab"} /></ModalButton>}
       </>}
     >
-      <div className="submitted-documents-file-meta"><span>{document.mimeType || "File type unavailable"}</span><span>{formatBytes(document.sizeBytes)}</span><span>{uploadDate(document.uploadedAt)}</span></div>
       {!url ? <p className="submitted-documents-notice" role="status"><UiText text={"This document is unavailable. Its stored file link is missing or cannot be opened safely."} /></p>
         : privatePdf ? <PdfDocumentPreview url={url} name={document.name} />
           : preview === "image" && !imageFailed ? <div className="submitted-documents-preview submitted-documents-image-preview"><Image src={url} alt={document.name || "Submitted document"} width={1200} height={1600} unoptimized onError={() => setImageFailed(true)} referrerPolicy="no-referrer" /></div>
             : preview === "text" ? <TextDocumentPreview url={url} />
               : <p className="submitted-documents-preview-message" role="status">{imageFailed ? <UiText text={"This image could not be previewed."} /> : <UiText text={"An inline preview is not available for this file type."} />}<UiText text={" Use Open Document to view it in a new tab."} /></p>}
-      {url && preview === "pdf" && <p className="submitted-documents-help"><UiText text={"If the PDF preview is unavailable, use Open Document to view the file in a new tab."} /></p>}
     </ModalShell>,
     window.document.body
   );

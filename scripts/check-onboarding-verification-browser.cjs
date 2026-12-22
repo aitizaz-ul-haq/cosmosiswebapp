@@ -234,7 +234,7 @@ async function managerChecks(browser, pdf) {
     await check("Filled form performs private HEAD and embeds the PDF with a protected open link", async () => {
       await modal(page).locator(".verification-document").last().getByRole("button", { name: "View Doc", exact: true }).click();
       await docModal(page).locator("iframe").waitFor();
-      assert.equal(await docModal(page).locator("iframe").getAttribute("src"), `/api/client-onboarding/pdf?profileId=${ids.profile}`);
+      assert.equal(await docModal(page).locator("iframe").getAttribute("src"), `/api/client-onboarding/pdf?profileId=${ids.profile}#view=Fit&navpanes=0`);
       assert.equal(await docModal(page).getByRole("link", { name: "Open Document in New Tab" }).getAttribute("href"), `/api/client-onboarding/pdf?profileId=${ids.profile}`);
       assert(state.requests.includes("HEAD /api/client-onboarding/pdf"));
       await page.keyboard.press("Escape"); await modal(page).waitFor();
@@ -319,7 +319,7 @@ async function managerChecks(browser, pdf) {
       await history.locator(".verification-document").last().getByRole("button", { name: "View Doc", exact: true }).click();
       await docModal(page).locator("iframe").waitFor();
       const expected = `/api/client-onboarding/pdf?profileId=${ids.profile}&reportId=${original.reportId}`;
-      assert.equal(await docModal(page).locator("iframe").getAttribute("src"), expected);
+      assert.equal(await docModal(page).locator("iframe").getAttribute("src"), `${expected}#view=Fit&navpanes=0`);
       assert.equal(await docModal(page).getByRole("link", { name: "Open Document in New Tab" }).getAttribute("href"), expected);
       assert((await docModal(page).locator(".mk-subtitle").innerText()).includes(ORIGINAL_NAME));
       await eventually(() => state.pdfReads.some(read => read.reportId === String(original.reportId)), "Historical PDF must be read through its report binding");

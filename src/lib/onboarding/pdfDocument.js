@@ -4,8 +4,9 @@ import FilledOnboardingPdf from "@/models/FilledOnboardingPdf";
 import FilledOnboardingPdfState from "@/models/FilledOnboardingPdfState";
 import ClientProfile from "@/models/ClientProfile";
 import { renderFilledOnboardingPdf } from "./filledPdf";
+import { loadFilledPdfBranding } from "./pdfBranding";
 import { FILLED_ONBOARDING_DOCUMENT_KIND } from "./filledFormDocument";
-import { allocateDrivePdfIds, stageDrivePdfVersion, verifyDrivePdfVersion, publishDrivePdfCurrent, deleteDrivePdfCurrent } from "./drivePdfStorage";
+import { allocateDrivePdfIds, stageDrivePdfVersion, verifyDrivePdfVersion, getDrivePdfVersionMetadata, getDrivePdfCurrentMetadata, publishDrivePdfCurrent, deleteDrivePdfCurrent } from "./drivePdfStorage";
 
 const validId = (value) => /^[a-f\d]{24}$/i.test(String(value || ""));
 const id = (value) => String(value?._id || value || "");
@@ -25,10 +26,11 @@ const driveReady = (artifact) => artifact?.storageProvider === "google-drive" &&
 const metadataOnly = (artifact) => { const { bytes, ...metadata } = artifact;return metadata; };
 // Bump when the printed layout, explanatory copy or font behavior changes.
 // Existing immutable rows remain private; authorized reads bind the new edition.
-export const FILLED_PDF_RENDERER_VERSION = 2;
-export function filledPdfRenderContext({ profile = {}, person = {} } = {}) {
+export const FILLED_PDF_RENDERER_VERSION = 3;
+export function filledPdfRenderContext({ profile = {}, person = {}, branding } = {}) {
   const clean = (value) => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
-  return { clientName: clean(person.fullName || person.username || "Client"), companyName: clean(profile.companyName || "") };
+  return { clientName: clean(person.fullName || person.username || "Client"), companyName: clean(branding?.companyName ?? profile.companyName ?? ""),
+    logoIdentity: branding?.logoIdentity ? { revision: branding.logoIdentity.revision, sha256: branding.logoIdentity.sha256, mimeType: branding.logoIdentity.mimeType } : null };
 }
 function stable(value) {
   if (value instanceof Date) return value.toISOString();
@@ -45,11 +47,11 @@ export function filledPdfFingerprint(snapshot, context = {}) {
   };
   return createHash("sha256").update(JSON.stringify(stable(content))).digest("hex");
 }
-export function filledPdfBindingCurrent({ profile, snapshot = profile?.onboardingForms?.completedSnapshot, person }) {
+export function filledPdfBindingCurrent({ profile, snapshot = profile?.onboardingForms?.completedSnapshot, person, branding }) {
   const binding = snapshot?.filledFormDocument;
   return validId(binding?.id) && binding.rendererVersion === FILLED_PDF_RENDERER_VERSION
     && binding.storageProvider === "google-drive" && binding.driveBacked === true
-    && binding.fingerprint === filledPdfFingerprint(snapshot, { profile, person });
+    && binding.fingerprint === filledPdfFingerprint(snapshot, { profile, person, branding });
 }
 export function filledPdfDescriptor(artifact) {
   return { id: id(artifact._id), name: "Filled Onboarding Form.pdf", kind: FILLED_ONBOARDING_DOCUMENT_KIND,
@@ -62,14 +64,16 @@ export function filledPdfDescriptor(artifact) {
 
 // Immutable Drive versions are staged before the profile commit. MongoDB retains
 // identity, bindings and checksums only; bytes live in Drive and in request memory.
-export async function prepareFilledOnboardingPdf({ profile, snapshot, person = {} }) {
+export async function prepareFilledOnboardingPdf({ profile, snapshot, person = {}, branding }) {
   const scope = scopeFor(profile);
   if (!Object.values(scope).every(validId)) throw new Error("A valid client profile is required to generate the filled form.");
-  const fingerprint = filledPdfFingerprint(snapshot, { profile, person });
+  branding ||= await loadFilledPdfBranding({ profile });
+  const fingerprint = filledPdfFingerprint(snapshot, { profile, person, branding });
   const filter = { ...scope, fingerprint };
   let artifact = await FilledOnboardingPdf.findOne(filter).select(`${ARTIFACT_FIELDS} +bytes`).lean();
   if (artifact && (driveReady(artifact) || artifact.bytes)) return filledPdfDescriptor(await ensureFilledOnboardingPdfOnDrive({ artifact, profile, removeMongoBytes: false }));
-  const { bytes, pageCount } = await renderFilledOnboardingPdf({ profile, snapshot, person });
+  const renderBranding = await loadFilledPdfBranding({ profile, branding, includeImage: true });
+  const { bytes, pageCount } = await renderFilledOnboardingPdf({ profile, snapshot, person, branding: renderBranding });
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   if (artifact) {
     if (artifact.sha256 !== sha256 || artifact.sizeBytes !== bytes.length) throw new FilledPdfError();
@@ -253,8 +257,28 @@ export async function commitFilledOnboardingPdf({ profile, document, commit, isC
 
 export async function synchronizeFilledOnboardingPdfCurrent({ profile, artifact, removeMongoBytes = false }) {
   artifact ||= await artifactFor(profile, currentArtifactId(profile));
-  const document = filledPdfDescriptor(await ensureFilledOnboardingPdfOnDrive({ artifact, profile, removeMongoBytes }));
+  artifact = await ensureFilledOnboardingPdfOnDrive({ artifact, profile, removeMongoBytes });
+  const document = filledPdfDescriptor(artifact);
   if (currentArtifactId(profile) !== document.id) throw conflict();
+  const state = await FilledOnboardingPdfState.findOne(stateScope(profile)).lean();
+  if (state && !state.lease && id(state.publishedArtifactId) === document.id
+    && id(state.storageConnectionId) === id(artifact.storageConnectionId)
+    && /^[a-z\d_-]{1,200}$/i.test(state.currentDriveFileId || "")
+    && /^[a-z\d_-]{1,200}$/i.test(state.driveFolderId || "")) {
+    const latest = await latestProfile(profile);
+    const binding = latest?.onboardingForms?.completedSnapshot?.filledFormDocument;
+    if (!latest || currentArtifactId(latest) !== document.id || binding?.driveBacked !== true
+      || binding.storageProvider !== "google-drive" || binding.fingerprint !== document.fingerprint
+      || binding.sha256 !== document.sha256 || binding.sizeBytes !== document.sizeBytes) throw conflict();
+    // An already committed publication is a read. Native PDF viewers issue
+    // simultaneous HEAD/full/range requests; acquiring a writer lease for each
+    // unchanged read makes the others fail with ONBOARDING_PDF_SYNC_BUSY.
+    // Keep the fresh binding and private Drive ownership/content checks, while
+    // reserving publication leases for first publication, changes and recovery.
+    await getDrivePdfVersionMetadata({ profile: latest, artifact });
+    if (await getDrivePdfCurrentMetadata({ profile: latest, artifact, currentDriveFileId: state.currentDriveFileId,
+      storageConnectionId: state.storageConnectionId, driveFolderId: state.driveFolderId })) return state;
+  }
   await commitFilledOnboardingPdf({ profile, document, removeMongoBytes,
     commit: async () => {
       const latest = await latestProfile(profile);

@@ -124,6 +124,17 @@ function createFilledPdfDriveFixture({ getState, artifactsKey = "pdfs" }) {
       const file = ownedFile(input.profile, input.artifact);state().drivePdfEvents.push("metadata");
       return { id: input.artifact.driveFileId, size: String(file.bytes.length), mimeType: "application/pdf", parents: [file.driveFolderId] };
     },
+    async getDrivePdfCurrentMetadata(input) {
+      await hooks("beforeCurrentMetadata", input);if (state().driveReadFailure) throw unavailable();
+      const { profile, artifact, currentDriveFileId, storageConnectionId, driveFolderId } = input;
+      checkScope(profile, artifact);state().drivePdfEvents.push("current-metadata");
+      const file = state().drivePdfFiles.get(currentDriveFileId);if (!file) return null;
+      assert.equal(file.companyId, id(profile.companyId));assert.equal(file.profileId, id(profile._id));assert.equal(file.userId, id(profile.userId));
+      assert.equal(file.storageConnectionId, id(storageConnectionId));assert.equal(file.immutable, false);
+      return file.artifactId === id(artifact._id) && file.fingerprint === artifact.fingerprint && file.driveFolderId === driveFolderId
+        && file.bytes.length === artifact.sizeBytes && sha(file.bytes) === artifact.sha256
+        ? { id: currentDriveFileId, size: String(file.bytes.length), mimeType: "application/pdf", parents: [file.driveFolderId] } : null;
+    },
     async publishDrivePdfCurrent(input) {
       await input.assertCurrent?.();await hooks("beforePublish", input);if (state().drivePublishFailure) throw unavailable();
       const { profile, artifact, currentDriveFileId, storageConnectionId } = input;
@@ -141,8 +152,19 @@ function createFilledPdfDriveFixture({ getState, artifactsKey = "pdfs" }) {
     },
   };
   const pdfModel = store(artifactsKey), stateModel = store("filledPdfStates");
+  class FilledPdfBrandingError extends Error {
+    constructor() { super("Invented company branding unavailable");this.status = 503;this.code = "ONBOARDING_PDF_BRANDING_UNAVAILABLE"; }
+  }
+  const branding = { FilledPdfBrandingError,
+    loadFilledPdfBranding: async ({ profile, branding: supplied }) => {
+      if (supplied) return supplied;
+      const current = state();current.pdfBrandingReads = (current.pdfBrandingReads || 0) + 1;
+      if (current.pdfBrandingFailure) throw new FilledPdfBrandingError();
+      return { companyId: id(profile.companyId), companyName: profile.companyName || "", logoIdentity: current.pdfLogoIdentity || null, companyLogo: current.pdfCompanyLogo || null };
+    } };
   return { pdfModel, stateModel, drive,
-    overrides: { "@/models/FilledOnboardingPdf": { __esModule: true, default: pdfModel }, "@/models/FilledOnboardingPdfState": { __esModule: true, default: stateModel }, "./drivePdfStorage": drive, "@/lib/onboarding/drivePdfStorage": drive },
+    overrides: { "@/models/FilledOnboardingPdf": { __esModule: true, default: pdfModel }, "@/models/FilledOnboardingPdfState": { __esModule: true, default: stateModel }, "./drivePdfStorage": drive, "@/lib/onboarding/drivePdfStorage": drive,
+      "./pdfBranding": branding, "@/lib/onboarding/pdfBranding": branding },
     artifactBytes: (artifact) => Buffer.from(state().drivePdfFiles.get(artifact.driveFileId)?.bytes || artifact.bytes || []),
     currentBytes: (profileId) => {
       const row = state().filledPdfStates.find((entry) => id(entry._id) === id(profileId));return Buffer.from(state().drivePdfFiles.get(row?.currentDriveFileId)?.bytes || []);
