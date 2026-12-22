@@ -54,7 +54,7 @@ export async function POST(req) {
     if (configure) tested = await testStorageConfiguration(draft);
     const company = await Company.create({ name, tenantKey, legalName: body.legalName, status: body.status,
       primaryContact: body.primaryContact, address: body.address, registrationNumber: body.registrationNumber,
-      taxId: body.taxId, website: body.website, logoUrl: body.logoUrl, notes: body.notes, createdBy: auth.actor.id });
+      taxId: body.taxId, website: body.website, notes: body.notes, createdBy: auth.actor.id });
     let storageWarning;
     if (configure) {
       try {
@@ -107,7 +107,7 @@ export async function PATCH(req) {
     if (typeof body.name !== "string" || !body.name.trim()) return json({ error: "Missing company name" }, 400);
     const update = { name: body.name.trim(), legalName: body.legalName, status: body.status, primaryContact: body.primaryContact,
       address: body.address, registrationNumber: body.registrationNumber, taxId: body.taxId, website: body.website,
-      logoUrl: body.logoUrl, notes: body.notes };
+      notes: body.notes };
     if (body.tenantKey && actor.role === "superadmin") {
       if (typeof body.tenantKey !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(body.tenantKey.trim().toLowerCase())) return json({ error: "Tenant key must contain lowercase letters, numbers, and hyphens only" }, 400);
       update.tenantKey = body.tenantKey.trim().toLowerCase();

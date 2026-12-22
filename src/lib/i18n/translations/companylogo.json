@@ -1,0 +1,101 @@
+{
+  "Company logo": ["Firmenlogo", "Logo de l’entreprise", "Logotipo de la empresa", "Logo aziendale", "Logo firmy", "Bedrijfslogo", "Logótipo da empresa", "Företagslogotyp", "Şirket logosu"],
+  "Upload company logo": ["Firmenlogo hochladen", "Importer le logo de l’entreprise", "Subir logotipo de la empresa", "Carica logo aziendale", "Prześlij logo firmy", "Bedrijfslogo uploaden", "Carregar logótipo da empresa", "Ladda upp företagslogotyp", "Şirket logosu yükle"],
+  "Replace company logo": ["Firmenlogo ersetzen", "Remplacer le logo de l’entreprise", "Reemplazar logotipo de la empresa", "Sostituisci logo aziendale", "Zastąp logo firmy", "Bedrijfslogo vervangen", "Substituir logótipo da empresa", "Ersätt företagslogotyp", "Şirket logosunu değiştir"],
+  "Discard selected logo": ["Ausgewähltes Logo verwerfen", "Annuler le logo sélectionné", "Descartar logotipo seleccionado", "Scarta logo selezionato", "Odrzuć wybrane logo", "Geselecteerd logo verwijderen", "Descartar logótipo selecionado", "Kasta vald logotyp", "Seçili logoyu kaldır"],
+  "No company logo uploaded": ["Kein Firmenlogo hochgeladen", "Aucun logo d’entreprise importé", "No se ha subido un logotipo", "Nessun logo aziendale caricato", "Nie przesłano logo firmy", "Geen bedrijfslogo geüpload", "Nenhum logótipo carregado", "Ingen företagslogotyp uppladdad", "Şirket logosu yüklenmedi"],
+  "Logo preview unavailable": ["Logovorschau nicht verfügbar", "Aperçu du logo indisponible", "Vista previa del logotipo no disponible", "Anteprima del logo non disponibile", "Podgląd logo niedostępny", "Logovoorbeeld niet beschikbaar", "Pré-visualização do logótipo indisponível", "Förhandsvisning av logotypen saknas", "Logo önizlemesi kullanılamıyor"],
+  "PNG, JPEG or WebP, up to 2 MB and 4096 by 4096 pixels. Saved to the company's Google Drive folder when you save changes.": [
+    "PNG, JPEG oder WebP, bis zu 2 MB und 4096 × 4096 Pixel. Beim Speichern der Änderungen im Google-Drive-Ordner des Unternehmens gespeichert.",
+    "PNG, JPEG ou WebP, jusqu’à 2 Mo et 4096 × 4096 pixels. Enregistré dans le dossier Google Drive de l’entreprise lors de la sauvegarde des modifications.",
+    "PNG, JPEG o WebP, hasta 2 MB y 4096 × 4096 píxeles. Se guarda en la carpeta de Google Drive de la empresa al guardar los cambios.",
+    "PNG, JPEG o WebP, fino a 2 MB e 4096 × 4096 pixel. Salvato nella cartella Google Drive dell’azienda quando salvi le modifiche.",
+    "PNG, JPEG lub WebP, do 2 MB i 4096 × 4096 pikseli. Zapis w folderze Google Drive firmy następuje po zapisaniu zmian.",
+    "PNG, JPEG of WebP, maximaal 2 MB en 4096 × 4096 pixels. Wordt bij het opslaan van wijzigingen bewaard in de Google Drive-map van het bedrijf.",
+    "PNG, JPEG ou WebP, até 2 MB e 4096 × 4096 píxeis. Guardado na pasta Google Drive da empresa ao guardar as alterações.",
+    "PNG, JPEG eller WebP, högst 2 MB och 4096 × 4096 bildpunkter. Sparas i företagets Google Drive-mapp när du sparar ändringarna.",
+    "PNG, JPEG veya WebP, en fazla 2 MB ve 4096 × 4096 piksel. Değişiklikleri kaydettiğinizde şirketin Google Drive klasörüne kaydedilir."
+  ],
+  "Choose a PNG, JPEG or WebP image.": ["Wählen Sie ein PNG-, JPEG- oder WebP-Bild.", "Choisissez une image PNG, JPEG ou WebP.", "Elija una imagen PNG, JPEG o WebP.", "Scegli un’immagine PNG, JPEG o WebP.", "Wybierz obraz PNG, JPEG lub WebP.", "Kies een PNG-, JPEG- of WebP-afbeelding.", "Escolha uma imagem PNG, JPEG ou WebP.", "Välj en PNG-, JPEG- eller WebP-bild.", "PNG, JPEG veya WebP biçiminde bir resim seçin."],
+  "Company logos must be no larger than 2 MB.": ["Firmenlogos dürfen höchstens 2 MB groß sein.", "Les logos d’entreprise ne doivent pas dépasser 2 Mo.", "Los logotipos no deben superar los 2 MB.", "I loghi aziendali non devono superare 2 MB.", "Logo firmy nie może przekraczać 2 MB.", "Bedrijfslogo’s mogen niet groter zijn dan 2 MB.", "Os logótipos não podem exceder 2 MB.", "Företagslogotyper får vara högst 2 MB.", "Şirket logoları 2 MB’tan büyük olmamalıdır."],
+  "Document storage is full. Please contact your administrator.": ["Der Dokumentenspeicher ist voll. Wenden Sie sich an Ihren Administrator.", "Le stockage des documents est plein. Contactez votre administrateur.", "El almacenamiento de documentos está lleno. Contacte con su administrador.", "L’archivio documenti è pieno. Contatta l’amministratore.", "Pamięć dokumentów jest pełna. Skontaktuj się z administratorem.", "De documentopslag is vol. Neem contact op met uw beheerder.", "O armazenamento de documentos está cheio. Contacte o administrador.", "Dokumentlagringen är full. Kontakta din administratör.", "Belge depolama alanı dolu. Lütfen yöneticinizle iletişime geçin."],
+  "The company logo could not be uploaded. Please try again.": ["Das Firmenlogo konnte nicht hochgeladen werden. Versuchen Sie es erneut.", "Le logo de l’entreprise n’a pas pu être importé. Réessayez.", "No se pudo subir el logotipo de la empresa. Inténtelo de nuevo.", "Impossibile caricare il logo aziendale. Riprova.", "Nie udało się przesłać logo firmy. Spróbuj ponownie.", "Het bedrijfslogo kon niet worden geüpload. Probeer het opnieuw.", "Não foi possível carregar o logótipo da empresa. Tente novamente.", "Företagslogotypen kunde inte laddas upp. Försök igen.", "Şirket logosu yüklenemedi. Lütfen tekrar deneyin."],
+  "Choose a valid PNG, JPEG or WebP company logo, no larger than 4096 by 4096 pixels.": [
+    "Wählen Sie ein gültiges Firmenlogo als PNG, JPEG oder WebP mit höchstens 4096 × 4096 Pixeln.",
+    "Choisissez un logo d’entreprise PNG, JPEG ou WebP valide, ne dépassant pas 4096 × 4096 pixels.",
+    "Elija un logotipo PNG, JPEG o WebP válido de hasta 4096 × 4096 píxeles.",
+    "Scegli un logo aziendale PNG, JPEG o WebP valido, non superiore a 4096 × 4096 pixel.",
+    "Wybierz prawidłowe logo firmy PNG, JPEG lub WebP o wymiarach do 4096 × 4096 pikseli.",
+    "Kies een geldig bedrijfslogo als PNG, JPEG of WebP van maximaal 4096 × 4096 pixels.",
+    "Escolha um logótipo PNG, JPEG ou WebP válido, até 4096 × 4096 píxeis.",
+    "Välj en giltig företagslogotyp i PNG, JPEG eller WebP, högst 4096 × 4096 bildpunkter.",
+    "En fazla 4096 × 4096 piksel boyutunda geçerli bir PNG, JPEG veya WebP şirket logosu seçin."
+  ],
+  "The company logo or storage connection changed. Reload the company and try again.": [
+    "Das Firmenlogo oder die Speicherverbindung hat sich geändert. Laden Sie das Unternehmen neu und versuchen Sie es erneut.",
+    "Le logo de l’entreprise ou la connexion au stockage a changé. Rechargez l’entreprise et réessayez.",
+    "El logotipo o la conexión de almacenamiento cambió. Recargue la empresa e inténtelo de nuevo.",
+    "Il logo aziendale o la connessione di archiviazione è cambiato. Ricarica l’azienda e riprova.",
+    "Logo firmy lub połączenie pamięci uległo zmianie. Odśwież firmę i spróbuj ponownie.",
+    "Het bedrijfslogo of de opslagverbinding is gewijzigd. Laad het bedrijf opnieuw en probeer het nogmaals.",
+    "O logótipo ou a ligação ao armazenamento mudou. Recarregue a empresa e tente novamente.",
+    "Företagslogotypen eller lagringsanslutningen har ändrats. Läs in företaget igen och försök på nytt.",
+    "Şirket logosu veya depolama bağlantısı değişti. Şirketi yeniden yükleyip tekrar deneyin."
+  ],
+  "Google Drive must be connected before uploading a company logo. Contact your Super Admin.": [
+    "Google Drive muss vor dem Hochladen eines Firmenlogos verbunden sein. Wenden Sie sich an Ihren Super Admin.",
+    "Google Drive doit être connecté avant d’importer un logo d’entreprise. Contactez votre Super Admin.",
+    "Google Drive debe estar conectado antes de subir un logotipo. Contacte con su Super Admin.",
+    "Google Drive deve essere collegato prima di caricare un logo aziendale. Contatta il tuo Super Admin.",
+    "Przed przesłaniem logo firmy należy połączyć Google Drive. Skontaktuj się z Super Adminem.",
+    "Google Drive moet zijn gekoppeld voordat u een bedrijfslogo uploadt. Neem contact op met uw Super Admin.",
+    "O Google Drive tem de estar ligado antes de carregar um logótipo. Contacte o seu Super Admin.",
+    "Google Drive måste vara anslutet innan en företagslogotyp kan laddas upp. Kontakta din Super Admin.",
+    "Şirket logosu yüklemeden önce Google Drive bağlanmalıdır. Super Admin ile iletişime geçin."
+  ],
+  "You do not have permission to change this company's logo.": ["Sie dürfen das Logo dieses Unternehmens nicht ändern.", "Vous n’êtes pas autorisé à modifier le logo de cette entreprise.", "No tiene permiso para cambiar el logotipo de esta empresa.", "Non hai il permesso di modificare il logo di questa azienda.", "Nie masz uprawnień do zmiany logo tej firmy.", "U heeft geen toestemming om het logo van dit bedrijf te wijzigen.", "Não tem permissão para alterar o logótipo desta empresa.", "Du har inte behörighet att ändra företagets logotyp.", "Bu şirketin logosunu değiştirme izniniz yok."],
+  "Company details were saved, but the logo could not be uploaded. Please try again.": [
+    "Die Firmendaten wurden gespeichert, aber das Logo konnte nicht hochgeladen werden. Versuchen Sie es erneut.",
+    "Les informations de l’entreprise ont été enregistrées, mais le logo n’a pas pu être importé. Réessayez.",
+    "Los datos de la empresa se guardaron, pero no se pudo subir el logotipo. Inténtelo de nuevo.",
+    "I dati aziendali sono stati salvati, ma il logo non è stato caricato. Riprova.",
+    "Dane firmy zapisano, ale nie udało się przesłać logo. Spróbuj ponownie.",
+    "De bedrijfsgegevens zijn opgeslagen, maar het logo kon niet worden geüpload. Probeer het opnieuw.",
+    "Os dados da empresa foram guardados, mas não foi possível carregar o logótipo. Tente novamente.",
+    "Företagsuppgifterna sparades, men logotypen kunde inte laddas upp. Försök igen.",
+    "Şirket bilgileri kaydedildi ancak logo yüklenemedi. Lütfen tekrar deneyin."
+  ],
+  "The company has been created. Complete its logo and storage setup.": [
+    "Das Unternehmen wurde erstellt. Schließen Sie die Logo- und Speichereinrichtung ab.",
+    "L’entreprise a été créée. Terminez la configuration du logo et du stockage.",
+    "La empresa se ha creado. Complete la configuración del logotipo y del almacenamiento.",
+    "L’azienda è stata creata. Completa la configurazione del logo e dell’archiviazione.",
+    "Firma została utworzona. Dokończ konfigurację logo i pamięci.",
+    "Het bedrijf is aangemaakt. Rond de instelling van het logo en de opslag af.",
+    "A empresa foi criada. Conclua a configuração do logótipo e do armazenamento.",
+    "Företaget har skapats. Slutför inställningarna för logotyp och lagring.",
+    "Şirket oluşturuldu. Logo ve depolama kurulumunu tamamlayın."
+  ],
+  "Company details, primary contact and saved logo. Editable fields are Company Name, Legal Name, Website, Registration Number, Tax ID and Company logo.": [
+    "Firmendaten, Hauptkontakt und gespeichertes Logo. Bearbeitbar sind Firmenname, rechtlicher Name, Website, Registrierungsnummer, Steuer-ID und Firmenlogo.",
+    "Informations de l’entreprise, contact principal et logo enregistré. Les champs modifiables sont le nom de l’entreprise, la raison sociale, le site web, le numéro d’immatriculation, l’identifiant fiscal et le logo.",
+    "Datos de la empresa, contacto principal y logotipo guardado. Puede editar el nombre, la razón social, el sitio web, el número de registro, el identificador fiscal y el logotipo.",
+    "Dati aziendali, contatto principale e logo salvato. Puoi modificare nome aziendale, ragione sociale, sito web, numero di registrazione, codice fiscale e logo aziendale.",
+    "Dane firmy, główny kontakt i zapisane logo. Możesz edytować nazwę firmy, nazwę prawną, stronę internetową, numer rejestracyjny, identyfikator podatkowy i logo firmy.",
+    "Bedrijfsgegevens, primair contact en opgeslagen logo. U kunt bedrijfsnaam, statutaire naam, website, registratienummer, belastingnummer en bedrijfslogo bewerken.",
+    "Dados da empresa, contacto principal e logótipo guardado. Pode editar o nome da empresa, nome legal, site, número de registo, identificação fiscal e logótipo.",
+    "Företagsuppgifter, primär kontakt och sparad logotyp. Företagsnamn, juridiskt namn, webbplats, registreringsnummer, skatte-ID och företagslogotyp kan redigeras.",
+    "Şirket bilgileri, birincil iletişim ve kayıtlı logo. Şirket adı, yasal ad, web sitesi, kayıt numarası, vergi numarası ve şirket logosu düzenlenebilir."
+  ],
+  "Choose Upload company logo or Replace company logo, select a PNG, JPEG or WebP image up to 2 MB and 4096 by 4096 pixels, then Save Changes. Google Drive must be connected by your Super Admin.": [
+    "Wählen Sie Firmenlogo hochladen oder Firmenlogo ersetzen, wählen Sie ein PNG-, JPEG- oder WebP-Bild bis zu 2 MB und 4096 × 4096 Pixel und dann Änderungen speichern. Ihr Super Admin muss Google Drive verbinden.",
+    "Choisissez Importer ou Remplacer le logo de l’entreprise, sélectionnez une image PNG, JPEG ou WebP jusqu’à 2 Mo et 4096 × 4096 pixels, puis Enregistrer les modifications. Votre Super Admin doit connecter Google Drive.",
+    "Elija Subir o Reemplazar logotipo de la empresa, seleccione una imagen PNG, JPEG o WebP de hasta 2 MB y 4096 × 4096 píxeles y pulse Guardar cambios. Su Super Admin debe conectar Google Drive.",
+    "Scegli Carica o Sostituisci logo aziendale, seleziona un’immagine PNG, JPEG o WebP fino a 2 MB e 4096 × 4096 pixel, poi Salva modifiche. Google Drive deve essere collegato dal tuo Super Admin.",
+    "Wybierz Prześlij lub Zastąp logo firmy, wskaż obraz PNG, JPEG lub WebP do 2 MB i 4096 × 4096 pikseli, a następnie Zapisz zmiany. Super Admin musi połączyć Google Drive.",
+    "Kies Bedrijfslogo uploaden of vervangen, selecteer een PNG-, JPEG- of WebP-afbeelding van maximaal 2 MB en 4096 × 4096 pixels en kies Wijzigingen opslaan. Uw Super Admin moet Google Drive koppelen.",
+    "Escolha Carregar ou Substituir logótipo da empresa, selecione uma imagem PNG, JPEG ou WebP até 2 MB e 4096 × 4096 píxeis e escolha Guardar alterações. O seu Super Admin tem de ligar o Google Drive.",
+    "Välj Ladda upp eller Ersätt företagslogotyp, välj en PNG-, JPEG- eller WebP-bild på högst 2 MB och 4096 × 4096 bildpunkter och sedan Spara ändringar. Din Super Admin måste ansluta Google Drive.",
+    "Şirket logosu yükle veya değiştir seçeneğini seçin, en fazla 2 MB ve 4096 × 4096 piksel bir PNG, JPEG veya WebP resmi seçip Değişiklikleri Kaydet’e basın. Google Drive, Super Admin tarafından bağlanmalıdır."
+  ]
+}

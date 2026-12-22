@@ -1,5 +1,19 @@
 import mongoose from "mongoose";
 
+// Images remain private in the company's pinned Drive account. Only metadata is
+// retained here; ordinary company detail updates cannot change this binding.
+const CompanyLogoSchema = new mongoose.Schema({
+  storageConnectionId: { type: mongoose.Schema.Types.ObjectId, ref: "StorageConnection", required: true },
+  driveFileId: { type: String, required: true },
+  driveFolderId: { type: String, required: true },
+  revision: { type: String, required: true },
+  sha256: { type: String, required: true },
+  mimeType: { type: String, enum: ["image/png", "image/jpeg", "image/webp"], required: true },
+  size: { type: Number, required: true, min: 1, max: 2 * 1024 * 1024 },
+  name: { type: String, required: true },
+  updatedAt: { type: Date, required: true },
+}, { _id: false });
+
 const DocumentStorageSchema = new mongoose.Schema({
   provider: { type: String, enum: ["google_drive"], default: "google_drive" },
   storageConnectionId: { type: mongoose.Schema.Types.ObjectId, ref: "StorageConnection", default: null },
@@ -72,6 +86,7 @@ const CompanySchema = new mongoose.Schema(
 
     // Branding (optional)
     logoUrl: { type: String, trim: true },
+    logo: { type: CompanyLogoSchema, default: null },
 
     // Audit
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },

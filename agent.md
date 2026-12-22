@@ -4,14 +4,42 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-21. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-22. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 21 Dec 2026
+## Latest handoff for GitHub Copilot — 22 Dec 2026
+
+- **Company logo upload and replacement:** Super Admin Companies Add/Edit and Compliance
+  Officer Settings → Company Information → Edit now select/preview PNG, JPEG or WebP logos
+  (2 MiB, maximum 4096×4096 pixels). Save uploads a private **Company Logo** image to the
+  company's existing named Drive folder; the app returns a private logo URL and safe descriptor.
+  Officers can change only their primary company's logo; persisted active account checks also
+  protect every read. Extra document grants do not extend logo access. Company registration
+  remains Super Admin only. Registration/edit detail saves precede the logo upload; a failed
+  upload stays open with a clear partial-save message and retries the same company ID.
+  New uploads verify Drive ownership/content before a compare-and-swap replaces the binding;
+  failures preserve the saved logo. MongoDB stores metadata only, with the original Drive
+  connection pinned for retrieval/cleanup. Temporary previews clear on cancel/identity changes;
+  ordinary company POST/PATCH cannot alter logo bindings. See [docs/company-logos.md](docs/company-logos.md)
+  for the API, placement, failure behavior and best-effort old/orphan-file cleanup limitation.
+  Relevant files: `storage/companyLogo.js`, `companyLogoMetadata.js`, `googleDriveStorage.js`,
+  `Company.js`, `api/companies/[id]/logo/route.js`, `clientCompanyLogo.js`, `CompanyLogoField.js`,
+  `SuperadminForms.js`, `GenericTable.js`, `CompaniesPage.js`, `ProfilePage.js`, `SettingsSections.js`
+  and `CompanyDetailsModal.js`. **Verification:** 46 offline logo/API/schema/folder groups,
+  34 company-storage, 72 document-storage and 20 generated-PDF Drive adapter groups pass,
+  plus 16 isolated browser groups covering Super Admin create/edit/partial-save retries and
+  Compliance Officer save/replace/failure/cancel, manager restrictions, dark/mobile layouts
+  and saved previews. No fixture runtime errors, unhandled rejections or unexpected requests.
+  Full-source ESLint now has zero errors/warnings (the Profile loader now follows account identity),
+  localization passes at 2,716 phrases × nine languages, and the final isolated dummy-config
+  production build passes. The existing non-fatal logs-route build diagnostic remains.
+  Evidence: `/tmp/cosmosis-company-logo-ui/`; offline harness: `scripts/check-company-logo.cjs`.
+  The user's development server/cache are preserved (`/login` HTTP 200 on port 3000).
+  No existing company logos/live Drive files were changed; no deployment was performed.
 
 - **Complete onboarding PDF and verification workflow:** final client Phase 6 submission now validates
   all six phases/documents, creates a private **Filled Onboarding Form.pdf** and atomically enters
@@ -1881,7 +1909,7 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
   `isActive` (default true), `createdBy`, `passKeyHashes.{information,documents}` and `passKeyGuard`
   (4-digit pass key bcrypt hashes + lockout counters, all `select:false`; absent hash = default `0000`), and per-account `preferences.language`/`preferences.theme` (en/light defaults) and `preferences.headingSize`/`preferences.textSize` (`small|default|medium|big`, default `default`). Timestamps.
 - **Company** — `name`, `legalName`, `tenantKey` (unique slug), `status` (active/suspended), contact,
-  address, registration/tax/website, branding (`logoUrl`…), safe `documentStorage` status/account/root,
+  address, registration/tax/website, private Drive `logo` metadata/pin/hash and safe `logoUrl`, safe `documentStorage` status/account/root,
   quota/current-document usage and check dates; internal configuration revision is hidden.
 - **StorageConnection** — immutable company/account/root/layout identity, hidden AES-GCM encrypted
   refresh token and credential revision; status/quota/check dates. Unique Google account ownership
@@ -1977,6 +2005,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `client-reports` | GET POST | Engaged clients (ongoing/on_hold/cancelled/awaiting_verification/completed): RM assigned/shared, CO company clients. GET list+counts/latest dates, `?profileId=` history and `&latest=true` newest only. Current contact fields: client `assignedToEmail`, report `authorEmail`, RM detail-only `complianceOfficerEmails` (active same-company officers). RM-only POST `{profileId,remarks,requestId}` stores immutable server-derived snapshot with idempotent UUID retry. No-store responses; no edit/delete. |
 | `companies`, `companies/[id]/users` | POST GET PATCH DELETE / GET DELETE | Active Super Admin management; ordinary company GET restricted to persisted membership; safe storage DTOs |
 | `companies/[id]/storage`, `storage/test-connection` | GET POST / POST | Active persisted Super Admin; protected connection lifecycle/draft validation, no credential fields in results |
+| `companies/[id]/logo` | PUT GET HEAD | Private company logo. Super Admin/primary-company CO upload one PNG/JPEG/WebP (2 MiB/4096px); persisted own-company accounts read. Verify pinned Drive ownership/content, metadata-only optimistic replacement; no extra document-grant access. |
 | `clients` | GET POST PATCH DELETE | Core client list + lifecycle. PATCH `action: "approve"` → `register`; `action: "review"` → `under_review`; `{status}` for ongoing/on_hold/cancelled; Investment Managers may only change status of their own engaged clients. GET also runs `dispatchScheduledOnboardings()` as a backup trigger |
 | `clients/registry` | POST PATCH | Investment Manager only. POST registers a client now, or `action:"schedule"` (stores encrypted password + schedule, `isActive=false`); PATCH edits basic details before registration |
 | `clients/scheduled` | GET PATCH | Investment Manager only. GET decrypts credentials for the details modal; PATCH re-schedules |
@@ -2219,6 +2248,21 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 22 Dec 2026 — Company logos in private Google Drive storage
+- Replaced the Super Admin company form's former Logo URL text field with optional image
+  selection, local preview, discard and saved-logo replacement. Compliance Officers get the
+  same controls in their company editor; company details/settings display the saved image.
+- Added private GET/HEAD/PUT logo APIs and metadata-only Company binding. Reuse the named
+  company folder and pin the company's Drive connection; enforce image/size/dimension limits,
+  active persisted role/tenant checks, ownership/content verification and optimistic replacement.
+  Ordinary company writes cannot inject bindings. Registration retries retain the created ID;
+  failed replacement preserves the saved logo and reports already-saved company details.
+- Updated the nine-language catalog, Compliance Officer help and `docs/company-logos.md`.
+  Cleanup of superseded/uncommitted app-owned logos is best effort; automated logo orphan
+  reconciliation remains a limitation. Verification: 46 new offline groups, 16 browser groups,
+  shared storage/PDF regressions, full-source lint, localization and isolated production build
+  pass. No existing live company/logo changes or deployment were performed.
 
 ### 21 Dec 2026 — Store generated onboarding PDFs in Google Drive
 
@@ -3561,7 +3605,8 @@ treating historical work as uncommitted.
 - The generic row-details modal and Logs filters still use the old look (§9a). Compliance Officer and Investment Manager Notifications now share a recorded-activity table with persisted per-account Read/Unread state; separate message generation, inbox delivery and push notifications are still absent.
 - Scheduled emails need the external cron (§8) — without it they are only sent when someone loads the client list. Not deployed yet.
 - `OnboardingStatusPage`: phase capsules use slate `#eceff7` / `#6d7692`; In progress uses green `#e3f8f2` / `#17b89b`. Awaiting-registry and Scheduled share blue.
-- JSON file name typo `homaepagedata.json`. Current full-source lint has one existing warning (Profile hook dependency), zero errors.
+- JSON file name typo `homaepagedata.json`. Current full-source lint has zero warnings/errors;
+  the Profile loader's old hook warning was resolved with identity-scoped reads on 22 Dec.
 - Client onboarding reports now persist for RM/CO through `/api/client-reports`. Platform-wide reports and system health/compliance/session metrics still have no backend; home dashboards show unavailable health values.
 
 **User-requested upcoming work (recorded 16 Oct; implement when directed)**

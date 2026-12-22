@@ -11,6 +11,7 @@ import { verifyToken } from "@/lib/auth";
 import { createGoogleDriveStorage, StorageError, safeStorageError } from "./googleDriveStorage";
 import { encryptStorageRefreshToken, decryptStorageRefreshToken } from "./credentialEncryption";
 import { CompanyStorageError, recordDriveConnectionFailure } from "./storageConnections";
+import { safeCompanyLogo } from "./companyLogoMetadata";
 export { resolveDriveConnectionCredentials, recordDriveConnectionFailure } from "./storageConnections";
 export { CompanyStorageError } from "./storageConnections";
 
@@ -50,6 +51,8 @@ export function serializeCompany(value, { includeStorage = true } = {}) {
     if (source[key] !== undefined) output[key] = source[key];
   }
   output.createdBy = idOf(source.createdBy);
+  output.logo = safeCompanyLogo(source);
+  if (output.logo) output.logoUrl = output.logo.url;
   output.primaryContact = Object.fromEntries(["fullName", "email", "phone"].map((key) => [key, source.primaryContact?.[key] || ""]));
   output.address = Object.fromEntries(["line1", "line2", "city", "stateOrProvince", "postalCode", "country"].map((key) => [key, source.address?.[key] || ""]));
   if (includeStorage) output.documentStorage = safeStorageSummary(source.documentStorage);

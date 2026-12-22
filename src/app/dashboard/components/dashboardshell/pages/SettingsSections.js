@@ -13,6 +13,7 @@ import LanguageFlag from "../subcomps/microcomps/languageflag";
 import PassKeySettings, { hasPassKeys } from "./PassKeySettings";
 import FontSizeSettings from "./FontSizeSettings";
 import { FONT_SIZE_SETTINGS_ENABLED } from "@/lib/userPreferences";
+import { CompanyLogoPreview } from "./superadmin/CompanyLogoField";
 import "./styles/settings.css";
 
 const displayValue = (value) => value === null || value === undefined || value === "" ? "—" : value;
@@ -206,10 +207,10 @@ export default function SettingsSections({ userDetails, companyDetails, formatDa
           </SettingsAccordion>
 
           {user.role !== "client" && <SettingsAccordion {...accordionProps("company")} title="Company Information" description="Company details and primary contact" icon="building" editAction={{ onClick: onEditCompany, disabled: !companyDetails || !onEditCompany }}>
-            {companyDetails ? <InformationFields fields={[
+            {companyDetails ? <><CompanyLogoPreview company={companyDetails} /><InformationFields fields={[
               ["Company Name", companyDetails.name], ["Legal Name", companyDetails.legalName], ["Website", companyDetails.website], ["Registration No.", companyDetails.registrationNumber],
               ["Tax ID", companyDetails.taxId], ["Status", companyDetails.status], ["Contact Name", companyDetails.primaryContact?.fullName], ["Contact Email", companyDetails.primaryContact?.email],
-            ]} /> : <p className="settings-unavailable">{t("Company information is unavailable. Contact your administrator if your account needs a company assignment.")}</p>}
+            ]} /></> : <p className="settings-unavailable">{t("Company information is unavailable. Contact your administrator if your account needs a company assignment.")}</p>}
           </SettingsAccordion>}
         </div>
         </div>

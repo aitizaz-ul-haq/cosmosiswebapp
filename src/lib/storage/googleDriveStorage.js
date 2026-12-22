@@ -253,6 +253,22 @@ export function createGoogleDriveStorage(options = {}) {
     });
     return response.data;
   });
+  const ensureCompanyFolder = ({ companyId: ownerCompanyId, companyName }) => run(async () => {
+    if (!/^[a-f\d]{24}$/i.test(String(ownerCompanyId || "")) || companyId !== String(ownerCompanyId) || !storageConnectionId) {
+      throw new StorageError("STORAGE_INVALID_REQUEST", "Invalid company folder ownership.", 400);
+    }
+    const root = await ensureRootFolder();
+    // Reuse the established company folder in the manager/client layout. New
+    // companies also get this readable folder for company-level assets.
+    const key = `${root}:company:${companyId}`;
+    const folderId = await ensureFolder({ key, name: folderName(companyName, companyId, "Company"), parentId: root, companyId });
+    const folder = await getFileMetadata(folderId);
+    if (folder.mimeType !== FOLDER_TYPE || !folder.parents?.includes(root)
+      || folder.appProperties?.companyId !== companyId || folder.appProperties?.cosmosisKey !== digest(key)) {
+      throw new StorageError("STORAGE_FOLDER_CONFLICT", "The company's private folder could not be confirmed.", 409);
+    }
+    return folderId;
+  });
   const ensureGeneratedPdfHistoryFolder = ({ companyId: ownerCompanyId, clientId, profileId, parentId }) => run(async () => {
     if (![ownerCompanyId, clientId, profileId].every((id) => /^[a-f\d]{24}$/i.test(String(id || "")))
       || !storageConnectionId || (companyId && ownerCompanyId !== companyId)) {
@@ -406,7 +422,7 @@ export function createGoogleDriveStorage(options = {}) {
     if (!user?.emailAddress || !user?.permissionId) throw new StorageError("STORAGE_ACCOUNT_UNVERIFIED", "The connected Google account could not be verified.", 503);
     return { accountEmail: String(user.emailAddress).toLowerCase(), googleAccountId: String(user.permissionId), displayName: user.displayName || "" };
   });
-  return { generateFileId, createFolder, ensureRootFolder, ensureClientFolder, ensureGeneratedPdfHistoryFolder, uploadFile, startResumableUpload,
+  return { generateFileId, createFolder, ensureRootFolder, ensureCompanyFolder, ensureClientFolder, ensureGeneratedPdfHistoryFolder, uploadFile, startResumableUpload,
     uploadChunk, getUploadStatus, getFileMetadata, getFileStream, replaceFile, copyFile, moveFile, deleteFile, testConnection, getStorageQuota,
     getAccountInfo, companyId, storageConnectionId, layoutVersion };
 }

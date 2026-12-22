@@ -6,6 +6,7 @@ import { UiText } from "@/app/context/LanguageContext";
 import { formatBytes } from "@/lib/clientDocuments";
 import { DetailList, DetailRow, ModalButton, ModalGrid, ModalSection, ModalShell, StatusPill } from "../modalkit/ModalKit";
 import { companyStorageStatusLabel } from "./CompanyDocumentStorage";
+import { CompanyLogoPreview } from "./CompanyLogoField";
 
 export default function CompanyDetailsModal({ company, onClose }) {
   const dialog = useRef(null);
@@ -56,6 +57,7 @@ export default function CompanyDetailsModal({ company, onClose }) {
       footer={<ModalButton onClick={onClose}><UiText text="Close" /></ModalButton>}>
       <ModalGrid className="company-details-grid">
         <ModalSection icon="building" tone="green" title="Company details">
+          <CompanyLogoPreview company={company} />
           <DetailList>
             <DetailRow label="Company Name" value={company.name} />
             <DetailRow label="Legal Name" value={company.legalName} />

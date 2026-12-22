@@ -2,19 +2,49 @@
 import { UiText, useTranslation } from "@/app/context/LanguageContext";
 
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useUser } from "@/app/context/UserContext";
 import { getRoleLabel } from "@/lib/roles";
 import { useDashboardPageLoading } from "./loading/DashboardPageLoading";
 import CosmosisLoader from "./loading/CosmosisLoader";
 import { ModalButton, ModalGrid, ModalInput, ModalShell } from "./modalkit/ModalKit";
 import SettingsSections from "./SettingsSections";
+import CompanyLogoField, { CompanyLogoPreview } from "./superadmin/CompanyLogoField";
+import { uploadCompanyLogo } from "@/lib/clientCompanyLogo";
 import "./styles/managementtable.css";
 import "./styles/profilepage.css";
+
+const companyFormFor = (company = {}) => ({
+  name: company.name || "",
+  legalName: company.legalName || "",
+  website: company.website || "",
+  registrationNumber: company.registrationNumber || "",
+  taxId: company.taxId || "",
+  primaryContact: {
+    fullName: company.primaryContact?.fullName || "",
+    email: company.primaryContact?.email || "",
+    phone: company.primaryContact?.phone || "",
+  },
+  address: {
+    line1: company.address?.line1 || "",
+    line2: company.address?.line2 || "",
+    city: company.address?.city || "",
+    stateOrProvince: company.address?.stateOrProvince || "",
+    postalCode: company.address?.postalCode || "",
+    country: company.address?.country || "",
+  },
+});
 
 export default function ProfilePage({ settings = false }) {
   const { t: tUi } = useTranslation();
   const { user } = useUser();
+  const identity = `${user?.id || user?._id || ""}:${user?.role || ""}:${user?.companyId || ""}`;
+  const identityRef = useRef(identity);
+  identityRef.current = identity;
+  const companyOperation = useRef(0);
+  const companyPending = useRef(false);
+  const [companyLogoFile, setCompanyLogoFile] = useState(null);
+  const [companySaving, setCompanySaving] = useState(false);
   const [userDetails, setUserDetails] = useState(null);
   const [companyDetails, setCompanyDetails] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -26,22 +56,7 @@ export default function ProfilePage({ settings = false }) {
     email: "",
     phone: "",
   });
-  const [companyEditForm, setCompanyEditForm] = useState({
-    name: "",
-    legalName: "",
-    website: "",
-    registrationNumber: "",
-    taxId: "",
-    primaryContact: { fullName: "", email: "", phone: "" },
-    address: {
-      line1: "",
-      line2: "",
-      city: "",
-      stateOrProvince: "",
-      postalCode: "",
-      country: "",
-    },
-  });
+  const [companyEditForm, setCompanyEditForm] = useState(companyFormFor);
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
     newPassword: "",
@@ -59,68 +74,65 @@ export default function ProfilePage({ settings = false }) {
 
   const managedLoading = useDashboardPageLoading(loading || companyLoading);
 
-  // Fetch full user details
+  // Refresh account/company reads on identity changes and ignore obsolete responses.
   useEffect(() => {
-    fetchUserDetails();
-  }, []);
-
-  const fetchUserDetails = async () => {
-    try {
-      const res = await fetch("/api/me", { credentials: "include" });
-      const data = await res.json();
-      if (res.ok && data.success) {
+    let active = true;
+    const owner = identity;
+    const isCurrent = () => active && identityRef.current === owner;
+    companyOperation.current += 1;
+    companyPending.current = false;
+    setCompanyLogoFile(null);
+    setCompanySaving(false);
+    setCompanyEditMessage({ type: "", text: "" });
+    setShowCompanyEditModal(false);
+    setUserDetails(null);
+    setCompanyDetails(null);
+    setCompanyEditForm(companyFormFor());
+    setLoading(true);
+    setCompanyLoading(false);
+    (async () => {
+      try {
+        const response = await fetch("/api/me", { credentials: "include", cache: "no-store" });
+        const data = await response.json();
+        if (!isCurrent() || !response.ok || !data.success) return;
         setUserDetails(data.user);
-        setEditForm({
-          fullName: data.user.fullName || "",
-          email: data.user.email || "",
-          phone: data.user.phone || "",
-        });
-
-        // Fetch company details if user has companyId (supervisor/rm)
-        if (data.user.companyId && (data.user.role === "supervisor" || data.user.role === "rm")) {
-          fetchCompanyDetails(data.user.companyId);
+        setEditForm({ fullName: data.user.fullName || "", email: data.user.email || "", phone: data.user.phone || "" });
+        if (data.user.companyId && ["supervisor", "rm"].includes(data.user.role)) {
+          setCompanyLoading(true);
+          const companyResponse = await fetch(`/api/companies?id=${encodeURIComponent(data.user.companyId)}`, { credentials: "include", cache: "no-store" });
+          const result = await companyResponse.json();
+          if (!isCurrent() || !companyResponse.ok || !result.company) return;
+          setCompanyDetails(result.company);
+          setCompanyEditForm(companyFormFor(result.company));
         }
+      } catch {
+        // The existing unavailable profile/company states provide a retry on navigation.
+      } finally {
+        if (isCurrent()) { setLoading(false); setCompanyLoading(false); }
       }
-    } catch (err) {
-      console.error("Failed to fetch user details:", err);
-    } finally {
-      setLoading(false);
-    }
+    })();
+    return () => { active = false; companyOperation.current += 1; };
+  }, [identity]);
+
+  const openCompanyEdit = () => {
+    if (!companyDetails) return;
+    companyOperation.current += 1;
+    companyPending.current = false;
+    setCompanySaving(false);
+    setCompanyLogoFile(null);
+    setCompanyEditMessage({ type: "", text: "" });
+    setCompanyEditForm(companyFormFor(companyDetails));
+    setShowCompanyEditModal(true);
   };
 
-  const fetchCompanyDetails = async (companyId) => {
-    setCompanyLoading(true);
-    try {
-      const res = await fetch(`/api/companies?id=${companyId}`, { credentials: "include" });
-      const data = await res.json();
-      if (res.ok && data.company) {
-        setCompanyDetails(data.company);
-        setCompanyEditForm({
-          name: data.company.name || "",
-          legalName: data.company.legalName || "",
-          website: data.company.website || "",
-          registrationNumber: data.company.registrationNumber || "",
-          taxId: data.company.taxId || "",
-          primaryContact: {
-            fullName: data.company.primaryContact?.fullName || "",
-            email: data.company.primaryContact?.email || "",
-            phone: data.company.primaryContact?.phone || "",
-          },
-          address: {
-            line1: data.company.address?.line1 || "",
-            line2: data.company.address?.line2 || "",
-            city: data.company.address?.city || "",
-            stateOrProvince: data.company.address?.stateOrProvince || "",
-            postalCode: data.company.address?.postalCode || "",
-            country: data.company.address?.country || "",
-          },
-        });
-      }
-    } catch (err) {
-      console.error("Failed to fetch company details:", err);
-    } finally {
-      setCompanyLoading(false);
-    }
+  const closeCompanyEdit = () => {
+    companyOperation.current += 1;
+    companyPending.current = false;
+    setCompanySaving(false);
+    setCompanyLogoFile(null);
+    setCompanyEditMessage({ type: "", text: "" });
+    setCompanyEditForm(companyFormFor(companyDetails || {}));
+    setShowCompanyEditModal(false);
   };
 
   const handleEditFormChange = (e) => {
@@ -178,34 +190,43 @@ export default function ProfilePage({ settings = false }) {
 
   const handleCompanyEditSubmit = async (e) => {
     e.preventDefault();
+    if (!companyDetails?._id || companyPending.current) return;
+    const owner = identity, companyId = companyDetails._id, operation = ++companyOperation.current;
+    const isCurrent = () => identityRef.current === owner && companyOperation.current === operation;
+    const logoFile = user?.role === "supervisor" ? companyLogoFile : null;
+    companyPending.current = true;
     setCompanyEditMessage({ type: "", text: "" });
-    setSubmitting(true);
-
+    setCompanySaving(true);
+    let detailsSaved = false;
     try {
-      const res = await fetch(`/api/companies?id=${companyDetails._id}`, {
+      const res = await fetch(`/api/companies?id=${encodeURIComponent(companyId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify(companyEditForm),
       });
-
-      const data = await res.json();
-
-      if (res.ok) {
-        setCompanyEditMessage({ type: "success", text: "Company information updated successfully" });
-        setCompanyDetails(data.company);
-        setTimeout(() => {
-          setShowCompanyEditModal(false);
-          setCompanyEditMessage({ type: "", text: "" });
-        }, 1500);
-      } else {
+      const data = await res.json().catch(() => ({}));
+      if (!isCurrent()) return;
+      if (!res.ok || !data.company) {
         setCompanyEditMessage({ type: "error", text: data.error || "Failed to update company information" });
+        return;
       }
+      detailsSaved = true;
+      setCompanyDetails(data.company);
+      if (logoFile) {
+        const company = await uploadCompanyLogo(companyId, logoFile);
+        if (!isCurrent()) return;
+        setCompanyDetails(company);
+      }
+      setCompanyLogoFile(null);
+      setCompanyEditMessage({ type: "", text: "" });
+      setShowCompanyEditModal(false);
     } catch (err) {
-      console.error("Company update error:", err);
-      setCompanyEditMessage({ type: "error", text: "An error occurred. Please try again." });
+      if (isCurrent()) setCompanyEditMessage({ type: "error", text: detailsSaved && logoFile
+        ? "Company details were saved, but the logo could not be uploaded. Please try again."
+        : "An error occurred. Please try again.", detail: detailsSaved && logoFile ? err.message : "" });
     } finally {
-      setSubmitting(false);
+      if (isCurrent()) { companyPending.current = false; setCompanySaving(false); }
     }
   };
 
@@ -405,7 +426,7 @@ export default function ProfilePage({ settings = false }) {
           formatDate={formatDate}
           securityForm={securityForm}
           onEditPersonal={() => setShowEditModal(true)}
-          onEditCompany={() => setShowCompanyEditModal(true)}
+          onEditCompany={openCompanyEdit}
         />
       ) : (
         <>
@@ -468,6 +489,7 @@ export default function ProfilePage({ settings = false }) {
                 <h2 className="profile-card-title"><UiText text={"Company Information"} /></h2>
               </div>
 
+              <CompanyLogoPreview company={companyDetails} />
               <div className="profile-card-grid">
                 <div className="profile-card-col">
                   <InfoRow label="Company Name" value={companyDetails.name} />
@@ -490,7 +512,7 @@ export default function ProfilePage({ settings = false }) {
               <div className="profile-card-footer">
                 <button
                   className="profile-primary-btn profile-primary-btn-wide"
-                  onClick={() => setShowCompanyEditModal(true)}
+                  onClick={openCompanyEdit}
                 >
                   <EditIcon /><UiText text={"Edit Info"} /></button>
               </div>
@@ -616,18 +638,19 @@ export default function ProfilePage({ settings = false }) {
           icon="building"
           title="Edit Company Information"
           subtitle="Update your company details."
-          onClose={() => setShowCompanyEditModal(false)}
+          onClose={closeCompanyEdit}
           as="form"
           wrapperProps={{ onSubmit: handleCompanyEditSubmit }}
           footer={
             <>
-              <ModalButton variant="danger" onClick={() => setShowCompanyEditModal(false)}><UiText text={"Cancel"} /></ModalButton>
-              <ModalButton type="submit" variant="primary" icon="save" disabled={submitting}>
-                {submitting ? <UiText text={"Saving..."} /> : <UiText text={"Save Changes"} />}
+              <ModalButton variant="danger" onClick={closeCompanyEdit}><UiText text={"Cancel"} /></ModalButton>
+              <ModalButton type="submit" variant="primary" icon="save" disabled={companySaving}>
+                {companySaving ? <UiText text={"Saving..."} /> : <UiText text={"Save Changes"} />}
               </ModalButton>
             </>
           }
         >
+          <fieldset disabled={companySaving} style={{ display: "contents" }}>
           <ModalGrid>
             <ModalInput
               label="Company Name"
@@ -680,9 +703,19 @@ export default function ProfilePage({ settings = false }) {
               placeholder="Enter tax ID"
             />
           </ModalGrid>
+          {user?.role === "supervisor" && <CompanyLogoField
+            company={companyDetails}
+            file={companyLogoFile}
+            onChange={(file) => { setCompanyLogoFile(file); setCompanyEditMessage({ type: "", text: "" }); }}
+            disabled={companySaving}
+          />}
+          </fieldset>
 
           {companyEditMessage.text && (
-            <div className={`profile-message ${companyEditMessage.type}`}><UiText text={companyEditMessage.text} /></div>
+            <div className={`profile-message ${companyEditMessage.type}`} role={companyEditMessage.type === "error" ? "alert" : "status"}>
+              <UiText text={companyEditMessage.text} />
+              {companyEditMessage.detail && <p><UiText text={companyEditMessage.detail} /></p>}
+            </div>
           )}
         </ModalShell>
       )}

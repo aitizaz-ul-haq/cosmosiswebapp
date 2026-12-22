@@ -11,6 +11,7 @@ import { CompanyFormFields } from "./superadmin/SuperadminForms";
 import { logUIAction } from "@/lib/logUIAction";
 import { companyStorageStatusLabel } from "./superadmin/CompanyDocumentStorage";
 import CompanyDetailsModal from "./superadmin/CompanyDetailsModal";
+import { uploadCompanyLogo } from "@/lib/clientCompanyLogo";
 
 export default function CompaniesPage() {
   const { t: tUi } = useTranslation();
@@ -28,6 +29,9 @@ export default function CompaniesPage() {
   const viewedCompany = user?.role === "superadmin" && viewSelection?.identity === identity
     ? companies.find((company) => company._id === viewSelection.id) : null;
   const [editSaving, setEditSaving] = useState(false);
+  const [editLogoFile, setEditLogoFile] = useState(null);
+  const [editSaveMessage, setEditSaveMessage] = useState("");
+  const [editSaveDetail, setEditSaveDetail] = useState("");
   const [storageBusy, setStorageBusy] = useState(false);
   const editOperation = useRef(0);
   const editPending = useRef(false);
@@ -146,11 +150,13 @@ export default function CompaniesPage() {
       taxId: company.taxId || "",
       website: company.website || "",
       logoUrl: company.logoUrl || "",
+      logo: company.logo || null,
       notes: company.notes || "",
       documentStorage: company.documentStorage || null,
     });
     setShowEditModal(true);
     setStorageBusy(false);
+    setEditLogoFile(null); setEditSaveMessage(""); setEditSaveDetail("");
   };
 
   const handleEditSubmit = async (e) => {
@@ -159,8 +165,12 @@ export default function CompaniesPage() {
     const owner = identity, companyId = editCompanyId, operation = ++editOperation.current;
     const isCurrent = () => identityRef.current === owner && editOperation.current === operation;
     editPending.current = true; setEditSaving(true);
+    setEditSaveMessage(""); setEditSaveDetail("");
     const payload = { ...editForm };
     delete payload.documentStorage;
+    delete payload.logoUrl;
+    delete payload.logo;
+    let detailsSaved = false;
     try {
     const res = await fetch(`/api/companies?id=${encodeURIComponent(companyId)}`, {
       method: "PATCH",
@@ -169,12 +179,14 @@ export default function CompaniesPage() {
     });
     const result = await res.json().catch(() => ({}));
     if (!isCurrent()) return;
-    if (!res.ok) {
-      window.alert(tUi(result?.error || "Failed to update company"));
+    if (!res.ok || !result.company?._id) {
+      setEditSaveMessage(result?.error || "Failed to update company");
       return;
     }
+    detailsSaved = true;
     if (result?.company?._id) {
       setCompanies((prev) => prev.map((c) => (c._id === result.company._id ? result.company : c)));
+      setEditForm((current) => ({ ...current, logo: result.company.logo || null, logoUrl: result.company.logoUrl || "" }));
     }
     // 🔒 Audit log: company edited (store the updated entry)
     logUIAction("record_updated", {
@@ -188,10 +200,21 @@ export default function CompaniesPage() {
         status: editForm.status,
       },
     });
+    if (editLogoFile) {
+      const company = await uploadCompanyLogo(companyId, editLogoFile);
+      if (!isCurrent()) return;
+      setCompanies((current) => current.map((entry) => entry._id === company._id ? company : entry));
+    }
     setShowEditModal(false);
     setEditCompanyId(null);
-    } catch {
-      if (isCurrent()) window.alert(tUi("Failed to update company"));
+    setEditLogoFile(null);
+    } catch (error) {
+      if (isCurrent()) {
+        setEditSaveMessage(detailsSaved && editLogoFile
+          ? "Company details were saved, but the logo could not be uploaded. Please try again."
+          : "Failed to update company");
+        setEditSaveDetail(detailsSaved && editLogoFile ? error.message : "");
+      }
     } finally {
       if (isCurrent()) { editPending.current = false; setEditSaving(false); }
     }
@@ -202,12 +225,14 @@ export default function CompaniesPage() {
     setEditSaving(false); setStorageBusy(false);
     setShowEditModal(false);
     setEditCompanyId(null);
+    setEditLogoFile(null); setEditSaveMessage(""); setEditSaveDetail("");
   };
 
   useEffect(() => {
     let active = true;
     setCompanies([]); setLoading(true); setShowEditModal(false); setEditCompanyId(null); setDeleteTarget(null);
     setViewSelection(null);
+    setEditLogoFile(null); setEditSaveMessage(""); setEditSaveDetail("");
     editOperation.current += 1; editPending.current = false; setEditSaving(false); setStorageBusy(false);
     if (user?.role !== "superadmin") { setLoading(false); return () => { active = false; }; }
     fetch("/api/companies", { credentials: "include", cache: "no-store" })
@@ -275,7 +300,8 @@ export default function CompaniesPage() {
         filterableFields={columns.filter((col) => col.accessorKey).map((col) => col.accessorKey)}
         actions={[]}
         loading={loading}
-        onCompanyCreated={(newCompany) => setCompanies((prev) => [newCompany, ...prev])}
+        onCompanyCreated={(newCompany) => setCompanies((prev) => prev.some((company) => company._id === newCompany._id)
+          ? prev.map((company) => company._id === newCompany._id ? newCompany : company) : [newCompany, ...prev])}
         disableRowModal
       />
 
@@ -300,17 +326,22 @@ export default function CompaniesPage() {
             </>
           }
         >
-          <CompanyFormFields
+          <fieldset disabled={editSaving} className="company-logo-save-fields"><CompanyFormFields
             form={editForm}
             onChange={handleEditChange}
             mode="edit"
             companyId={editCompanyId}
+            logoFile={editLogoFile}
+            onLogoChange={setEditLogoFile}
+            disabled={editSaving}
             onStorageBusyChange={setStorageBusy}
             onStorageUpdated={(documentStorage) => {
               setEditForm((current) => ({ ...current, documentStorage }));
               setCompanies((current) => current.map((company) => company._id === editCompanyId ? { ...company, documentStorage } : company));
             }}
-          />
+          /></fieldset>
+          {editSaveMessage && <p className="company-logo-save-message" role="alert"><UiText text={editSaveMessage} /></p>}
+          {editSaveDetail && <p className="company-logo-save-message"><UiText text={editSaveDetail} /></p>}
         </ModalShell>
       )}
 

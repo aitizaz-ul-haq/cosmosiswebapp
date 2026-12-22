@@ -17,12 +17,13 @@ import { getRoleLabel } from "@/lib/roles";
 import { useUser } from "@/app/context/UserContext";
 import { getDashboardPageSize } from "@/lib/dashboardPagination";
 import { EMPTY_COMPANY_STORAGE } from "./superadmin/CompanyDocumentStorage";
+import { uploadCompanyLogo } from "@/lib/clientCompanyLogo";
 
 const NO_FIELDS = [];
 const emptyCompanyForm = () => ({
   name: "", legalName: "", tenantKey: "", status: "active", primaryContact: { fullName: "", email: "", phone: "" },
   address: { line1: "", line2: "", city: "", stateOrProvince: "", postalCode: "", country: "" },
-  registrationNumber: "", taxId: "", website: "", logoUrl: "", brand: { primaryColor: "", secondaryColor: "", emailFromName: "" },
+  registrationNumber: "", taxId: "", website: "", brand: { primaryColor: "", secondaryColor: "", emailFromName: "" },
   notes: "", documentStorage: { ...EMPTY_COMPANY_STORAGE },
 });
 
@@ -64,6 +65,10 @@ export default function GenericTable({
   const [showAddUserModal, setShowAddUserModal] = useState(false);
   const [companies, setCompanies] = useState([]);
   const [companyForm, setCompanyForm] = useState(emptyCompanyForm);
+  const [companyLogoFile, setCompanyLogoFile] = useState(null);
+  const [createdCompany, setCreatedCompany] = useState(null);
+  const [companySaveMessage, setCompanySaveMessage] = useState("");
+  const [companySaveDetail, setCompanySaveDetail] = useState("");
   const [companySaving, setCompanySaving] = useState(false);
   const [companyStorageBusy, setCompanyStorageBusy] = useState(false);
   const savingCompany = useRef(false);
@@ -85,6 +90,7 @@ export default function GenericTable({
   useEffect(() => {
     setShowAddCompanyModal(false);
     setCompanyForm(emptyCompanyForm());
+    setCompanyLogoFile(null); setCreatedCompany(null); setCompanySaveMessage(""); setCompanySaveDetail("");
     setCompanySaving(false); setCompanyStorageBusy(false); savingCompany.current = false;
     companyOperation.current += 1;
     return () => { companyOperation.current += 1; };
@@ -94,6 +100,7 @@ export default function GenericTable({
     companyOperation.current += 1;
     savingCompany.current = false; setCompanySaving(false); setCompanyStorageBusy(false);
     setShowAddCompanyModal(false); setCompanyForm(emptyCompanyForm());
+    setCompanyLogoFile(null); setCreatedCompany(null); setCompanySaveMessage(""); setCompanySaveDetail("");
   };
 
   useEffect(() => {
@@ -150,7 +157,6 @@ export default function GenericTable({
       f.registrationNumber,
       f.taxId,
       f.website,
-      f.logoUrl,
       f.brand.primaryColor,
       f.brand.secondaryColor,
       f.brand.emailFromName,
@@ -166,41 +172,61 @@ export default function GenericTable({
     const owner = companyOwner, version = ++companyOperation.current;
     const isCurrent = () => companyOperation.current === version && companyOwnerRef.current === owner;
     savingCompany.current = true; setCompanySaving(true);
+    setCompanySaveMessage(""); setCompanySaveDetail("");
     const payload = { ...companyForm };
+    delete payload.logoUrl;
     if (!payload.documentStorage?.accountEmail?.trim() && !payload.documentStorage?.refreshToken?.trim()) delete payload.documentStorage;
+    if (createdCompany) delete payload.documentStorage;
+    let savedCompany = createdCompany;
+    let detailsSaved = false;
     try {
-    const res = await fetch("/api/companies", {
-      method: "POST",
+    const res = await fetch(createdCompany ? `/api/companies?id=${encodeURIComponent(createdCompany._id)}` : "/api/companies", {
+      method: createdCompany ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
       body: JSON.stringify(payload),
     });
     const result = await res.json().catch(() => ({}));
     if (!isCurrent()) return;
-    if (!res.ok) {
-      window.alert(tUi(result?.error || "Failed to create company"));
+    if (!res.ok || !result.company?._id) {
+      setCompanySaveMessage(result?.error || (createdCompany ? "Failed to update company" : "Failed to create company"));
       return;
     }
-    if (result?.company && typeof onCompanyCreated === "function") {
-      onCompanyCreated(result.company);
-    }
+    savedCompany = result.company;
+    detailsSaved = true;
+    setCreatedCompany(savedCompany);
+    setCompanyForm((current) => ({ ...current, documentStorage: savedCompany.documentStorage || null }));
+    onCompanyCreated?.(savedCompany);
     // 🔒 Audit log: company created (store the created entry)
-    logUIAction("record_created", {
-      title: `Created company: ${result?.company?.name || companyForm.name}`,
+    logUIAction(createdCompany ? "record_updated" : "record_created", {
+      title: `${createdCompany ? "Edited" : "Created"} company: ${savedCompany.name || companyForm.name}`,
       entityType: "company",
       entity: {
-        id: result?.company?._id || null,
-        name: result?.company?.name || companyForm.name,
+        id: savedCompany._id,
+        name: savedCompany.name || companyForm.name,
         legalName: companyForm.legalName,
         tenantKey: companyForm.tenantKey,
         email: companyForm.primaryContact?.email,
       },
     });
+    if (companyLogoFile) {
+      const withLogo = await uploadCompanyLogo(savedCompany._id, companyLogoFile);
+      if (!isCurrent()) return;
+      savedCompany = withLogo;
+      setCreatedCompany(withLogo);
+      onCompanyCreated?.(withLogo);
+    }
     setCompanyForm(emptyCompanyForm());
+    setCompanyLogoFile(null); setCreatedCompany(null);
     setShowAddCompanyModal(false);
     if (result.storageWarning) window.alert(tUi("The company was created, but Google Drive is not connected. Open Edit Company to complete the storage connection."));
-    } catch {
-      if (isCurrent()) window.alert(tUi("Failed to create company"));
+    } catch (error) {
+      if (isCurrent()) {
+        setCompanySaveMessage(detailsSaved && companyLogoFile
+          ? "Company details were saved, but the logo could not be uploaded. Please try again."
+          : createdCompany ? "Failed to update company" : "Failed to create company");
+        setCompanySaveDetail(detailsSaved && companyLogoFile ? error.message : "");
+      }
     } finally {
       if (isCurrent()) { savingCompany.current = false; setCompanySaving(false); }
     }
@@ -365,6 +391,16 @@ export default function GenericTable({
           onClose={closeAddCompany}
           canSubmit={!companySaving && !companyStorageBusy}
           onStorageBusyChange={setCompanyStorageBusy}
+          saving={companySaving}
+          logoFile={companyLogoFile}
+          onLogoChange={setCompanyLogoFile}
+          createdCompany={createdCompany}
+          saveMessage={companySaveMessage}
+          saveDetail={companySaveDetail}
+          onStorageUpdated={(documentStorage) => {
+            setCompanyForm((current) => ({ ...current, documentStorage }));
+            setCreatedCompany((current) => current ? { ...current, documentStorage } : current);
+          }}
         />
       )}
 

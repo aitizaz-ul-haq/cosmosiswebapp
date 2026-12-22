@@ -14,6 +14,7 @@ import {
 } from "../modalkit/ModalKit";
 import CompanyDocumentStorage from "./CompanyDocumentStorage";
 import { useUser } from "@/app/context/UserContext";
+import CompanyLogoField from "./CompanyLogoField";
 
 const valueAt = (form, path) =>
   path.split(".").reduce((value, key) => value?.[key], form) ?? "";
@@ -31,7 +32,7 @@ function CompanyInput({ form, onChange, path, label, icon }) {
   );
 }
 
-export function CompanyFormFields({ form, onChange, mode = "create", companyId, onStorageUpdated, onStorageBusyChange }) {
+export function CompanyFormFields({ form, onChange, mode = "create", companyId, onStorageUpdated, onStorageBusyChange, logoFile, onLogoChange, logoCompany, disabled = false }) {
   const input = (path, label, icon) => (
     <CompanyInput form={form} onChange={onChange} path={path} label={label} icon={icon} />
   );
@@ -90,7 +91,7 @@ export function CompanyFormFields({ form, onChange, mode = "create", companyId, 
       <ModalSection icon="globe" tone="blue" title="Online presence" description="Company website and logo.">
         <ModalGrid>
           {input("website", "Website", "globe")}
-          {input("logoUrl", "Logo URL", "file")}
+          <CompanyLogoField file={logoFile} onChange={onLogoChange} company={logoCompany || form} disabled={disabled} />
         </ModalGrid>
       </ModalSection>
 
@@ -202,14 +203,14 @@ export function UserFormFields({ form, onChange, companies = [], mode = "create"
   );
 }
 
-export function AddCompanyModal({ form, onChange, onSubmit, onClose, canSubmit = true, onStorageBusyChange }) {
+export function AddCompanyModal({ form, onChange, onSubmit, onClose, canSubmit = true, onStorageBusyChange, logoFile, onLogoChange, createdCompany, onStorageUpdated, saveMessage, saveDetail, saving = false }) {
   return (
     <ModalShell
       as="form"
       wrapperProps={{ onSubmit }}
       icon="building"
-      title="Add Company"
-      subtitle="Create a company and set up its contact, address and branding."
+      title={createdCompany ? "Edit Company" : "Add Company"}
+      subtitle={createdCompany ? "The company has been created. Complete its logo and storage setup." : "Create a company and set up its contact, address and branding."}
       size="lg"
       overlayClassName="mk-company-overlay"
       onClose={onClose}
@@ -222,7 +223,13 @@ export function AddCompanyModal({ form, onChange, onSubmit, onClose, canSubmit =
         </>
       )}
     >
-      <CompanyFormFields form={form} onChange={onChange} onStorageBusyChange={onStorageBusyChange} />
+      <fieldset disabled={saving} className="company-logo-save-fields">
+        <CompanyFormFields form={form} onChange={onChange} onStorageBusyChange={onStorageBusyChange}
+          mode={createdCompany ? "edit" : "create"} companyId={createdCompany?._id} onStorageUpdated={onStorageUpdated}
+          logoFile={logoFile} onLogoChange={onLogoChange} logoCompany={createdCompany} disabled={saving} />
+      </fieldset>
+      {saveMessage && <p className="company-logo-save-message" role="alert"><UiText text={saveMessage} /></p>}
+      {saveDetail && <p className="company-logo-save-message"><UiText text={saveDetail} /></p>}
     </ModalShell>
   );
 }

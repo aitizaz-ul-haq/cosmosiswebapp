@@ -1,0 +1,26 @@
+.company-logo-field { min-width: 0; grid-column: 1 / -1; }
+.company-logo-save-fields { display: contents; }
+.company-logo-label { display: block; font-size: .9rem; font-weight: 600; color: #1a1a1a; margin-bottom: .5rem; }
+.company-logo-editor { display: flex; align-items: flex-start; gap: 1rem; min-width: 0; }
+.company-logo-preview { display: flex; align-items: center; justify-content: center; width: 144px; min-height: 108px; flex: 0 0 144px; padding: .75rem; border: 1px solid #e6e9f1; border-radius: 10px; background: #fff; box-sizing: border-box; margin-bottom: .75rem; }
+.company-logo-image { display: block; width: 100%; max-height: 112px; object-fit: contain; }
+.company-logo-empty { font-size: .75rem; line-height: 1.5; color: #6d7692; text-align: center; }
+.company-logo-controls { min-width: 0; flex: 1; }
+.company-logo-controls input[type="file"] { display: block; max-width: 100%; width: 100%; min-width: 0; font: inherit; font-size: .8rem; color: #6d7692; }
+.company-logo-controls input::file-selector-button { font: inherit; font-weight: 600; border: 0; border-radius: 10px; background: #e3f8f2; color: #17b89b; padding: .5rem .75rem; margin: .3rem .6rem .3rem 0; cursor: pointer; }
+.company-logo-controls input:focus-visible { outline: 2px solid #17b89b; outline-offset: 3px; border-radius: 4px; }
+.company-logo-controls input:disabled { opacity: .6; }
+.company-logo-file-label { display: block; font-size: .85rem; font-weight: 600; color: #1a1a1a; }
+.company-logo-selection { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; font-size: .8rem; }
+.company-logo-selection > span { overflow-wrap: anywhere; min-width: 0; }
+.company-logo-hint, .company-logo-error, .company-logo-save-message { margin: .5rem 0 0; font-size: .8rem; line-height: 1.55; color: #6d7692; overflow-wrap: anywhere; }
+.company-logo-error, .company-logo-save-message { color: #b42318; }
+.company-logo-save-message { grid-column: 1 / -1; }
+html[data-dashboard-theme="dark"] .company-logo-label,
+html[data-dashboard-theme="dark"] .company-logo-file-label { color: var(--dm-text, #eef3ff); }
+html[data-dashboard-theme="dark"] .company-logo-hint,
+html[data-dashboard-theme="dark"] .company-logo-controls input[type="file"] { color: var(--dm-text-muted, #aabbe0); }
+html[data-dashboard-theme="dark"] .company-logo-error,
+html[data-dashboard-theme="dark"] .company-logo-save-message { color: #ffaaa4; }
+html[data-dashboard-theme="dark"] .company-logo-preview { border-color: var(--dm-border, #34425b); }
+@media (max-width: 520px) { .company-logo-editor { flex-direction: column; gap: .25rem; } .company-logo-controls { width: 100%; } }
