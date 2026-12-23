@@ -50,7 +50,7 @@ async function serve(req, head = false) {
         // Upgrade old renderings and current account/company headings without
         // rewriting submitted answers or historical final-report snapshots.
         // The exact snapshot/revision must still win the binding compare-and-swap.
-        if (!["ongoing", "awaiting_verification", "completed"].includes(profile.status) || !["submitted", "approved"].includes(deriveOnboardingState(profile).status)) {
+        if (!["ongoing", "awaiting_verification", "im_verification", "compliance_verification", "completed"].includes(profile.status) || !["submitted", "approved"].includes(deriveOnboardingState(profile).status)) {
           return json({ error: "A complete submitted onboarding form is required." }, 409);
         }
         try { verificationSnapshot(profile); }

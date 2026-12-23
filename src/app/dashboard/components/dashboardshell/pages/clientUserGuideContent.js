@@ -24,7 +24,7 @@ export const clientUserGuideTopics = [
     id: "dashboard-overview", title: "How to read your onboarding overview", section: SECTIONS.dashboard, tone: "blue",
     keywords: ["status", "cards", "progress", "completion", "current", "phase", "last updated", "home"],
     steps: [dashboard, step("dashboard-cards", "The cards show your Onboarding Status, Current Phase, Overall Completion and Last Updated date."),
-      step("dashboard-cards", "Your saved status, current phase, completed phases, progress and last updated date. Final submission shows Awaiting verification; your assigned Investment Manager completes the review to set Completed."),
+      step("dashboard-cards", "Your saved status, current phase, completed phases, progress and last updated date. Final submission shows IM verification, followed by Compliance verification. Onboarding is complete after both reviews."),
       step("dashboard-progress", "Onboarding Phase Progress shows the recorded state of all six phases. View all phases opens Onboarding.")],
   },
   {
@@ -149,7 +149,7 @@ export const clientUserGuideTopics = [
     steps: [...phaseOpen(1), step("phase-navigation", phaseLimit),
       step("documents-uploaded", "Your saved answers, subsection completion and phase progress are shared with your Investment Manager and Compliance Officer."),
       step("docs-list", "Complete onboarding submits all six phases and creates Filled Onboarding Form.pdf in Submitted Documents."),
-      step("submissions-list", "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to Awaiting verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.")],
+      step("submissions-list", "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to IM verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.")],
   },
   {
     id: "submissions-view", title: "How to view your phase submissions", section: SECTIONS.submissions, tone: "blue", featured: true, tag: "View Submissions",
@@ -165,9 +165,9 @@ export const clientUserGuideTopics = [
   {
     id: "submissions-actions", title: "Can I edit a submission or notify my Investment Manager?", section: SECTIONS.submissions, tone: "amber",
     keywords: ["edit", "notify", "send", "manager", "button", "not working", "sample"],
-    steps: [...submissions, step("submission-actions", "Choose Edit in a phase window or Edit Phase in Onboarding to update saved answers. Contact Investment Manager opens your email app."),
-      step("contact-manager", "Save Changes updates your form and PDF together. Moving to another subsection also saves your changes. Saved changes return your onboarding to Awaiting verification. Cancel discards unsaved changes."),
-      step("submissions-list", "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to Awaiting verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.")],
+    steps: [...submissions, step("submission-actions", "Choose Edit in a phase window to update saved answers. Contact Investment Manager opens your email app."),
+      step("contact-manager", "Save Changes updates your form and PDF together. Moving to another subsection also saves your changes. Saved changes return your onboarding to IM verification. Cancel discards unsaved changes."),
+      step("submissions-list", "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to IM verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.")],
   },
   {
     id: "documents-storage", title: "How to review your document storage", section: SECTIONS.documents, tone: "blue",

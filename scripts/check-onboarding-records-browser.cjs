@@ -1,0 +1,117 @@
+// Run only against the isolated localhost preview used by the verification harness.
+// NODE_PATH=/tmp/cosmosis-browser-tools/node_modules BASE=http://localhost:3101 node scripts/check-onboarding-records-browser.cjs
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright-core");
+const { harness, samplePdf, eventually, FINAL_REMARKS, IM_REMARKS, ORIGINAL_NAME } = require("./check-onboarding-verification-browser.cjs");
+const OUT = process.env.RECORDS_OUT || "/tmp/cosmosis-verification-stages/records";
+fs.mkdirSync(OUT, { recursive: true });
+const results = [];
+async function check(name, work) { await work(); results.push(name); console.log(`ok ${results.length} - ${name}`); }
+const oid = (number) => number.toString(16).padStart(24, "0");
+
+async function staffChecks(browser, pdf, kind, theme = "light", mobile = false) {
+  const h = await harness(browser, pdf, kind, { theme, mobile });
+  const { context, page, state, go } = h;
+  const json = (route, value) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(value) });
+  const targetId = state.profile._id;
+  const documents = () => ({ ...state.dto(), documents: state.dto().documents, documentCount: 3, totalSizeBytes: 1234, unknownSizeCount: 0 });
+  await context.route("**/api/me/passkeys*", (route) => json(route, { sections: { information: { isDefault: false }, documents: { isDefault: false } } }));
+  await context.route("**/api/me/passkeys/verify", (route) => json(route, { success: true }));
+  await context.route("**/api/client-onboarding?list=1", (route) => json(route, { success: true, clients: [state.details(), { ...state.details(), profileId: oid(2020), username: "fixture.other", fullName: "Other Fixture Client" }] }));
+  await context.route("**/api/client-documents", (route) => json(route, { success: true, clients: [documents(), { ...documents(), profileId: oid(2020), fullName: "Other Fixture Client" }] }));
+  const rows = () => page.locator(".records-table tbody tr");
+  const unlock = async () => {
+    const pad = page.locator("[data-passkey-pad]"); await pad.waitFor();
+    for (const digit of ["1", "2", "3", "4"]) await pad.getByRole("button", { name: digit, exact: true }).click();
+    await pad.press("Enter"); await pad.waitFor({ state: "detached" });
+  };
+  try {
+    await check(`${kind}/${theme}/${mobile ? "mobile" : "desktop"}: Records excludes clients before compliance finishes`, async () => {
+      await go("records"); await page.getByRole("heading", { name: "Records", exact: true }).waitFor();
+      assert.equal(await rows().locator(".management-row-action").count(), 0);
+      state.verifyIm({ requestId: "10000000-0000-4000-8000-000000000001", revision: state.profile.onboardingForms.revision, remarks: IM_REMARKS });
+      await go("records"); assert.equal(await rows().locator(".management-row-action").count(), 0);
+    });
+    await check(`${kind}: completed Records has 10 rows, page two begins at record 11 and survives refresh`, async () => {
+      state.complete({ requestId: "10000000-0000-4000-8000-000000000002", revision: state.profile.onboardingForms.revision, remarks: FINAL_REMARKS });
+      state.queueCount = 12; await go("records");
+      await rows().nth(9).waitFor(); assert.equal(await rows().count(), 10);
+      assert((await rows().first().innerText()).includes(ORIGINAL_NAME));
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+      await eventually(async () => (await rows().first().innerText()).includes("Fixture Client 11"), "Page two starts at 11");
+      assert.equal(await rows().count(), 2);
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await page.waitForTimeout(3300);
+      assert((await rows().first().innerText()).includes("Fixture Client 11"));
+      await page.getByRole("button", { name: "First", exact: true }).click(); await rows().nth(9).waitFor();
+      const lines = await rows().first().locator(".management-row-action").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().y));
+      assert.equal(new Set(lines.map(Math.round)).size, 1, "Actions stay on the same line");
+      await page.screenshot({ path: path.join(OUT, `${kind}-${theme}-${mobile ? "mobile" : "desktop"}-records.png`), fullPage: true });
+    });
+    await check(`${kind}: Records View information preserves pass-key gate and selects the matching client`, async () => {
+      await rows().first().getByRole("button", { name: "View information", exact: true }).click();
+      await unlock(); await page.locator(".sub-acc").waitFor();
+      assert.equal(await page.locator(".sub-acc").count(), 1);
+      assert.equal(await page.locator(".sub-acc-user").innerText(), state.person.username);
+      await page.getByRole("button", { name: "Show all clients", exact: true }).click();
+      await eventually(async () => await page.locator(".sub-acc").count() === 2, "Show all clients clears selection");
+    });
+    await check(`${kind}: Records View docs preserves pass-key gate and selects the matching documents`, async () => {
+      await go("records"); await rows().nth(9).waitFor();
+      await rows().first().getByRole("button", { name: "View docs", exact: true }).click();
+      await unlock(); await page.locator("[data-document-client-id]").waitFor();
+      assert.equal(await page.locator("[data-document-client-id]").count(), 1);
+      assert.equal(await page.locator("[data-document-client-id]").getAttribute("data-document-client-id"), targetId);
+      await page.getByRole("button", { name: "Show all clients", exact: true }).click();
+      await eventually(async () => await page.locator("[data-document-client-id]").count() === 2, "Show all clients clears documents selection");
+    });
+    await check(`${kind}: Records final report retains both reviewers' remarks`, async () => {
+      await go("records"); await rows().nth(9).waitFor();
+      await rows().first().getByRole("button", { name: "Final Onboarding Report", exact: true }).click();
+      const card = page.locator(".verification-report-overlay .mk-card");
+      await card.getByText(IM_REMARKS, { exact: true }).waitFor();
+      assert((await card.innerText()).includes(FINAL_REMARKS));
+      assert.equal(await card.locator("textarea").count(), 0);
+      await card.locator(".mk-footer").getByRole("button", { name: "Close", exact: true }).click();
+    });
+    await h.assertClean();
+  } finally { await context.close(); }
+}
+
+async function clientTableChecks(browser, pdf, kind) {
+  const h = await harness(browser, pdf, kind);
+  const statuses = ["ongoing", "on_hold", "cancelled", "approval_pending", "under_review", "register", "scheduled", "im_verification", "compliance_verification", "completed"];
+  const clients = Array.from({ length: 12 }, (_, index) => ({ ...h.state.dto(), _id: oid(3000 + index), userId: oid(4000 + index), profileId: oid(3000 + index), fullName: `Colour Fixture ${index + 1}`, status: statuses[index % statuses.length], phone: "0123456789", onboardingType: "individual" }));
+  await h.context.route("**/api/clients", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, clients }) }));
+  try {
+    await check(`${kind}: Clients uses 10 unique lifecycle colours, with Edit last`, async () => {
+      await h.go("clients"); const rows = h.page.locator('[data-table="clients"] tbody tr');
+      await rows.nth(9).waitFor(); assert.equal(await rows.count(), 10);
+      const colours = await rows.evaluateAll((nodes) => nodes.map((row) => {
+        const badge = [...row.querySelectorAll("td span")].find((node) => node.style.backgroundColor && node.style.borderRadius === "999px");
+        return badge ? getComputedStyle(badge).backgroundColor : "missing";
+      }));
+      assert(!colours.includes("missing")); assert.equal(new Set(colours).size, 10, "Each lifecycle status has its own colour");
+      assert.deepEqual(await rows.first().locator(".management-row-action").allTextContents(), ["Email", "Info", "Delete", "Edit"]);
+      await h.page.getByRole("button", { name: "Next", exact: true }).click();
+      await eventually(async () => (await rows.first().innerText()).includes("Colour Fixture 11"), "Clients page two starts at 11");
+      assert.equal(await rows.count(), 2);
+      await h.assertClean();
+    });
+  } finally { await h.context.close(); }
+}
+
+(async () => {
+  const pdf = await samplePdf();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+  try {
+    await staffChecks(browser, pdf, "manager");
+    await staffChecks(browser, pdf, "officer", "dark", true);
+    await clientTableChecks(browser, pdf, "manager");
+    await clientTableChecks(browser, pdf, "officer");
+    fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ groups: results.length, checks: results, fixturesOnly: true }, null, 2));
+    console.log(`Passed ${results.length} Records/pagination/palette browser groups; all APIs intercepted.`);
+  } finally { await browser.close(); }
+})().catch((error) => { console.error(error); process.exitCode = 1; });

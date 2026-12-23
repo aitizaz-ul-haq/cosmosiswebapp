@@ -1,8 +1,5 @@
-.verification-table .management-row-actions { flex-wrap: wrap; gap: 6px; }
+.verification-table .management-row-actions { flex-wrap: nowrap; gap: 6px; }
 .verification-table .management-row-action { white-space: nowrap; }
-.verification-client-name { display: grid; gap: 3px; min-width: 0; }
-.verification-client-name small { color: var(--mk-slate, #6d7692); font-size: 12px; }
-.verification-status-filter select { width: 100%; min-width: 190px; padding: 11px 30px 11px 12px; border: 1px solid #e6e9f1; border-radius: 10px; background: #fff; color: #6d7692; font: inherit; font-size: 13px; }
 .verification-load-error { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%; color: #c13737; }
 .verification-notice { padding: 12px 16px; border-radius: 10px; color: #14896c; background: #e3f8f2; font-size: 13px; }
 .verification-report-overlay .mk-card { max-width: 1200px; width: min(1200px, calc(100vw - 32px)); }
@@ -17,13 +14,13 @@
 .verification-document small { color: var(--mk-slate); font-size: 12px; }
 .verification-document .mk-btn { flex: none; }
 .verification-review-status { margin-top: 16px; }
+.verification-remarks-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; color: var(--mk-slate); font-size: 12px; }
 .verification-history { display: grid; gap: 12px; }
 .verification-history details { min-width: 0; border: 1px solid var(--mk-card-line); border-radius: 10px; padding: 12px; }
 .verification-history summary { cursor: pointer; color: var(--mk-green-deep); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .verification-history-phases { display: grid; gap: 8px; padding: 0; margin: 16px 0; list-style: none; }
 .verification-history-phases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 12px; }
 .verification-history-phases span { color: var(--mk-slate); }
-html[data-dashboard-theme="dark"] .verification-status-filter select { color: var(--dm-text, #e4e9fa); background: var(--dm-surface, #1c243c); border-color: var(--dm-line, #3c4664); }
 html[data-dashboard-theme="dark"] .verification-notice { color: #6ce4bb; background: rgba(44, 170, 133, .16); }
 html[data-dashboard-theme="dark"] .verification-load-error { color: #ffadad; }
 @media (max-width: 950px) {
@@ -36,6 +33,5 @@ html[data-dashboard-theme="dark"] .verification-load-error { color: #ffadad; }
   .verification-document { flex-wrap: wrap; }
   .verification-document > div { flex-basis: calc(100% - 40px); }
   .verification-document .mk-btn { margin-left: 32px; }
-  .verification-status-filter, .verification-status-filter select { width: 100%; min-width: 0; }
   .verification-report-overlay .mk-card { width: calc(100vw - 20px); }
 }

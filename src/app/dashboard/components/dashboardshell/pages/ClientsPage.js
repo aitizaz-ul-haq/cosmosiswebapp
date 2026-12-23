@@ -232,7 +232,9 @@ export default function ClientsPage() {
   ];
   // Workflow statuses are set by the approval flow, so they are not selectable
   const STATUS_LABEL_OPTIONS = [
-    { value: "awaiting_verification", label: "Awaiting verification" },
+    { value: "awaiting_verification", label: "IM verification" },
+    { value: "im_verification", label: "IM verification" },
+    { value: "compliance_verification", label: "Compliance verification" },
     { value: "completed", label: "Completed" },
     { value: "approval_pending", label: "Approval pending" },
     { value: "under_review", label: "Under review" },
@@ -261,7 +263,9 @@ export default function ClientsPage() {
     register: "Approved - ready to be registered by the Investment Manager",
     scheduled: "Credentials will be sent to the client at the scheduled time",
     ongoing: "Current onboarding status is In progress",
-    awaiting_verification: "Your onboarding has been submitted and is awaiting verification by your Investment Manager.",
+    awaiting_verification: "Your information is under Investment Manager verification.",
+    im_verification: "Your information is under Investment Manager verification.",
+    compliance_verification: "Your information is under Compliance Officer verification.",
     completed: "Your onboarding verification is complete.",
     on_hold: "Current onboarding status is On hold",
     cancelled: "Current onboarding status is Cancelled",
@@ -688,16 +692,6 @@ export default function ClientsPage() {
             className="management-row-action is-neutral"
           >
             <Icon name="mail" size={16} /><UiText text={"Email"} /></button>
-          {!isWorkflowStatus(row?.original?.status) && !["awaiting_verification", "completed"].includes(row?.original?.status) && (
-            <button
-              type="button"
-              onClick={() => openEditModal(row?.original)}
-              title={tUi("Edit client details")}
-              data-log-title={`Edit Client button clicked: ${row?.original?.fullName || row?.original?.username || row?.original?._id}`}
-              className="management-row-action is-edit"
-            >
-              <Icon name="pencil" size={16} /><UiText text={"Edit"} /></button>
-          )}
           <button
             type="button"
             onClick={() => openInfoModal(row?.original)}
@@ -714,6 +708,16 @@ export default function ClientsPage() {
             className="management-row-action is-danger"
           >
             <Icon name="trash" size={16} /><UiText text={"Delete"} /></button>
+          {!isWorkflowStatus(row?.original?.status) && !["awaiting_verification", "im_verification", "compliance_verification", "completed"].includes(row?.original?.status) && (
+            <button
+              type="button"
+              onClick={() => openEditModal(row?.original)}
+              title={tUi("Edit client details")}
+              data-log-title={`Edit Client button clicked: ${row?.original?.fullName || row?.original?.username || row?.original?._id}`}
+              className="management-row-action is-edit"
+            >
+              <Icon name="pencil" size={16} /><UiText text={"Edit"} /></button>
+          )}
         </div>
       ),
     },

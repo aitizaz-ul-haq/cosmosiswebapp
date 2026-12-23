@@ -20,7 +20,7 @@ import "./styles/generictable.css";
 import "./styles/submissions.css";
 
 // Same clients as the Onboarding status page: those actively going through onboarding.
-const ENGAGED_STATUSES = new Set(["ongoing", "on_hold", "cancelled", "awaiting_verification", "completed"]);
+const ENGAGED_STATUSES = new Set(["ongoing", "on_hold", "cancelled", "awaiting_verification", "im_verification", "compliance_verification", "completed"]);
 const FILTERABLE_FIELDS = ["username", "status", "phase"];
 const FILTER_COLUMNS = [
   { accessorKey: "username", header: "Client" },
@@ -184,7 +184,7 @@ function SubmissionAccordion({ row, open, onToggle, onView }) {
   );
 }
 
-export default function SubmissionsPage({ onCancel }) {
+export default function SubmissionsPage({ onCancel, selectedProfileId = "", onShowAll }) {
   const { t: tUi } = useTranslation();
   const { user } = useUser();
   const pageSize = getDashboardPageSize(user?.role);
@@ -211,10 +211,11 @@ export default function SubmissionsPage({ onCancel }) {
   const rows = useMemo(
     () =>
       clients
+        .filter((client) => !selectedProfileId || getRowId(client) === selectedProfileId)
         .filter((c) => ENGAGED_STATUSES.has(c.status || "ongoing"))
         .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
         .map(toRow),
-    [clients]
+    [clients, selectedProfileId]
   );
 
   const filteredRows = useMemo(() => {
@@ -261,6 +262,7 @@ export default function SubmissionsPage({ onCancel }) {
       <div className="sub-protected-content" aria-hidden={!unlocked} inert={!unlocked ? "" : undefined}>
         <div className="sub-toolbar">
           <ManagementTableToolbar
+            customFilters={selectedProfileId && <button type="button" className="management-row-action is-neutral" onClick={onShowAll}><UiText text="Show all clients" /></button>}
             title={sectionTitle}
             columns={isComplianceOfficer ? COMPLIANCE_FILTER_COLUMNS : FILTER_COLUMNS}
             filterField={filterField}

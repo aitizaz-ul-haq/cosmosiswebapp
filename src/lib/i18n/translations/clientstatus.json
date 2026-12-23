@@ -1,0 +1,211 @@
+{
+  "Onboarding on hold": [
+    "Onboarding pausiert",
+    "Intégration en attente",
+    "Incorporación en espera",
+    "Onboarding in sospeso",
+    "Wdrożenie wstrzymane",
+    "Onboarding in de wacht",
+    "Integração em espera",
+    "Onboarding pausad",
+    "Müşteri kabulü beklemede"
+  ],
+  "Onboarding cancelled": [
+    "Onboarding storniert",
+    "Intégration annulée",
+    "Incorporación cancelada",
+    "Onboarding annullato",
+    "Wdrożenie anulowane",
+    "Onboarding geannuleerd",
+    "Integração cancelada",
+    "Onboarding avbruten",
+    "Müşteri kabulü iptal edildi"
+  ],
+  "Onboarding complete": [
+    "Onboarding abgeschlossen",
+    "Intégration terminée",
+    "Incorporación completada",
+    "Onboarding completato",
+    "Wdrożenie zakończone",
+    "Onboarding voltooid",
+    "Integração concluída",
+    "Onboarding slutförd",
+    "Müşteri kabulü tamamlandı"
+  ],
+  "Your onboarding has been put on hold. Please contact your Investment Manager.": [
+    "Ihr Onboarding wurde pausiert. Bitte wenden Sie sich an Ihren Investmentmanager.",
+    "Votre intégration a été mise en attente. Veuillez contacter votre gestionnaire d’investissement.",
+    "Su incorporación se ha puesto en espera. Contacte con su gestor de inversiones.",
+    "Il tuo onboarding è stato sospeso. Contatta il tuo gestore degli investimenti.",
+    "Twoje wdrożenie zostało wstrzymane. Skontaktuj się z zarządzającym inwestycjami.",
+    "Uw onboarding is in de wacht gezet. Neem contact op met uw beleggingsbeheerder.",
+    "A sua integração foi colocada em espera. Contacte o seu gestor de investimentos.",
+    "Din onboarding har pausats. Kontakta din investeringsförvaltare.",
+    "Müşteri kabulünüz beklemeye alındı. Lütfen yatırım yöneticinizle iletişime geçin."
+  ],
+  "Your onboarding has been cancelled. Please contact your Investment Manager.": [
+    "Ihr Onboarding wurde storniert. Bitte wenden Sie sich an Ihren Investmentmanager.",
+    "Votre intégration a été annulée. Veuillez contacter votre gestionnaire d’investissement.",
+    "Su incorporación se ha cancelado. Contacte con su gestor de inversiones.",
+    "Il tuo onboarding è stato annullato. Contatta il tuo gestore degli investimenti.",
+    "Twoje wdrożenie zostało anulowane. Skontaktuj się z zarządzającym inwestycjami.",
+    "Uw onboarding is geannuleerd. Neem contact op met uw beleggingsbeheerder.",
+    "A sua integração foi cancelada. Contacte o seu gestor de investimentos.",
+    "Din onboarding har avbrutits. Kontakta din investeringsförvaltare.",
+    "Müşteri kabulünüz iptal edildi. Lütfen yatırım yöneticinizle iletişime geçin."
+  ],
+  "Your information and documents are under Investment Manager verification. Please wait while your submission is reviewed.": [
+    "Ihre Angaben und Dokumente werden von Ihrem Investmentmanager geprüft. Bitte warten Sie, während Ihre Einreichung geprüft wird.",
+    "Vos informations et documents sont en cours de vérification par votre gestionnaire d’investissement. Veuillez patienter pendant l’examen de votre dossier.",
+    "Su información y documentos están siendo verificados por su gestor de inversiones. Espere mientras se revisa su solicitud.",
+    "Le tue informazioni e i tuoi documenti sono in fase di verifica da parte del gestore degli investimenti. Attendi mentre la tua richiesta viene esaminata.",
+    "Twoje informacje i dokumenty są weryfikowane przez zarządzającego inwestycjami. Poczekaj na sprawdzenie zgłoszenia.",
+    "Uw gegevens en documenten worden gecontroleerd door uw beleggingsbeheerder. Wacht terwijl uw indiening wordt beoordeeld.",
+    "As suas informações e documentos estão a ser verificados pelo gestor de investimentos. Aguarde enquanto a sua submissão é analisada.",
+    "Dina uppgifter och dokument verifieras av investeringsförvaltaren. Vänta medan din ansökan granskas.",
+    "Bilgileriniz ve belgeleriniz yatırım yöneticisi tarafından doğrulanıyor. Başvurunuz incelenirken lütfen bekleyin."
+  ],
+  "Your information and documents are under Compliance Officer verification. Please wait while your submission is reviewed.": [
+    "Ihre Angaben und Dokumente werden vom Compliance-Beauftragten geprüft. Bitte warten Sie, während Ihre Einreichung geprüft wird.",
+    "Vos informations et documents sont en cours de vérification par le responsable de la conformité. Veuillez patienter pendant l’examen de votre dossier.",
+    "Su información y documentos están siendo verificados por el responsable de cumplimiento. Espere mientras se revisa su solicitud.",
+    "Le tue informazioni e i tuoi documenti sono in fase di verifica da parte del responsabile della conformità. Attendi mentre la tua richiesta viene esaminata.",
+    "Twoje informacje i dokumenty są weryfikowane przez specjalistę ds. zgodności. Poczekaj na sprawdzenie zgłoszenia.",
+    "Uw gegevens en documenten worden gecontroleerd door de compliancefunctionaris. Wacht terwijl uw indiening wordt beoordeeld.",
+    "As suas informações e documentos estão a ser verificados pelo responsável de conformidade. Aguarde enquanto a sua submissão é analisada.",
+    "Dina uppgifter och dokument verifieras av regelefterlevnadsansvarig. Vänta medan din ansökan granskas.",
+    "Bilgileriniz ve belgeleriniz uyum yetkilisi tarafından doğrulanıyor. Başvurunuz incelenirken lütfen bekleyin."
+  ],
+  "Your onboarding is complete. Your information and documents have been verified.": [
+    "Ihr Onboarding ist abgeschlossen. Ihre Angaben und Dokumente wurden geprüft.",
+    "Votre intégration est terminée. Vos informations et documents ont été vérifiés.",
+    "Su incorporación está completa. Su información y documentos han sido verificados.",
+    "Il tuo onboarding è completo. Le tue informazioni e i tuoi documenti sono stati verificati.",
+    "Twoje wdrożenie zostało zakończone. Twoje informacje i dokumenty zostały zweryfikowane.",
+    "Uw onboarding is voltooid. Uw gegevens en documenten zijn geverifieerd.",
+    "A sua integração está concluída. As suas informações e documentos foram verificados.",
+    "Din onboarding är slutförd. Dina uppgifter och dokument har verifierats.",
+    "Müşteri kabulünüz tamamlandı. Bilgileriniz ve belgeleriniz doğrulandı."
+  ],
+  "You can review and update your answers in Submitted Information. Saved changes update your PDF and return onboarding to IM verification.": [
+    "Sie können Ihre Antworten unter Eingereichte Informationen prüfen und ändern. Gespeicherte Änderungen aktualisieren Ihr PDF und setzen das Onboarding zur IM-Prüfung zurück.",
+    "Vous pouvez consulter et modifier vos réponses dans Informations soumises. Les modifications enregistrées actualisent votre PDF et relancent la vérification du gestionnaire d’investissement.",
+    "Puede revisar y actualizar sus respuestas en Información enviada. Los cambios guardados actualizan el PDF y devuelven la incorporación a la verificación del gestor de inversiones.",
+    "Puoi rivedere e aggiornare le risposte in Informazioni inviate. Le modifiche salvate aggiornano il PDF e riportano l’onboarding alla verifica del gestore degli investimenti.",
+    "Możesz przeglądać i zmieniać odpowiedzi w Przesłanych informacjach. Zapisane zmiany aktualizują PDF i przywracają weryfikację przez zarządzającego inwestycjami.",
+    "U kunt uw antwoorden bekijken en bijwerken in Ingediende informatie. Opgeslagen wijzigingen werken uw PDF bij en zetten de onboarding terug naar verificatie door de beleggingsbeheerder.",
+    "Pode rever e atualizar as respostas em Informações submetidas. As alterações guardadas atualizam o PDF e devolvem a integração à verificação pelo gestor de investimentos.",
+    "Du kan granska och uppdatera dina svar i Inskickade uppgifter. Sparade ändringar uppdaterar PDF-filen och återställer onboarding till verifiering av investeringsförvaltaren.",
+    "Yanıtlarınızı Gönderilen Bilgiler bölümünde inceleyip güncelleyebilirsiniz. Kaydedilen değişiklikler PDF dosyanızı günceller ve müşteri kabulünü yatırım yöneticisi doğrulamasına döndürür."
+  ],
+  "Your saved status, current phase, completed phases, progress and last updated date. Final submission shows IM verification, followed by Compliance verification. Onboarding is complete after both reviews.": [
+    "Ihr gespeicherter Status, die aktuelle Phase, abgeschlossene Phasen, der Fortschritt und das letzte Aktualisierungsdatum. Nach der endgültigen Einreichung folgen IM-Prüfung und Compliance-Prüfung. Das Onboarding ist nach beiden Prüfungen abgeschlossen.",
+    "Votre statut enregistré, la phase actuelle, les phases terminées, la progression et la dernière mise à jour. Après l’envoi final suivent la vérification du gestionnaire d’investissement puis celle de la conformité. L’intégration est terminée après les deux examens.",
+    "Su estado guardado, fase actual, fases completadas, progreso y última actualización. Tras el envío final se realiza la verificación del gestor de inversiones y después la de cumplimiento. La incorporación finaliza tras ambas revisiones.",
+    "Stato salvato, fase attuale, fasi completate, avanzamento e ultimo aggiornamento. Dopo l’invio finale seguono la verifica del gestore degli investimenti e quella della conformità. L’onboarding termina dopo entrambe le revisioni.",
+    "Zapisany status, bieżący etap, ukończone etapy, postęp i ostatnia aktualizacja. Po ostatecznym przesłaniu następuje weryfikacja przez zarządzającego inwestycjami, a następnie zgodności. Wdrożenie kończy się po obu przeglądach.",
+    "Uw opgeslagen status, huidige fase, voltooide fasen, voortgang en laatste wijzigingsdatum. Na definitieve indiening volgen verificatie door de beleggingsbeheerder en complianceverificatie. De onboarding is voltooid na beide controles.",
+    "O estado guardado, fase atual, fases concluídas, progresso e última atualização. Após a submissão final seguem-se a verificação pelo gestor de investimentos e a de conformidade. A integração termina após ambas as análises.",
+    "Din sparade status, aktuell fas, slutförda faser, framsteg och senaste uppdatering. Efter slutlig inlämning följer verifiering av investeringsförvaltaren och sedan regelefterlevnad. Onboarding är slutförd efter båda granskningarna.",
+    "Kaydedilmiş durum, geçerli aşama, tamamlanan aşamalar, ilerleme ve son güncelleme tarihi. Son gönderimden sonra yatırım yöneticisi doğrulaması ve ardından uyum doğrulaması yapılır. Müşteri kabulü her iki inceleme sonrasında tamamlanır."
+  ],
+  "Onboarding status notices": [
+    "Hinweise zum Onboarding-Status",
+    "Messages de statut d’intégration",
+    "Avisos del estado de incorporación",
+    "Avvisi sullo stato dell’onboarding",
+    "Powiadomienia o statusie wdrożenia",
+    "Onboardingstatusmeldingen",
+    "Avisos de estado da integração",
+    "Meddelanden om onboardingstatus",
+    "Müşteri kabulü durum bildirimleri"
+  ],
+  "Read the centered status notice and choose Contact Investment Manager for help. The sidebar remains available while the onboarding page is blurred.": [
+    "Lesen Sie den mittigen Statushinweis und wählen Sie Investmentmanager kontaktieren, um Hilfe zu erhalten. Die Seitenleiste bleibt verfügbar, während die Onboarding-Seite unscharf ist.",
+    "Lisez le message de statut au centre et choisissez Contacter le gestionnaire d’investissement pour obtenir de l’aide. La barre latérale reste accessible lorsque la page d’intégration est floutée.",
+    "Lea el aviso de estado central y elija Contactar con el gestor de inversiones para obtener ayuda. La barra lateral sigue disponible mientras la página de incorporación está desenfocada.",
+    "Leggi l’avviso di stato al centro e scegli Contatta il gestore degli investimenti per assistenza. La barra laterale rimane disponibile mentre la pagina di onboarding è sfocata.",
+    "Przeczytaj powiadomienie na środku i wybierz Kontakt z zarządzającym inwestycjami, aby uzyskać pomoc. Pasek boczny pozostaje dostępny, gdy strona wdrożenia jest rozmyta.",
+    "Lees de statusmelding in het midden en kies Contact opnemen met beleggingsbeheerder voor hulp. De zijbalk blijft beschikbaar terwijl de onboardingpagina vervaagd is.",
+    "Leia o aviso de estado ao centro e escolha Contactar gestor de investimentos para obter ajuda. A barra lateral continua disponível enquanto a página de integração está desfocada.",
+    "Läs statusmeddelandet i mitten och välj Kontakta investeringsförvaltare för hjälp. Sidofältet förblir tillgängligt medan onboardingsidan är suddig.",
+    "Ortadaki durum bildirimini okuyun ve yardım için Yatırım Yöneticisiyle İletişime Geç seçeneğini seçin. Müşteri kabulü sayfası bulanıkken kenar çubuğu kullanılabilir kalır."
+  ],
+  "On hold uses a yellow warning, Cancelled a red cross, IM verification a green hourglass, Compliance verification a purple officer, and completed onboarding a green tick.": [
+    "Pausiert zeigt eine gelbe Warnung, Storniert ein rotes Kreuz, IM-Prüfung eine grüne Sanduhr, Compliance-Prüfung einen violetten Beauftragten und abgeschlossenes Onboarding ein grünes Häkchen.",
+    "En attente affiche un avertissement jaune, Annulé une croix rouge, la vérification du gestionnaire un sablier vert, celle de la conformité un responsable violet et l’intégration terminée une coche verte.",
+    "En espera usa una advertencia amarilla, Cancelado una cruz roja, la verificación del gestor un reloj de arena verde, la de cumplimiento un responsable morado y la incorporación completa una marca verde.",
+    "In sospeso usa un avviso giallo, Annullato una croce rossa, la verifica del gestore una clessidra verde, la verifica della conformità un responsabile viola e l’onboarding completato una spunta verde.",
+    "Wstrzymane ma żółte ostrzeżenie, Anulowane czerwony krzyżyk, weryfikacja zarządzającego zieloną klepsydrę, weryfikacja zgodności fioletową postać, a ukończone wdrożenie zielony znacznik.",
+    "In de wacht toont een gele waarschuwing, Geannuleerd een rood kruis, verificatie door de beleggingsbeheerder een groene zandloper, complianceverificatie een paarse functionaris en voltooide onboarding een groen vinkje.",
+    "Em espera usa um aviso amarelo, Cancelado uma cruz vermelha, a verificação do gestor uma ampulheta verde, a de conformidade um responsável roxo e a integração concluída um visto verde.",
+    "Pausad visar en gul varning, Avbruten ett rött kryss, förvaltarverifiering ett grönt timglas, regelefterlevnad en lila tjänsteman och slutförd onboarding en grön bock.",
+    "Beklemede sarı uyarı, İptal edildi kırmızı çarpı, yatırım yöneticisi doğrulaması yeşil kum saati, uyum doğrulaması mor yetkili ve tamamlanan müşteri kabulü yeşil onay işareti kullanır."
+  ],
+  "Choose Contact Investment Manager on the onboarding status notice or inside a phase to open your email application. Write and send your message there.": [
+    "Wählen Sie im Onboarding-Statushinweis oder in einer Phase Investmentmanager kontaktieren, um Ihr E-Mail-Programm zu öffnen. Schreiben und senden Sie Ihre Nachricht dort.",
+    "Choisissez Contacter le gestionnaire d’investissement dans le message de statut ou une phase pour ouvrir votre messagerie. Rédigez et envoyez votre message dans celle-ci.",
+    "Elija Contactar con el gestor de inversiones en el aviso de estado o dentro de una fase para abrir su correo. Escriba y envíe allí su mensaje.",
+    "Scegli Contatta il gestore degli investimenti nell’avviso di stato o in una fase per aprire l’app email. Scrivi e invia lì il messaggio.",
+    "Wybierz Kontakt z zarządzającym inwestycjami w powiadomieniu o statusie lub w etapie, aby otworzyć pocztę. Napisz i wyślij tam wiadomość.",
+    "Kies Contact opnemen met beleggingsbeheerder in de statusmelding of binnen een fase om uw e-mailprogramma te openen. Schrijf en verstuur uw bericht daar.",
+    "Escolha Contactar gestor de investimentos no aviso de estado ou numa fase para abrir o seu email. Escreva e envie a mensagem nessa aplicação.",
+    "Välj Kontakta investeringsförvaltare i statusmeddelandet eller i en fas för att öppna e-postprogrammet. Skriv och skicka meddelandet där.",
+    "E-posta uygulamanızı açmak için durum bildiriminde veya bir aşamada Yatırım Yöneticisiyle İletişime Geç seçeneğini seçin. Mesajınızı orada yazıp gönderin."
+  ],
+  "Your assigned Investment Manager's email address. The button is disabled when their email is unavailable.": [
+    "Die E-Mail-Adresse Ihres zugewiesenen Investmentmanagers. Ist diese nicht verfügbar, ist die Schaltfläche deaktiviert.",
+    "L’adresse email de votre gestionnaire d’investissement attitré. Le bouton est désactivé si son adresse est indisponible.",
+    "La dirección de correo de su gestor de inversiones asignado. El botón se desactiva si no está disponible.",
+    "L’indirizzo email del gestore degli investimenti assegnato. Il pulsante è disattivato quando l’email non è disponibile.",
+    "Adres email przypisanego zarządzającego inwestycjami. Przycisk jest wyłączony, gdy adres jest niedostępny.",
+    "Het e-mailadres van uw toegewezen beleggingsbeheerder. De knop is uitgeschakeld als het adres niet beschikbaar is.",
+    "O endereço de email do gestor de investimentos atribuído. O botão é desativado quando o email não está disponível.",
+    "Din tilldelade investeringsförvaltares e-postadress. Knappen är inaktiverad om adressen saknas.",
+    "Atanmış yatırım yöneticinizin e-posta adresi. Adres mevcut değilse düğme devre dışıdır."
+  ],
+  "Choose Edit in a phase window to update saved answers. Contact Investment Manager opens your email app.": [
+    "Wählen Sie im Phasenfenster Bearbeiten, um gespeicherte Antworten zu ändern. Investmentmanager kontaktieren öffnet Ihr E-Mail-Programm.",
+    "Choisissez Modifier dans la fenêtre d’une phase pour actualiser vos réponses. Contacter le gestionnaire d’investissement ouvre votre messagerie.",
+    "Elija Editar en la ventana de una fase para actualizar las respuestas guardadas. Contactar con el gestor de inversiones abre su correo.",
+    "Scegli Modifica nella finestra di una fase per aggiornare le risposte salvate. Contatta il gestore degli investimenti apre l’app email.",
+    "Wybierz Edytuj w oknie etapu, aby zmienić zapisane odpowiedzi. Kontakt z zarządzającym inwestycjami otwiera pocztę.",
+    "Kies Bewerken in een fasevenster om opgeslagen antwoorden bij te werken. Contact opnemen met beleggingsbeheerder opent uw e-mailprogramma.",
+    "Escolha Editar na janela de uma fase para atualizar as respostas guardadas. Contactar gestor de investimentos abre o seu email.",
+    "Välj Redigera i ett fasfönster för att uppdatera sparade svar. Kontakta investeringsförvaltare öppnar e-postprogrammet.",
+    "Kaydedilmiş yanıtları güncellemek için aşama penceresinde Düzenle seçeneğini seçin. Yatırım Yöneticisiyle İletişime Geç e-posta uygulamanızı açar."
+  ],
+  "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to IM verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.": [
+    "Nach der endgültigen Einreichung bleiben Uploads schreibgeschützt und eingereichte Unterlagen lesbar. Sie können Antworten bearbeiten; gespeicherte Änderungen setzen den Status auf IM-Prüfung zurück, während frühere Abschlussberichte erhalten bleiben. Pausiert oder Storniert sperrt den Zugriff; wenden Sie sich an Ihren Investmentmanager.",
+    "Après l’envoi final, les fichiers restent en lecture seule et les informations soumises consultables. Vous pouvez modifier les réponses ; les changements enregistrés rétablissent Vérification du gestionnaire d’investissement et les rapports finaux précédents sont conservés. En attente ou Annulé bloque l’accès ; contactez votre gestionnaire d’investissement.",
+    "Tras el envío final, los archivos siguen siendo de solo lectura y los registros enviados pueden consultarse. Puede editar las respuestas; los cambios guardados devuelven el estado a Verificación del gestor de inversiones y conservan los informes finales anteriores. En espera o Cancelado bloquea el acceso; contacte con su gestor de inversiones.",
+    "Dopo l’invio finale, i file restano di sola lettura e i dati inviati consultabili. Puoi modificare le risposte; le modifiche salvate ripristinano Verifica del gestore degli investimenti, conservando i precedenti rapporti finali. In sospeso o Annullato blocca l’accesso; contatta il gestore degli investimenti per assistenza.",
+    "Po ostatecznym przesłaniu pliki pozostają tylko do odczytu, a przesłane dane można przeglądać. Możesz edytować odpowiedzi; zapisane zmiany przywracają status Weryfikacja zarządzającego inwestycjami, zachowując poprzednie raporty końcowe. Wstrzymane lub Anulowane blokuje dostęp; poproś zarządzającego inwestycjami o pomoc.",
+    "Na de definitieve indiening blijven uploads alleen-lezen en ingediende gegevens zichtbaar. U kunt antwoorden bewerken; opgeslagen wijzigingen herstellen Verificatie door de beleggingsbeheerder en eerdere definitieve rapporten blijven bewaard. In de wacht of Geannuleerd blokkeert de toegang; vraag uw beleggingsbeheerder om hulp.",
+    "Após a submissão final, os ficheiros permanecem apenas de leitura e os registos submetidos podem ser consultados. Pode editar respostas; as alterações guardadas repõem Verificação pelo gestor de investimentos e os relatórios finais anteriores são preservados. Em espera ou Cancelado bloqueia o acesso; contacte o gestor de investimentos.",
+    "Efter slutlig inlämning är uppladdningar skrivskyddade och inskickade uppgifter kan läsas. Du kan redigera svar; sparade ändringar återställer Verifiering av investeringsförvaltaren och tidigare slutrapporter bevaras. Pausad eller Avbruten blockerar åtkomsten; kontakta din investeringsförvaltare för hjälp.",
+    "Son gönderimden sonra yüklemeler salt okunur kalır ve gönderilmiş kayıtlar görüntülenebilir. Yanıtları düzenleyebilirsiniz; kaydedilen değişiklikler durumu Yatırım yöneticisi doğrulaması olarak değiştirir ve önceki nihai raporlar korunur. Beklemede veya İptal edildi erişimi engeller; yatırım yöneticinizden yardım isteyin."
+  ],
+  "Save Changes updates your form and PDF together. Moving to another subsection also saves your changes. Saved changes return your onboarding to IM verification. Cancel discards unsaved changes.": [
+    "Änderungen speichern aktualisiert Ihr Formular und PDF zusammen. Der Wechsel zu einem anderen Unterabschnitt speichert Ihre Änderungen ebenfalls. Gespeicherte Änderungen setzen Ihr Onboarding auf IM-Prüfung zurück. Abbrechen verwirft ungespeicherte Änderungen.",
+    "Enregistrer les modifications met à jour le formulaire et le PDF ensemble. Changer de sous-section enregistre aussi vos modifications. Les modifications enregistrées rétablissent Vérification du gestionnaire d’investissement. Annuler abandonne les modifications non enregistrées.",
+    "Guardar cambios actualiza el formulario y el PDF juntos. Cambiar de subsección también guarda los cambios. Los cambios guardados devuelven la incorporación a Verificación del gestor de inversiones. Cancelar descarta los cambios sin guardar.",
+    "Salva modifiche aggiorna insieme modulo e PDF. Anche il passaggio a un’altra sottosezione salva le modifiche. Le modifiche salvate riportano l’onboarding a Verifica del gestore degli investimenti. Annulla elimina le modifiche non salvate.",
+    "Zapisz zmiany aktualizuje formularz i PDF razem. Przejście do innej podsekcji również zapisuje zmiany. Zapisane zmiany przywracają status Weryfikacja zarządzającego inwestycjami. Anuluj odrzuca niezapisane zmiany.",
+    "Wijzigingen opslaan werkt uw formulier en PDF samen bij. Naar een andere subsectie gaan slaat uw wijzigingen ook op. Opgeslagen wijzigingen zetten uw onboarding terug op Verificatie door de beleggingsbeheerder. Annuleren verwijdert niet-opgeslagen wijzigingen.",
+    "Guardar alterações atualiza o formulário e o PDF em conjunto. Mudar de subsecção também guarda as alterações. As alterações guardadas repõem a integração em Verificação pelo gestor de investimentos. Cancelar descarta alterações não guardadas.",
+    "Spara ändringar uppdaterar formuläret och PDF-filen tillsammans. Att byta underavsnitt sparar också ändringarna. Sparade ändringar återställer onboarding till Verifiering av investeringsförvaltaren. Avbryt förkastar osparade ändringar.",
+    "Değişiklikleri Kaydet, formunuzu ve PDF dosyasını birlikte günceller. Başka bir alt bölüme geçmek de değişikliklerinizi kaydeder. Kaydedilen değişiklikler durumu Yatırım yöneticisi doğrulaması olarak değiştirir. İptal, kaydedilmemiş değişiklikleri siler."
+  ],
+  "Your onboarding is complete.": [
+    "Ihr Onboarding ist abgeschlossen.",
+    "Votre intégration est terminée.",
+    "Su incorporación está completa.",
+    "Il tuo onboarding è completo.",
+    "Twoje wdrożenie zostało zakończone.",
+    "Uw onboarding is voltooid.",
+    "A sua integração está concluída.",
+    "Din onboarding är slutförd.",
+    "Müşteri kabulünüz tamamlandı."
+  ]
+}

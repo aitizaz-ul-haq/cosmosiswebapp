@@ -301,7 +301,7 @@ function DocumentSelection({ client, documents, selectedId, onSelect, onOpen }) 
   </>;
 }
 
-export default function SubmittedDocumentsPage({ onCancel }) {
+export default function SubmittedDocumentsPage({ onCancel, selectedProfileId = "", onShowAll }) {
   const { t: tUi } = useTranslation();
   const { user } = useUser();
   const identity = `${user?.role || ""}:${user?.companyId || ""}:${user?.id || user?._id || ""}`;
@@ -323,7 +323,7 @@ export default function SubmittedDocumentsPage({ onCancel }) {
   const [filterField, setFilterField] = useState("all");
   const [filterValue, setFilterValue] = useState("");
   const returnFocus = useRef(null);
-  const visibleClients = unlocked && loadedFor === identity ? clients : [];
+  const visibleClients = unlocked && loadedFor === identity ? clients.filter((client) => isClient || !selectedProfileId || clientId(client) === selectedProfileId) : [];
   const reviewClient = isClient ? visibleClients[0] : visibleClients.find((client) => clientId(client) === reviewId);
   const viewedDocument = reviewClient?.documents?.find((document) => document.id === viewingId);
   const activeModal = reviewedModalKey(isClient && !viewedDocument ? null : reviewClient, viewedDocument);
@@ -445,7 +445,7 @@ export default function SubmittedDocumentsPage({ onCancel }) {
           {loading || loadedFor !== identity ? <p className="submitted-documents-notice" role="status"><UiText text={"Loading..."} /></p>
             : reviewClient && <DocumentSelection client={reviewClient} documents={filteredDocuments} selectedId={selectedId} onOpen={openOwnDocument} />}
         </div>
-      </TablePageLayout> : <GenericTable title="Submitted Documents" description="Review your clients’ uploaded documents and the storage they use." className="submitted-documents-page" data={visibleClients} columns={columns} filterableFields={["clientName", "documentCount", "storage"]} loading={unlocked && (loading || loadedFor !== identity)} disableRowModal />}
+      </TablePageLayout> : <GenericTable title="Submitted Documents" description="Review your clients’ uploaded documents and the storage they use." className="submitted-documents-page" data={visibleClients} columns={columns} filterableFields={["clientName", "documentCount", "storage"]} loading={unlocked && (loading || loadedFor !== identity)} disableRowModal filtersSlot={selectedProfileId && <button type="button" className="management-row-action is-neutral" onClick={onShowAll}><UiText text="Show all clients" /></button>} />}
     </div>
     {!unlocked && <PassKeyGate key={identity} section="documents" showKeypadOnDefault={user?.role === "rm"} onVerified={() => setVerifiedFor(identity)} onCancel={onCancel} sectionLabel="Submitted Documents" />}
     {!isClient && reviewClient && !viewedDocument && <DocumentReviewModal client={reviewClient} selectedId={selectedId} onSelect={setSelectedId} onView={openDocument} onClose={closeReview} />}

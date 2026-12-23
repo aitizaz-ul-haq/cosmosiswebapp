@@ -8,7 +8,7 @@ import { FilledPdfError, commitFilledOnboardingPdf, filledPdfBindingCurrent, pre
 import { loadFilledPdfBranding } from "./pdfBranding";
 import { filledFormDocument } from "./filledFormDocument";
 
-const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status onboardingType onboarding documents.uploads accountHolders.isJoint +onboardingForms +onboardingVerification +onboardingVerificationHistory";
+const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status onboardingType onboarding documents.uploads accountHolders.isJoint +onboardingForms +onboardingVerification +onboardingVerificationHistory +onboardingImVerification +onboardingImVerificationHistory";
 const id = (value) => String(value?._id || value || "");
 const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 const dateString = (value) => value && Number.isFinite(new Date(value).getTime()) ? new Date(value).toISOString() : null;
@@ -21,24 +21,24 @@ const unavailable = () => fail("The complete submitted onboarding form and its d
 
 export function validateVerificationInput(body) {
   if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => !["profileId", "revision", "remarks", "requestId"].includes(key))) {
-    fail("Only the client, saved revision, final remarks and request ID may be submitted.");
+    fail("Only the client, saved revision, verification remarks and request ID may be submitted.");
   }
   if (!validId(body.profileId)) fail("A valid client profile is required.");
   if (!Number.isSafeInteger(body.revision) || body.revision < 0) fail("A valid saved revision is required.");
-  if (!requestIdValid(body.requestId)) fail("A valid completion request ID is required.");
-  if (typeof body.remarks !== "string" || !body.remarks.trim()) fail("Enter your final onboarding remarks.");
+  if (!requestIdValid(body.requestId)) fail("A valid verification request ID is required.");
+  if (typeof body.remarks !== "string" || !body.remarks.trim()) fail("Enter your verification remarks.");
   const remarks = body.remarks.trim();
-  if (remarks.length > 10000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(remarks)) fail("Final remarks must be valid text of no more than 10,000 characters.");
+  if (remarks.length > 10000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(remarks)) fail("Verification remarks must be valid text of no more than 10,000 characters.");
   return { profileId: body.profileId.toLowerCase(), revision: body.revision, requestId: body.requestId.toLowerCase(), remarks };
 }
 
 async function currentAccount(actor) {
   return User.findOne({ _id: actor.id, companyId: actor.companyId, role: actor.role, isActive: { $ne: false } }).select("_id role companyId fullName username email").lean();
 }
-async function verificationAccount(req, write = false) {
+async function verificationAccount(req) {
   const claims = verifyToken(req);
   if (!claims) fail("Unauthorized", 401, "VERIFICATION_UNAUTHORIZED");
-  if (!(write ? claims.role === "rm" : ["rm", "supervisor"].includes(claims.role)) || !validId(claims.id) || !validId(claims.companyId)) fail("Forbidden", 403, "VERIFICATION_FORBIDDEN");
+  if (!["rm", "supervisor"].includes(claims.role) || !validId(claims.id) || !validId(claims.companyId)) fail("Forbidden", 403, "VERIFICATION_FORBIDDEN");
   const actor = { id: claims.id.toLowerCase(), companyId: claims.companyId.toLowerCase(), role: claims.role };
   await connectToDatabase();
   const person = await currentAccount(actor);
@@ -107,12 +107,23 @@ function reportDocuments(profile, snapshot, documents) {
   }] : documents;
 }
 
+function serializeImVerification(verification) {
+  if (!verification?.requestId) return null;
+  return { requestId: verification.requestId, authorId: id(verification.authorId), authorName: verification.authorName,
+    remarks: verification.remarks, revision: verification.revision, submittedAt: dateString(verification.submittedAt),
+    createdAt: dateString(verification.verifiedAt), verifiedAt: dateString(verification.verifiedAt) };
+}
 export function serializeFinalReport(profile, report = profile.onboardingVerification) {
   if (!report?.reportId) return null;
   return {
     id: id(report.reportId), profileId: id(profile._id), title: "Final Onboarding Report", requestId: report.requestId,
     createdAt: dateString(report.completedAt), authorId: id(report.authorId), authorName: report.authorName,
-    clientName: report.clientName, remarks: report.remarks, submittedAt: dateString(report.submittedAt), revision: report.revision,
+    clientName: report.clientName, remarks: report.remarks,
+    imVerification: serializeImVerification(report.imVerification), imVerificationRemarks: report.imVerification?.remarks || "",
+    complianceVerificationRemarks: report.imVerification ? report.remarks : "",
+    complianceVerification: report.imVerification ? { remarks: report.remarks, authorId: id(report.authorId), authorName: report.authorName,
+      createdAt: dateString(report.completedAt), verifiedAt: dateString(report.completedAt) } : null,
+    submittedAt: dateString(report.submittedAt), revision: report.revision,
     onboardingType: "individual", progress: 100,
     phases: (report.phases || []).map((phase) => ({ id: phase.id, title: phase.title, completed: phase.completed === true, completedAt: dateString(phase.completedAt) })),
     documents: (report.documents || []).map((document) => ({ id: document.id, name: document.name, category: document.category, kind: document.kind,
@@ -128,18 +139,27 @@ async function peopleFor(profiles, companyId) {
   return new Map(people.map((person) => [id(person._id), person]));
 }
 
+const verificationStage = (profile) => ["awaiting_verification", "ongoing"].includes(profile.status) ? "im_verification" : profile.status;
+const currentImVerification = (profile) => {
+  const review = profile.onboardingImVerification;
+  return Boolean(review?.requestId && review.remarks?.trim() && validId(id(review.authorId)) && dateString(review.verifiedAt)
+    && review.revision === profile.onboardingForms?.revision
+    && dateString(review.submittedAt) === dateString(profile.onboardingForms?.completedSnapshot?.submittedAt));
+};
+
 export function serializeVerificationClient(profile, actor, people, verified = verificationSnapshot(profile)) {
   const person = people.get(id(profile.userId));
   if (!person || person.role !== "client") return null;
   const manager = people.get(id(profile.assignedToUserId));
   const assignedRm = manager?.role === "rm" && manager.isActive !== false ? { id: id(manager._id), name: manager.fullName || manager.username || "", email: manager.email?.trim() || "" } : null;
-  const finalReport = serializeFinalReport(profile);
-  const status = profile.status === "ongoing" ? "awaiting_verification" : profile.status;
+  const finalReport = serializeFinalReport(profile), status = verificationStage(profile);
+  const canVerify = !finalReport && (actor.role === "rm" ? assignedRm?.id === actor.id && status === "im_verification"
+    : status === "compliance_verification" && currentImVerification(profile));
   return { profileId: id(profile._id), userId: id(profile.userId), companyId: id(profile.companyId), fullName: person.fullName || person.username || "Client",
     username: person.username || "", email: person.email || "", status, assignedRm,
     onboarding: { ...verified.onboarding, ...(status === "completed" ? { status: "approved", approvedAt: dateString(profile.onboarding?.approvedAt) || finalReport?.createdAt } : {}) },
     revision: profile.onboardingForms?.revision || 0, submittedAt: dateString(verified.snapshot.submittedAt), verifiedAt: finalReport?.createdAt || null,
-    canComplete: actor.role === "rm" && assignedRm?.id === actor.id && status === "awaiting_verification" && !finalReport,
+    canVerify, canComplete: canVerify, imVerification: serializeImVerification(profile.onboardingImVerification || profile.onboardingVerification?.imVerification),
     phases: verified.phases, documents: reportDocuments(profile, verified.snapshot, verified.documents), finalReport,
     previousReports: (profile.onboardingVerificationHistory || []).map((report) => serializeFinalReport(profile, report)).filter(Boolean),
   };
@@ -147,9 +167,11 @@ export function serializeVerificationClient(profile, actor, people, verified = v
 
 export async function readOnboardingVerification(req) {
   const actor = await verificationAccount(req);
-  const params = new URL(req.url).searchParams, profileId = params.get("profileId");
+  const params = new URL(req.url).searchParams, profileId = params.get("profileId"), records = params.get("records") === "1";
   if (params.has("profileId") && !validId(profileId)) fail("A valid client profile is required.");
-  const candidates = { $or: [{ status: { $in: ["awaiting_verification", "completed"] } }, { status: "ongoing", "onboardingForms.completedSnapshot.submittedAt": { $exists: true } }] };
+  const imCandidates = { $or: [{ status: { $in: ["awaiting_verification", "im_verification"] } }, { status: "ongoing", "onboardingForms.completedSnapshot.submittedAt": { $exists: true } }] };
+  const candidates = profileId ? { $or: [imCandidates, { status: { $in: ["compliance_verification", "completed"] } }] }
+    : records ? { status: "completed" } : actor.role === "rm" ? imCandidates : { status: "compliance_verification" };
   const profiles = profileId ? [await ClientProfile.findOne({ ...verificationScope(actor, profileId.toLowerCase()), $and: [candidates] }).select(PROFILE_FIELDS).lean()].filter(Boolean)
     : await ClientProfile.find({ ...verificationScope(actor), $and: [candidates] }).select(PROFILE_FIELDS).sort({ "onboarding.submittedAt": -1, _id: -1 }).lean();
   if (profileId && !profiles.length) fail("This client is unavailable for verification.", 404, "VERIFICATION_NOT_FOUND");
@@ -158,6 +180,10 @@ export async function readOnboardingVerification(req) {
     let verified;
     try { verified = verificationSnapshot(profile); }
     catch (error) { if (profileId || !(error instanceof VerificationError)) throw error; continue; }
+    if (verificationStage(profile) === "compliance_verification" && !currentImVerification(profile)) {
+      if (profileId) unavailable();
+      continue;
+    }
     const client = serializeVerificationClient(profile, actor, people, verified);
     if (client) clients.push(client);
   }
@@ -165,32 +191,39 @@ export async function readOnboardingVerification(req) {
   return { success: true, ...(profileId ? { client: clients[0] } : { clients }), serverTime: new Date().toISOString() };
 }
 
-const sameCompletion = (profile, actor, input) => {
-  const report = profile.onboardingVerification;
-  return profile.status === "completed" && report?.requestId === input.requestId && id(report.authorId) === actor.id && report.revision === input.revision && report.remarks === input.remarks;
+const sameVerification = (profile, actor, input) => {
+  const review = actor.role === "rm" ? profile.onboardingImVerification : profile.onboardingVerification;
+  return (actor.role === "rm" ? ["compliance_verification", "completed"].includes(profile.status) && currentImVerification(profile) : profile.status === "completed")
+    && review?.requestId === input.requestId && id(review.authorId) === actor.id && review.revision === input.revision && review.remarks === input.remarks;
 };
+const verificationResult = (profile, actor, people, created = false) => ({ created, body: { success: true,
+  client: serializeVerificationClient(profile, actor, people), report: serializeFinalReport(profile), serverTime: new Date().toISOString(),
+} });
 
 export async function completeOnboardingVerification(req, body) {
-  const actor = await verificationAccount(req, true), input = validateVerificationInput(body);
+  const actor = await verificationAccount(req), input = validateVerificationInput(body);
   const profile = await ClientProfile.findOne(verificationScope(actor, input.profileId)).select(PROFILE_FIELDS).lean();
   if (!profile) fail("This client is unavailable for verification.", 404, "VERIFICATION_NOT_FOUND");
-  // Shared managers may review; only the currently assigned Investment Manager completes.
-  if (id(profile.assignedToUserId) !== actor.id) fail("Only this client's assigned Investment Manager can complete verification.", 403, "VERIFICATION_FORBIDDEN");
+  const imStage = actor.role === "rm";
+  // Shared managers may review; only the assigned manager submits the IM decision.
+  if (imStage && id(profile.assignedToUserId) !== actor.id) fail("Only this client's assigned Investment Manager can verify this submission.", 403, "VERIFICATION_FORBIDDEN");
   const people = await peopleFor([profile], actor.companyId);
-  if (sameCompletion(profile, actor, input)) {
+  if (sameVerification(profile, actor, input)) {
     try { await synchronizeFilledOnboardingPdfCurrent({ profile }); }
     catch (error) { if (error instanceof FilledPdfError) fail(error.message, error.status, error.code);throw error; }
-    return { created: false, body: { success: true, client: serializeVerificationClient(profile, actor, people), report: serializeFinalReport(profile), serverTime: new Date().toISOString() } };
+    return verificationResult(profile, actor, people);
   }
-  if ((profile.onboardingVerificationHistory || []).some((report) => report.requestId === input.requestId && id(report.authorId) === actor.id)) {
-    fail("This completion request ID belongs to an earlier report. Reload before completing verification.", 409, "VERIFICATION_CONFLICT");
+  const field = imStage ? "onboardingImVerification" : "onboardingVerification";
+  const historyField = imStage ? "onboardingImVerificationHistory" : "onboardingVerificationHistory";
+  const reused = await ClientProfile.findOne({ companyId: actor.companyId, $or: [
+    { [`${field}.authorId`]: actor.id, [`${field}.requestId`]: input.requestId },
+    { [historyField]: { $elemMatch: { authorId: actor.id, requestId: input.requestId } } },
+  ] }).select("_id").lean();
+  if (reused) fail("This verification request ID was already used. Reload before verifying this submission.", 409, "VERIFICATION_CONFLICT");
+  if (profile.onboardingVerification?.reportId || (imStage ? verificationStage(profile) !== "im_verification" : profile.status !== "compliance_verification" || !currentImVerification(profile))) {
+    fail(imStage ? "This submission is no longer awaiting IM verification." : "Investment Manager verification must be completed before Compliance Officer verification.", 409, "VERIFICATION_CONFLICT");
   }
-  const archivedRequest = await ClientProfile.findOne({ companyId: actor.companyId,
-    onboardingVerificationHistory: { $elemMatch: { authorId: actor.id, requestId: input.requestId } },
-  }).select("_id").lean();
-  if (archivedRequest) fail("This completion request ID belongs to an earlier report. Reload before completing verification.", 409, "VERIFICATION_CONFLICT");
-  if (profile.onboardingVerification?.reportId || !["awaiting_verification", "ongoing"].includes(profile.status)) fail("This onboarding verification has already been completed or is no longer available.", 409, "VERIFICATION_CONFLICT");
-  if (profile.onboardingForms?.revision !== input.revision) fail("The submitted form changed. Reload it before completing verification.", 409, "VERIFICATION_CONFLICT");
+  if (profile.onboardingForms?.revision !== input.revision) fail("The submitted form changed. Reload it before verifying.", 409, "VERIFICATION_CONFLICT");
   const verified = verificationSnapshot(profile), person = people.get(id(profile.userId));
   if (!person || person.role !== "client") fail("This client is unavailable for verification.", 404, "VERIFICATION_NOT_FOUND");
   let snapshot = verified.snapshot;
@@ -205,8 +238,11 @@ export async function completeOnboardingVerification(req, body) {
   }
   const author = await currentAccount(actor);
   if (!author) fail("Your account is unavailable.", 403, "VERIFICATION_FORBIDDEN");
-  const now = new Date(), report = { reportId: new mongoose.Types.ObjectId(), requestId: input.requestId, authorId: actor.id,
-    authorName: author.fullName?.trim() || author.username?.trim() || "Investment Manager", clientName: person.fullName || person.username || "Client",
+  const now = new Date(), authorName = author.fullName?.trim() || author.username?.trim() || (imStage ? "Investment Manager" : "Compliance Officer");
+  const review = { requestId: input.requestId, authorId: actor.id, authorName, remarks: input.remarks, revision: input.revision,
+    submittedAt: new Date(snapshot.submittedAt), verifiedAt: now };
+  const report = imStage ? null : { reportId: new mongoose.Types.ObjectId(), requestId: input.requestId, authorId: actor.id,
+    authorName, clientName: person.fullName || person.username || "Client", imVerification: profile.onboardingImVerification,
     remarks: input.remarks, revision: input.revision, submittedAt: new Date(snapshot.submittedAt), completedAt: now,
     phases: verified.phases, documents: reportDocuments(profile, snapshot, verified.documents),
   };
@@ -214,26 +250,28 @@ export async function completeOnboardingVerification(req, body) {
   let updated;
   try {
     updated = await commitFilledOnboardingPdf({ profile, document: snapshot.filledFormDocument,
-      isCommitted: (current) => sameCompletion(current, actor, input),
+      isCommitted: (current) => sameVerification(current, actor, input),
       commit: () => ClientProfile.findOneAndUpdate({
-      _id: profile._id, companyId: actor.companyId, userId: profile.userId, assignedToUserId: actor.id,
-      status: profile.status, onboardingType: profile.onboardingType || { $exists: false },
-      "onboardingForms.revision": input.revision, "onboardingForms.completedSnapshot": verified.snapshot,
-      "documents.uploads": profile.documents?.uploads || [], "onboardingVerification.reportId": { $exists: false },
-    }, { $set: {
-      status: "completed", onboardingVerification: report, "onboardingForms.completedSnapshot": snapshot,
-      "onboarding.status": "approved", "onboarding.approvedAt": now, updatedByUserId: actor.id, updatedByNameSnapshot: report.authorName,
-    } }, { new: true, runValidators: true }).select(PROFILE_FIELDS).lean(),
+        _id: profile._id, companyId: actor.companyId, userId: profile.userId, assignedToUserId: profile.assignedToUserId,
+        status: profile.status, onboardingType: profile.onboardingType || { $exists: false },
+        "onboardingForms.revision": input.revision, "onboardingForms.completedSnapshot": verified.snapshot,
+        "documents.uploads": profile.documents?.uploads || [], "onboardingVerification.reportId": { $exists: false },
+        onboardingImVerification: profile.onboardingImVerification || null,
+      }, { $set: {
+        ...(imStage ? { status: "compliance_verification", onboardingImVerification: review, "onboarding.status": "submitted" }
+          : { status: "completed", onboardingVerification: report, "onboarding.status": "approved", "onboarding.approvedAt": now }),
+        "onboardingForms.completedSnapshot": snapshot, updatedByUserId: actor.id, updatedByNameSnapshot: authorName,
+      } }, { new: true, runValidators: true }).select(PROFILE_FIELDS).lean(),
     });
   } catch (error) {
     if (error instanceof FilledPdfError) fail(error.message, error.status, error.code);
     if (error?.code !== 11000) throw error;
-    fail("This completion request ID was already used. Reload the verification list.", 409, "VERIFICATION_CONFLICT");
+    fail("This verification request ID was already used. Reload the verification list.", 409, "VERIFICATION_CONFLICT");
   }
   if (!updated) {
     const current = await ClientProfile.findOne(verificationScope(actor, input.profileId)).select(PROFILE_FIELDS).lean();
-    if (current && id(current.assignedToUserId) === actor.id && sameCompletion(current, actor, input)) return { created: false, body: { success: true, client: serializeVerificationClient(current, actor, people), report: serializeFinalReport(current), serverTime: new Date().toISOString() } };
-    fail("The submitted form, documents or manager assignment changed. Reload before completing verification.", 409, "VERIFICATION_CONFLICT");
+    if (current && (!imStage || id(current.assignedToUserId) === actor.id) && sameVerification(current, actor, input)) return verificationResult(current, actor, people);
+    fail("The submitted form, documents, verification or manager assignment changed. Reload before verifying.", 409, "VERIFICATION_CONFLICT");
   }
-  return { created: true, body: { success: true, client: serializeVerificationClient(updated, actor, people), report: serializeFinalReport(updated), serverTime: now.toISOString() } };
+  return verificationResult(updated, actor, people, true);
 }

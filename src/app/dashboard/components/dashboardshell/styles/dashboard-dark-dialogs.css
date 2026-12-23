@@ -36,6 +36,12 @@ html[data-dashboard-theme="dark"] .tone-red {
   --tone-bg: var(--dm-red-bg);
   --tone-fg: #ff91a1;
 }
+html[data-dashboard-theme="dark"] .tone-orange { --tone-bg: #422b20; --tone-fg: #ffae79; }
+html[data-dashboard-theme="dark"] .tone-rose { --tone-bg: #41233c; --tone-fg: #f7a1cf; }
+html[data-dashboard-theme="dark"] .tone-cyan { --tone-bg: #163944; --tone-fg: #73d8ed; }
+html[data-dashboard-theme="dark"] .tone-lime { --tone-bg: #303b20; --tone-fg: #c1dc84; }
+html[data-dashboard-theme="dark"] .tone-emerald { --tone-bg: #193b2a; --tone-fg: #8cdda6; }
+html[data-dashboard-theme="dark"] .tone-yellow { --tone-bg: #3e371c; --tone-fg: #ebd47e; }
 
 html[data-dashboard-theme="dark"] :is(.mk-card, .mk-section) {
   background-color: var(--dm-surface);

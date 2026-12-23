@@ -385,7 +385,7 @@ async function prepareBound() {
     for (const status of ['on_hold', 'cancelled']) { state.profile.status = status;assert.equal((await route.GET(request())).status, 409);assert.equal((await route.GET(request('manager'))).status, 200); }
   });
   await check('Legacy submitted and approved profiles lazily bind generated content through exact snapshot CAS', async () => {
-    for (const status of ['ongoing', 'awaiting_verification', 'completed']) {
+    for (const status of ['ongoing', 'awaiting_verification', 'im_verification', 'compliance_verification', 'completed']) {
       reset();state.profile.status = status;
       if (status === 'completed') state.profile.onboarding = { ...state.profile.onboarding, status: 'approved', approvedAt: '2026-12-18T12:00:00.000Z' };
       assert.equal((await route.GET(request())).status, 200);assert.equal(state.bindings, 1);assert.equal(state.artifacts.length, 1);

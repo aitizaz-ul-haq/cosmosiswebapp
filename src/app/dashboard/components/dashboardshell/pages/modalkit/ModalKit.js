@@ -22,6 +22,7 @@ import { UiText, useTranslation } from "@/app/context/LanguageContext";
 import { useEffect, useId, useState } from "react";
 import Icon from "./Icon";
 import "./modalkit.css";
+import { CLIENT_STATUS_TONES } from "@/lib/clientStatuses";
 
 export { Icon };
 
@@ -187,22 +188,14 @@ export function StatusPill({ tone = "slate", status, icon, dot = false, children
 
 // Shared workflow, onboarding, activity and account status palette.
 export const STATUS_TONES = {
-  approval_pending: "amber",
-  under_review: "violet",
-  awaiting_verification: "violet",
-  register: "blue",
   awaiting_registry: "blue",
-  scheduled: "blue",
-  ongoing: "green",
   in_progress: "green",
-  on_hold: "amber",
-  cancelled: "red",
   canceled: "red",
   pending: "amber",
   demo: "amber",
   submitted: "violet",
   approved: "green",
-  completed: "green",
+  ...CLIENT_STATUS_TONES,
   uploaded: "green",
   assigned: "green",
   recorded: "green",

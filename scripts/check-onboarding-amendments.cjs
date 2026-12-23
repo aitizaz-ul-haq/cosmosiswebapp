@@ -25,6 +25,7 @@ function matches(row, filter) {
     if (key === "$and") return expected.every(clause => matches(row, clause));
     if (key === "$or") return expected.some(clause => matches(row, clause));
     const actual = valueAt(row, key);
+    if (expected?.$elemMatch) return Array.isArray(actual) && actual.some(entry => matches(entry, expected.$elemMatch));
     if (expected === null) return actual == null;
     if (expected && typeof expected === "object" && !Array.isArray(expected)) {
       if ("$exists" in expected) return (actual !== undefined) === expected.$exists;
@@ -97,8 +98,11 @@ async function bind() {
 }
 const pdfRequest = (suffix = "", actor = "client", method = "GET") => request(`client-onboarding/pdf?profileId=${ids.profile}${suffix}`, actor, undefined, method);
 async function complete(requestId = "10000000-0000-4000-8000-000000000001") {
-  return verificationApi.POST(request("onboarding-verification", "manager", { profileId: ids.profile, revision: state.profile.onboardingForms.revision,
-    remarks: "Reviewed all six phases and protected documents.", requestId }, "POST"));
+  const body = { profileId: ids.profile, revision: state.profile.onboardingForms.revision,
+    remarks: "Reviewed all six phases and protected documents.", requestId };
+  const im = await verificationApi.POST(request("onboarding-verification", "manager", body, "POST"));
+  if (![200, 201].includes(im.status)) return im;
+  return verificationApi.POST(request("onboarding-verification", "officer", { ...body, remarks: "Compliance reviewed all phases and documents." }, "POST"));
 }
 function extracted(bytes, name) {
   const file = path.join(OUT, `${name}.pdf`);fs.writeFileSync(file, bytes);
@@ -139,7 +143,7 @@ async function check(name, run) { reset();await run();count++;console.log(`ok ${
   await check("Submitted edits atomically save legal answers and a newly generated PDF at full completion", async () => {
     const first = await bind(), originalSubmittedAt = state.profile.onboardingForms.completedSnapshot.submittedAt;
     const response = await patch();assert.equal(response.status, 200);const dto = await response.json();
-    assert.equal(dto.isSubmitted, true);assert.equal(dto.canEditAnswers, true);assert.equal(dto.revision, 22);assert.equal(dto.status, "awaiting_verification");
+    assert.equal(dto.isSubmitted, true);assert.equal(dto.canEditAnswers, true);assert.equal(dto.revision, 22);assert.equal(dto.status, "im_verification");
     assert.equal(dto.onboarding.progress, 100);assert.deepEqual(dto.onboarding.completedSteps, [1, 2, 3, 4, 5, 6]);
     assert.equal(dto.forms[1].answers["holder1.forenames"], "Updated Legal Forenames");
     assert.equal(state.profile.accountHolders.holder1.forenames, "Updated Legal Forenames");
@@ -167,7 +171,8 @@ async function check(name, run) { reset();await run();count++;console.log(`ok ${
   });
   await check("Amending completed onboarding archives its original report and original PDF then requires re-verification", async () => {
     const descriptor = await bind();assert.equal((await complete()).status, 201);const original = copy(state.profile.onboardingVerification);
-    assert.equal((await patch()).status, 200);assert.equal(state.profile.status, "awaiting_verification");assert.equal(state.profile.onboardingVerification, null);
+    assert.equal((await patch()).status, 200);assert.equal(state.profile.status, "im_verification");assert.equal(state.profile.onboardingVerification, null);
+    assert.equal(state.profile.onboardingImVerification, null);assert.equal(state.profile.onboardingImVerificationHistory.length, 1);
     assert.equal(state.profile.onboardingVerificationHistory.length, 1);assert.deepEqual(state.profile.onboardingVerificationHistory[0], original);
     const dto = await (await verificationApi.GET(request(`onboarding-verification?profileId=${ids.profile}`, "manager"))).json();
     assert.equal(dto.client.finalReport, null);assert.equal(dto.client.previousReports.length, 1);assert.equal(dto.client.canComplete, true);
@@ -199,7 +204,7 @@ async function check(name, run) { reset();await run();count++;console.log(`ok ${
     state.pdfFailure = false;state.providerFailure = true;assert.equal((await patch()).status, 503);assert.deepEqual(state.profile, before);
   });
   await check("Concurrent revision, lifecycle, documents or final verification changes defeat an amendment commit", async () => {
-    for (const mutate of [profile => { profile.onboardingForms.revision++; }, profile => { profile.status = "on_hold"; }, profile => { profile.documents.uploads.pop(); }, profile => { profile.onboardingVerification = { reportId: oid(999) }; }]) {
+    for (const mutate of [profile => { profile.onboardingForms.revision++; }, profile => { profile.status = "on_hold"; }, profile => { profile.documents.uploads.pop(); }, profile => { profile.onboardingVerification = { reportId: oid(999) }; }, profile => { profile.onboardingImVerification = { requestId: "concurrent-im-review" }; }]) {
       reset();await bind();state.beforeWrite = () => mutate(state.profile);
       assert.equal((await patch()).status, 409);assert.equal(state.profile.onboardingForms.phases[0].answers.find(answer => answer.name === "holder1.forenames").value, "Invented answer");
       assert.equal(state.writes, 0);
@@ -209,6 +214,16 @@ async function check(name, run) { reset();await run();count++;console.log(`ok ${
     await bind();assert.equal((await patch(undefined, { revision: 20 })).status, 409);
     for (const actor of ["manager", "officer"]) assert.equal((await api.PATCH(request("client-onboarding", actor, { phase: 1, section: 0, revision: 21, answers: { "holder1.forenames": "Forbidden" } }))).status, 403);
     assert.equal((await pdfApi.GET(pdfRequest(`&reportId=${oid(123)}`))).status, 404);assert.equal(state.writes, 0);
+  });
+  await check("Amending a compliance-stage submission archives the IM review and returns it to the IM queue", async () => {
+    await bind();const body = { profileId: ids.profile, revision: state.profile.onboardingForms.revision,
+      remarks: "IM reviewed all submitted evidence.", requestId: "20000000-0000-4000-8000-000000000001" };
+    assert.equal((await verificationApi.POST(request("onboarding-verification", "manager", body, "POST"))).status, 201);
+    assert.equal(state.profile.status, "compliance_verification");const original = copy(state.profile.onboardingImVerification);
+    assert.equal((await patch()).status, 200);assert.equal(state.profile.status, "im_verification");assert.equal(state.profile.onboardingImVerification, null);
+    assert.deepEqual(state.profile.onboardingImVerificationHistory, [original]);assert(!state.profile.onboardingVerification);
+    const co = await verificationApi.POST(request("onboarding-verification", "officer", { ...body, revision: state.profile.onboardingForms.revision }, "POST"));assert.equal(co.status, 409);
+    const queue = await (await verificationApi.GET(request("onboarding-verification", "officer"))).json();assert.deepEqual(queue.clients, []);
   });
   await check("Real Mongoose casts and validates hidden immutable archived reports in the same atomic amendment update", async () => {
     await bind();await complete();const report = state.profile.onboardingVerification;

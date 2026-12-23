@@ -22,6 +22,8 @@ const LIST_STATUS_FILTERS = new Set([
   "scheduled",
   "ongoing",
   "awaiting_verification",
+  "im_verification",
+  "compliance_verification",
   "completed",
   "on_hold",
   "cancelled",
@@ -143,7 +145,10 @@ export async function GET(req) {
 
     const statusFilter = searchParams.get("status");
     if (statusFilter && LIST_STATUS_FILTERS.has(statusFilter)) {
-      query.status = statusFilter;
+      if (["im_verification", "awaiting_verification"].includes(statusFilter)) {
+        query.$and = [{ $or: [{ status: { $in: ["im_verification", "awaiting_verification"] } },
+          { status: "ongoing", "onboardingForms.completedSnapshot.submittedAt": { $exists: true } }] }];
+      } else query.status = statusFilter;
     }
 
     // If only count is requested, return the count
@@ -675,7 +680,7 @@ export async function PATCH(req) {
       }
     }
 
-    if ((hasStatus || hasOnboardingType) && ["awaiting_verification", "completed"].includes(effectiveClientStatus(profile))) {
+    if ((hasStatus || hasOnboardingType) && ["awaiting_verification", "im_verification", "compliance_verification", "completed"].includes(effectiveClientStatus(profile))) {
       return NextResponse.json({ error: "Submitted onboarding forms can no longer be edited.", code: "ONBOARDING_SUBMITTED" }, { status: 409 });
     }
 

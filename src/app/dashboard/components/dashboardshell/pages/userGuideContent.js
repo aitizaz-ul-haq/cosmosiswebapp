@@ -12,7 +12,8 @@ const SECTIONS = {
   teams: "Teams",
   clients: "Clients",
   onboarding: "Onboarding Status",
-  verification: "Verification",
+  verification: "Compliance Verification",
+  records: "Records",
   approvals: "Pending Approvals",
   review: "Under Review",
   reports: "Reports",
@@ -73,10 +74,21 @@ export const userGuideTopics = [
     id: "verification-review", title: "How to review a completed onboarding", section: SECTIONS.verification, tone: TONES.info,
     keywords: ["verification", "submitted", "phase", "documents", "filled form", "pdf", "contact manager"],
     steps: [
-      step("verification-queue", "Open Verification in the Onboarding dropdown."),
-      step("verification-queue", "Choose Verify beside the client awaiting verification."),
+      step("verification-queue", "Open Compliance Verification in the Onboarding dropdown."),
+      step("verification-queue", "Choose Verify beside a client with Compliance verification status."),
       step("verification-review", "Choose View beside a phase to review its saved information, or View Doc to open a submitted document."),
+      step("verification-complete", "Review the IM verification remarks, enter Compliance verification remarks, then choose Verify to complete onboarding."),
+      step("records-list", "Open Records to view completed clients and their submitted information and documents."),
       step("verification-queue", "Choose Contact Investment Manager to open an email addressed to the client's assigned Investment Manager."),
+    ],
+  },
+  {
+    id: "records-view", title: "Records", section: SECTIONS.records, tone: TONES.info,
+    keywords: ["records", "completed", "onboarded", "information", "documents", "final report"],
+    steps: [
+      step("records-list", "Open Records to view completed clients and their submitted information and documents."),
+      step("records-list", "Choose View information or View docs to open the client's submitted information or documents."),
+      step("verification-final", "Choose Report in Records to read the saved verification remarks."),
     ],
   },
   // ---- Investment Managers

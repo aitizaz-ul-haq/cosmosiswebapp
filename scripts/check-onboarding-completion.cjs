@@ -21,6 +21,7 @@ function matches(row, filter) {
     if (key === "$or") return expected.some(part => matches(row, part));
     if (key === "$and") return expected.every(part => matches(row, part));
     const actual = pathValue(row, key);
+    if (expected?.$elemMatch) return Array.isArray(actual) && actual.some(entry => matches(entry, expected.$elemMatch));
     if (expected && typeof expected === "object" && !Array.isArray(expected) && !(expected instanceof mongoose.Types.ObjectId)) {
       if ("$exists" in expected) return (actual !== undefined) === expected.$exists;
       if ("$ne" in expected) return String(actual) !== String(expected.$ne);
@@ -99,7 +100,7 @@ async function check(name, work) { reset();await work();checks++;console.log(`PA
 (async () => {
   await check("final client submission generates, binds and lists an actual private PDF", async () => {
     const response = await submit();assert.equal(response.status, 200);
-    const body = await response.json();assert.equal(body.status, "awaiting_verification");assert.equal(body.onboarding.progress, 100);
+    const body = await response.json();assert.equal(body.status, "im_verification");assert.equal(body.onboarding.progress, 100);
     assert.equal(state.pdfs.length, 1);assert.equal(driveFixture.artifactBytes(state.pdfs[0]).subarray(0, 5).toString(), "%PDF-");
     assert(!Object.hasOwn(state.pdfs[0], "bytes"));assert.equal(state.pdfs[0].storageProvider, "google-drive");
     assert.equal(driveFixture.currentBytes(ids.profile).length, state.pdfs[0].sizeBytes);
@@ -108,22 +109,25 @@ async function check(name, work) { reset();await work();checks++;console.log(`PA
     const read = await pdf.GET(request(`client-onboarding/pdf?profileId=${ids.profile}`));assert.equal(read.status, 200, read.status !== 200 ? await read.text() : "");assert.equal(read.headers.get("content-type"), "application/pdf");
     assert.equal(Buffer.from(await read.arrayBuffer()).length, generated.sizeBytes);
   });
-  await check("IM verification writes one immutable final report and keeps form/docs readable", async () => {
+  await check("IM then compliance verification writes one immutable final report and keeps form/docs readable", async () => {
     assert.equal((await submit()).status, 200);
-    const list = await (await verification.GET(request("onboarding-verification", "officer"))).json();assert.equal(list.clients.length, 1);assert.equal(list.clients[0].canComplete, false);
+    const list = await (await verification.GET(request("onboarding-verification", "officer"))).json();assert.equal(list.clients.length, 0);
     const input = { profileId: ids.profile, revision: state.profile.onboardingForms.revision, remarks: "All six phases and supporting documents reviewed.", requestId: "11111111-1111-4111-8111-111111111111" };
-    assert.equal((await verification.POST(request("onboarding-verification", "officer", input))).status, 403);
+    assert.equal((await verification.POST(request("onboarding-verification", "officer", input))).status, 409);
     assert.equal((await verification.POST(request("onboarding-verification", "shared", input))).status, 403);
-    const saved = await verification.POST(request("onboarding-verification", "manager", input));assert.equal(saved.status, 201);
+    const im = await verification.POST(request("onboarding-verification", "manager", input));assert.equal(im.status, 201);
+    assert.equal((await im.json()).client.status, "compliance_verification");
+    const queue = await (await verification.GET(request("onboarding-verification", "officer"))).json();assert.equal(queue.clients.length, 1);assert.equal(queue.clients[0].imVerification.remarks, input.remarks);
+    const saved = await verification.POST(request("onboarding-verification", "officer", input));assert.equal(saved.status, 201);
     const final = await saved.json();assert.equal(final.client.status, "completed");assert.equal(final.report.phases.length, 6);assert.equal(final.report.documents.length, 3);assert.equal(final.report.remarks, input.remarks);
-    const retry = await verification.POST(request("onboarding-verification", "manager", input));assert.equal(retry.status, 200);assert.equal((await retry.json()).report.id, final.report.id);
-    assert.equal(state.pdfs.length, 1);assert.equal(state.writes, 2);
+    const retry = await verification.POST(request("onboarding-verification", "officer", input));assert.equal(retry.status, 200);assert.equal((await retry.json()).report.id, final.report.id);
+    assert.equal(state.pdfs.length, 1);assert.equal(state.writes, 3);
     const own = await (await onboarding.GET(request("client-onboarding"))).json();assert.equal(own.status, "completed");assert.equal(own.onboarding.status, "approved");assert.equal(own.phases.length, 6);
     assert.equal((await mine.GET(request("client-documents/mine"))).status, 200);
     assert.equal((await pdf.GET(request(`client-onboarding/pdf?profileId=${ids.profile}`))).status, 200);
   });
   await check("generic client status/type APIs cannot reopen submitted or verified forms", async () => {
-    for (const status of ["awaiting_verification", "completed", "ongoing"]) {
+    for (const status of ["awaiting_verification", "im_verification", "compliance_verification", "completed", "ongoing"]) {
       state.profile = completeProfile();state.profile.status = status;
       for (const [actor, body] of [["manager", { status: "ongoing" }], ["officer", { status: "on_hold" }], ["officer", { onboardingType: "corporate" }]]) {
         const response = await clients.PATCH(request(`clients?id=${ids.profile}`, actor, body, "PATCH"));assert.equal(response.status, 409);assert.equal(state.profile.status, status);

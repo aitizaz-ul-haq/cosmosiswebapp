@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { DOCUMENT_CATEGORIES } from "@/lib/storage/documentCategories";
-import { OnboardingVerificationSchema } from "./OnboardingVerificationReport";
+import { OnboardingVerificationSchema, OnboardingImVerificationSchema } from "./OnboardingVerificationReport";
 
 /** ------------------------------
  * Reusable embedded schemas
@@ -220,7 +220,9 @@ const ClientProfileSchema = new mongoose.Schema(
         "register",
         "scheduled",
         "ongoing",
-        "awaiting_verification",
+        "awaiting_verification", // legacy IM stage
+        "im_verification",
+        "compliance_verification",
         "completed",
         "on_hold",
         "cancelled",
@@ -274,6 +276,8 @@ const ClientProfileSchema = new mongoose.Schema(
     },
 
     onboardingForms: { type: SavedOnboardingSchema, default: () => ({}), select: false },
+    onboardingImVerification: { type: OnboardingImVerificationSchema, default: null, select: false },
+    onboardingImVerificationHistory: { type: [OnboardingImVerificationSchema], default: [], select: false },
     onboardingVerification: { type: OnboardingVerificationSchema, default: null, select: false },
     onboardingVerificationHistory: { type: [OnboardingVerificationSchema], default: [], select: false },
 
@@ -418,6 +422,9 @@ const ClientProfileSchema = new mongoose.Schema(
  * Indexes for dashboards
  * ------------------------------ */
 ClientProfileSchema.index({ companyId: 1, assignedToUserId: 1 });
+ClientProfileSchema.index({ companyId: 1, "onboardingImVerification.authorId": 1, "onboardingImVerification.requestId": 1 }, {
+  unique: true, partialFilterExpression: { "onboardingImVerification.requestId": { $type: "string" } },
+});
 ClientProfileSchema.index({ companyId: 1, "onboardingVerification.authorId": 1, "onboardingVerification.requestId": 1 }, {
   unique: true, partialFilterExpression: { "onboardingVerification.requestId": { $type: "string" } },
 });

@@ -5,3 +5,128 @@
 .client-onboarding-access-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; }
 .client-onboarding-access-actions a { text-decoration: none; }
 html[data-dashboard-theme="dark"] .client-onboarding-access-card { background: var(--dm-surface); border-color: var(--dm-border); color: var(--dm-text); }
+
+/* The status notice covers only the onboarding page; dashboard navigation stays available. */
+.client-onboarding-status {
+  --onboarding-status-accent: #16865d;
+  --onboarding-status-soft: #e8f7ef;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: min(640px, calc(100dvh - 115px));
+  width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.client-onboarding-status--hold { --onboarding-status-accent: #a97708; --onboarding-status-soft: #fff5cf; }
+.client-onboarding-status--cancelled { --onboarding-status-accent: #d03a3a; --onboarding-status-soft: #fde8e8; }
+.client-onboarding-status--compliance { --onboarding-status-accent: #7951ce; --onboarding-status-soft: #f0eafb; }
+.client-onboarding-status--complete { --onboarding-status-accent: #16865d; --onboarding-status-soft: #e8f7ef; }
+.client-onboarding-status-background {
+  grid-area: 1 / 1;
+  min-width: 0;
+  filter: blur(6px);
+  opacity: .42;
+  pointer-events: none;
+  user-select: none;
+}
+.client-onboarding-status-foreground {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 56px 24px;
+  background: rgba(248, 250, 253, .52);
+}
+.client-onboarding-status-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 540px);
+  box-sizing: border-box;
+  padding: 46px 38px 38px;
+  border: 1px solid #e6e9f1;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 18px 58px rgba(38, 48, 79, .09);
+  text-align: center;
+}
+.client-onboarding-status-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 28px;
+  border: 9px solid #fff;
+  border-radius: 50%;
+  outline: 1px solid var(--onboarding-status-soft);
+  background: var(--onboarding-status-soft);
+  color: var(--onboarding-status-accent);
+  box-shadow: 0 0 0 8px var(--onboarding-status-soft);
+}
+.client-onboarding-status-panel h1 {
+  margin: 0 0 16px;
+  color: var(--dashboard-heading-color, #59638f);
+  font-size: clamp(24px, 2.5vw, 30px);
+  font-weight: 600;
+  letter-spacing: -.6px;
+  line-height: 1.3;
+}
+.client-onboarding-status-panel p { margin: 0; max-width: 400px; color: #6d7692; font-size: 14px; line-height: 1.85; }
+.client-onboarding-status-contact { display: grid; justify-items: center; gap: 12px; width: 100%; margin-top: 28px; }
+.client-onboarding-status-contact .dash-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  max-width: 100%;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: var(--onboarding-status-soft);
+  color: var(--onboarding-status-accent);
+  text-decoration: none;
+  white-space: normal;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.client-onboarding-status-contact .dash-action-btn:hover { filter: brightness(.97); }
+.client-onboarding-status-contact .dash-action-btn:focus-visible { outline: 3px solid var(--onboarding-status-accent); outline-offset: 4px; }
+.client-onboarding-status-contact .dash-action-btn:disabled { opacity: .55; cursor: not-allowed; }
+.client-onboarding-status-contact small { color: #6d7692; font-size: 12px; line-height: 1.6; }
+.client-onboarding-status-preview { padding: 32px; color: var(--dashboard-heading-color, #59638f); }
+.client-onboarding-status-preview h1 { font-size: var(--dashboard-heading-size, 32px); font-weight: 500; margin: 0 0 26px; }
+.client-onboarding-status-preview-card { padding: 28px; border: 1px solid #e6e9f1; border-radius: 18px; background: #fff; }
+.client-onboarding-status-preview-card h2 { margin: 0 0 30px; font-size: 22px; font-weight: 500; }
+.client-onboarding-status-preview-phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; }
+.client-onboarding-status-preview-phases > div { display: grid; justify-items: center; gap: 16px; text-align: center; }
+.client-onboarding-status-preview-phases span { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #efeafd; color: #7951ce; }
+.client-onboarding-status-preview-phases span.is-complete { background: #e3f8f2; color: #16865d; }
+.client-onboarding-status-preview-phases strong { font-size: 13px; font-weight: 500; }
+html[data-dashboard-theme="dark"] .client-onboarding-status { --onboarding-status-accent: #62d7b3; --onboarding-status-soft: #173c35; }
+html[data-dashboard-theme="dark"] .client-onboarding-status--hold { --onboarding-status-accent: #f4cd66; --onboarding-status-soft: #403820; }
+html[data-dashboard-theme="dark"] .client-onboarding-status--cancelled { --onboarding-status-accent: #ff9999; --onboarding-status-soft: #472d37; }
+html[data-dashboard-theme="dark"] .client-onboarding-status--compliance { --onboarding-status-accent: #bb9bf5; --onboarding-status-soft: #352a50; }
+html[data-dashboard-theme="dark"] .client-onboarding-status-foreground { background: rgba(16, 23, 41, .64); }
+html[data-dashboard-theme="dark"] .client-onboarding-status-panel,
+html[data-dashboard-theme="dark"] .client-onboarding-status-preview-card { background: var(--dm-surface, #1c243c); border-color: var(--dm-border, #35405e); }
+html[data-dashboard-theme="dark"] .client-onboarding-status-panel h1,
+html[data-dashboard-theme="dark"] .client-onboarding-status-preview { color: var(--dm-text, #e5e9f5); }
+html[data-dashboard-theme="dark"] .client-onboarding-status-panel p,
+html[data-dashboard-theme="dark"] .client-onboarding-status-contact small { color: var(--dm-muted, #acb5d3); }
+html[data-dashboard-theme="dark"] .client-onboarding-status-icon { border-color: var(--dm-surface, #1c243c); }
+@media (max-width: 600px) {
+  .client-onboarding-status { min-height: min(610px, calc(100dvh - 95px)); }
+  .client-onboarding-status-foreground { padding: 36px 14px; }
+  .client-onboarding-status-panel { padding: 34px 23px 30px; border-radius: 20px; }
+  .client-onboarding-status-icon { width: 82px; height: 82px; margin-bottom: 25px; }
+  .client-onboarding-status-panel p { font-size: 13px; }
+  .client-onboarding-status-preview { padding: 20px; }
+  .client-onboarding-status-preview-card { padding: 20px; }
+  .client-onboarding-status-preview-phases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

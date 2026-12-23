@@ -4,14 +4,70 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-22. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-23. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 22 Dec 2026
+## Latest handoff for GitHub Copilot — 23 Dec 2026
+
+- **Two-stage onboarding verification and Records:** final submission and saved answer amendments
+  now enter `im_verification` (display **IM verification**); legacy `awaiting_verification` and
+  fully submitted legacy `ongoing` records normalize to this stage. Only the assigned active IM
+  can save required **IM verification remarks**, moving the client to `compliance_verification`.
+  The Compliance Officer queue contains only that stage and remains empty until IM verification.
+  The officer reviews the same six phases/documents, reads the IM remarks and enters required
+  **Compliance verification remarks**. Only this second decision marks onboarding approved/completed
+  and saves the immutable final report with both reviewer identities, remarks and dates.
+  Revision/snapshot/document/assignment checks, retry identity and archived-request protections
+  remain server-enforced. Answer amendments archive and clear the current IM review and any final
+  report, update the PDF atomically, and restart both reviews.
+- Both staff sidebars have **Records** for accessible completed clients, with **View information**
+  and **View docs** leading to the respective Submissions page filtered to that client. Existing
+  pass-key gates remain; **Show all clients** clears the selection. Final Onboarding Report remains
+  accessible from Records. Verification removes the old status dropdown and Complete row action;
+  a single Verify opens the review/remarks form with Close and Verify at bottom right. Client names
+  appear once, and action buttons stay on one line. Clients puts Edit after Email, Info and Delete.
+- Every paginated dashboard table now uses **10 records**, including Super Admin tables. Existing
+  selected-page preservation during polling and valid-page clamping remain. `clientStatuses.js`
+  owns distinct colours/tones for all ten client lifecycle stages; table badges and ModalKit pills
+  share these mappings (the legacy awaiting key is an alias of the IM stage).
+- Client Onboarding shows a centered status/contact panel over a blurred, inert page background:
+  hold = yellow exclamation; cancelled = red cross; IM review = green hourglass; compliance review =
+  purple suited officer; completed = green tick. The sidebar stays clear and usable, and Contact
+  Investment Manager opens the assigned manager's email composer. Missing contacts disable the
+  button with an explanation. Hold/cancel backgrounds contain only a safe progress outline;
+  submitted forms stay reviewable through Submissions and amendment deep links retain their form.
+- Relevant files: `onboarding/{verification,server}.js`, `ClientProfile.js`,
+  `OnboardingVerificationReport.js`, client access/status/report helpers and scoped routes;
+  `VerificationPage`, `FinalOnboardingReportModal`, `RecordsPage`, `ClientOnboardingStatus`,
+  `ClientOnboardingGate`, client/staff status tables, dashboard navigation/config and shared palette.
+  Role guides and translations describe the two-stage flow. Details:
+  [docs/onboarding-verification.md](docs/onboarding-verification.md).
+- Verification: **215 offline/integration groups** pass (two-stage verification 22, completion 4,
+  persistence 24, amendments 14, private PDF/rendering 22, publication journal 15, client reports 35,
+  document storage/access sealing 72 and saved submissions 7). Staff browser review passes **21 groups**;
+  Records/pagination/palette/client-targeting browser review passes **12 groups**, including mobile
+  dark mode, gates, 10 unique client status colours, both remarks and the last Edit action.
+  Client browser review passes **12 groups**, including all five status states, live IM → CO →
+  Completed polling, sidebar access, mailto links, sealed hold/cancelled data, submitted answer
+  amendments, unchanged form dimensions and original report/PDF history. Browser checks use
+  strictly intercepted invented data and report zero runtime errors/unhandled requests.
+  Full-source ESLint, whitespace, localization (**2,767 phrases × nine languages**) and client/IM
+  guide checks pass. Ten staff verification/Records guide screenshots were refreshed using
+  intercepted invented records; `scripts/user-guide/generate-verification-screenshots.cjs`
+  regenerates them. The final isolated dummy-config production build passes and every `src/`
+  and `public/` file matches the final workspace. The existing non-fatal logs-route dynamic-render
+  diagnostic remains. Evidence: `/tmp/cosmosis-verification-stages/` (client panels, Records,
+  palette/pagination and guide captures), `/tmp/cosmosis-verification-stages-staff/` and
+  `/tmp/cosmosis-verification-stages-final-build.log`. The temporary preview was stopped;
+  the user's development server remains healthy (`/login` HTTP 200 on port 3000).
+  No deployment was performed.
+  No existing client records, uploaded documents or live storage were modified by this task.
+
+## Previous handoff — 22 Dec 2026
 
 - **Taller document viewer and reliable Compliance Officer filled-PDF access:** the shared
   `DocumentViewerModal` now uses almost the full viewport height, with a 1440px maximum width.
@@ -1982,7 +2038,7 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
   and one current connection per company; historical pins remain addressable by ID.
 - **ClientProfile** — one per client user (`userId` unique). Key fields:
   - Tenancy/ownership: `companyId`, `companyName`, `createdByUserId`, `assignedToUserId` (the Investment Manager), `isShared`, `sharedWithUserIds`, `createdByNameSnapshot`.
-  - `status` (workflow, see §8): `approval_pending → under_review → register → scheduled → ongoing | on_hold | cancelled`, then client final submission → `awaiting_verification` → assigned-manager completion → `completed` (default `ongoing`).
+  - `status` (workflow, see §8): `approval_pending → under_review → register → scheduled → ongoing | on_hold | cancelled`, then client final submission → `im_verification` → assigned-manager verification → `compliance_verification` → officer verification → `completed` (default `ongoing`).
   - Scheduling: `scheduledRegistrationAt` (Date, UTC), `scheduledCountry`, `scheduledCity`, `scheduledTimeZone` (IANA), `scheduledCredentialsEnc` (**`select:false`**, AES-GCM), `registeredAt`, `approvedAt`, `approvedByUserId`.
   - `onboardingType`: `individual | joint | corporate | trust`. Only **individual** has a form.
   - `onboarding`: `{ status (not_started|in_progress|submitted|approved|rejected), currentStep (1–6), completedSteps[], progress 0–100, submittedAt, approvedAt, rejectedAt, rejectionReason }`.
@@ -1990,6 +2046,9 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
   - `onboardingVerification` (**`select:false`**) embeds the immutable Final Onboarding Report,
     its author/request ID/revision/timestamps, final remarks, six phase completion records and
     documents. Hidden `onboardingVerificationHistory` retains earlier reports after client amendments. Unique partial company/author/request index and archived request checks support retry handling.
+  - `onboardingImVerification` and `onboardingImVerificationHistory` (**`select:false`**) store original
+    and archived IM decisions with author identity/name, required remarks, revision, submission time,
+    verification time and retry UUID. Final reports embed the original IM review plus CO identity/remarks.
   - `rmRemarks`.
   - Drive uploads/history, folder claims, upload sessions (including replaced connection), replicas
     and cleanup tasks all pin `storageConnectionId`. Private reads resolve the authorized profile's
@@ -2068,7 +2127,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `teams` | GET POST PATCH DELETE | Compliance Officer manages teams; Investment Manager GET is limited to led/member teams; scoped to JWT tenant; create/edit name, leader and members; `?id=` for PATCH/DELETE; safe manager contact projections; duplicate company name409 |
 | `team-assessments` | GET POST PATCH | Active RM/CO only. GET requires teamId and/or memberId, company-scoped; RM sees only own authored assessments. RM POST `{teamId,memberId,rating,remarks,requestId}` requires current leadership/member and saves immutable snapshots. CO PATCH `?id=` with `{remarks,requestId}` appends dated remarks. Both writes are retry-safe; historical reads survive team changes. No edit/delete of original assessments. |
 | `notification-reads` | GET PATCH | Compliance Officer/Investment Manager account+company-scoped receipts. PATCH validates `{profileId,eventType,eventDate}` against the accessible current source event and idempotently records first read time; stale timestamps409. |
-| `client-reports` | GET POST | Engaged clients (ongoing/on_hold/cancelled/awaiting_verification/completed): RM assigned/shared, CO company clients. GET list+counts/latest dates, `?profileId=` history and `&latest=true` newest only. Current contact fields: client `assignedToEmail`, report `authorEmail`, RM detail-only `complianceOfficerEmails` (active same-company officers). RM-only POST `{profileId,remarks,requestId}` stores immutable server-derived snapshot with idempotent UUID retry. No-store responses; no edit/delete. |
+| `client-reports` | GET POST | Engaged clients (ongoing/on_hold/cancelled/im_verification/compliance_verification/completed (legacy awaiting_verification remains readable)): RM assigned/shared, CO company clients. GET list+counts/latest dates, `?profileId=` history and `&latest=true` newest only. Current contact fields: client `assignedToEmail`, report `authorEmail`, RM detail-only `complianceOfficerEmails` (active same-company officers). RM-only POST `{profileId,remarks,requestId}` stores immutable server-derived snapshot with idempotent UUID retry. No-store responses; no edit/delete. |
 | `companies`, `companies/[id]/users` | POST GET PATCH DELETE / GET DELETE | Active Super Admin management; ordinary company GET restricted to persisted membership; safe storage DTOs |
 | `companies/[id]/storage`, `storage/test-connection` | GET POST / POST | Active persisted Super Admin; protected connection lifecycle/draft validation, no credential fields in results |
 | `companies/[id]/logo` | PUT GET HEAD | Private company logo. Super Admin/primary-company CO upload one PNG/JPEG/WebP (2 MiB/4096px); persisted own-company accounts read. Verify pinned Drive ownership/content, metadata-only optimistic replacement; no extra document-grant access. |
@@ -2078,7 +2137,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `clients/me` | GET | Active persisted client only: safe own profile, derived saved onboarding progress and assigned manager contact. `?view=status` returns the lightweight status/contact/progress response; blocked clients receive no profile answers/uploads. |
 | `client-onboarding` | GET PATCH | Active persisted client reads/saves own forms; assigned/shared RM and same-company CO read `?list=1` summaries or `?profileId=` details. PATCH takes `{phase,section,answers,revision,completeSection?,completePhase?}`, validates ordering/types/required fields and atomically matches revision/status/account type; 409 on conflict/blocked workflow, 422 on incomplete sections. Final phase verifies document ownership and unchanged upload bindings before storing full snapshot. |
 | `client-onboarding/pdf` | GET HEAD | Authorized current version/context fingerprint binding or `reportId`-bound original report PDF; private ranges/download and officer company grants. |
-| `onboarding-verification` | GET POST | Staff scoped queue/detail; only currently assigned active IM can atomically save final report + completed status using revision/UUID/remarks. CO/shared IM review only. |
+| `onboarding-verification` | GET POST | Role-scoped pending queues; `?records=1` completed clients; `?profileId=` scoped details/history. Assigned active IM saves required IM remarks then advances to compliance. Company CO saves required compliance remarks and immutable final report/completed status. Shared IM reads only. Revision/UUID/snapshot protections apply at both stages. |
 | `client-documents`, `client-documents/mine`, `client-documents/upload`, `client-documents/file/[id]` | GET / GET / POST / GET+HEAD+DELETE | Officer primary+explicitly-granted-company list/reads and Investment Manager assigned/shared-client list, client's own list/upload; active persisted grants reloaded every request. Private Drive/legacy GridFS streams use the authorized profile company and pinned connection with role/profile/provider bindings and byte ranges. New uploads use Drive, validated types/content/hash/size and idempotent UUIDs. Optional `replaceStorageId` creates a new version and preserves history. DELETE requires an own ongoing Drive document; durable cleanup intent protects retries. |
 | `client-documents/upload/[id]` | GET PUT DELETE | Owning-client resumable upload status, bounded 3 MiB chunks and cancellation; private Drive session URLs stay server-side. |
 | `storage/status?companyId=...`, `storage/reconcile` | GET / POST | Active Super Admin only: company quota/connection/80-90-95% thresholds and bounded manual document reconciliation; no global account default. |
@@ -2095,8 +2154,8 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   component, add it to `getPageMap`, add a menu entry in `config.js`.
 - **`config.js`** sidebar per role:
   - superadmin: dashboard, companies, supervisors, users, logs, reports, profile
-  - supervisor: dashboard, clients, onboardingstatus, verification, approvals, underreview, submissions, documents, imattachments, rms, teams, reports, notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management)
-  - rm: dashboard, clients, registry, scheduled, onboardingstatus, verification, submissions, documents, imattachments (Add Attachments), reports (Report), teams (Team, only when membership is confirmed), notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management)
+  - supervisor: dashboard, clients, onboardingstatus, verification (Compliance Verification), approvals, underreview, submissions, documents, imattachments, rms, teams, reports, records, notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management)
+  - rm: dashboard, clients, registry, scheduled, onboardingstatus, verification (IM Verification), submissions, documents, imattachments (Add Attachments), reports (Report), teams (Team, only when membership is confirmed), records, notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management)
   - client: **dashboard, onboarding, submissions (Submitted Information), documents (Submitted Documents), profile (Settings), userguide, help**; the two submitted pages form the Submissions group.
 - **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable role-specific reference; client content in `clientHelpContent.js`), `UserGuidePage` (step-by-step screenshot tutorials; Compliance Officer content in `userGuideContent.js`, RM content in `rmUserGuideContent.js`, client content in `clientUserGuideContent.js`), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
 - **Shared logic**: `clientStatusShared.js` — `STATUS_LABELS`, `STATUS_COLORS`, `PHASE_CONFIG` (6 phases → 20/35/50/65/80/100 %), `PHASE_SECTIONS`, `getPhaseConfig`, `actionBtnStyle`, `ClientStatusBadge`, legacy modal style objects. `modalkit/` — see §9a.
@@ -2112,7 +2171,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   scrolling when necessary. HelpMagnifier copies nested scroll positions into its inert reading clone.
   Topics use 14px labels, 22px icons and 13px counts. Once enabled, the magnifier dismisses on the
   next primary mouse/pen click, its toggle button or Escape; touch gestures remain available for sampling.
-- **Data fetching pattern**: each page `fetch("/api/...", { credentials: "include" })` in `useEffect`; global account state is in `UserContext`/`PreferencesContext`; `LanguageContext` supplies explicit UI translation. Pagination/filtering is client-side. `getDashboardPageSize` (`lib/dashboardPagination.js`) sets Compliance Officer (`supervisor`) and Investment Manager (`rm`) pages to 10 records and other paginated roles to 8. Both roles paginate Notifications at 10 records/events per page.
+- **Data fetching pattern**: each page `fetch("/api/...", { credentials: "include" })` in `useEffect`; global account state is in `UserContext`/`PreferencesContext`; `LanguageContext` supplies explicit UI translation. Pagination/filtering is client-side. `getDashboardPageSize` (`lib/dashboardPagination.js`) sets every paginated role to 10 records. Both roles paginate Notifications at 10 records/events per page.
 - `GenericTable` preserves the selected page when fresh data arrives, including the Clients page's
   three-second visible refresh. Search text/field, page size and explicit custom-filter reset keys
   return to page 1; removed records clamp an invalid page to the final available page.
@@ -2132,7 +2191,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 ## 8. Core workflows
 
 ### Client onboarding reports
-RM Management → Report lists accessible In progress, On hold, Cancelled, Awaiting verification and Completed clients. Generate report fetches current recorded
+RM Management → Report lists accessible In progress, On hold, Cancelled, IM verification, Compliance verification and Completed clients. Generate report fetches current recorded
 progress/phases and server time; required remarks plus Save create a dated snapshot for that client.
 Save time, actor and completion are derived on the server. Both roles have View reports (newest-first
 history with field search, 10-record pages and Open → details) and Latest report (direct details).
@@ -2148,7 +2207,7 @@ not currentStep/backfilled progress; unsupported types show unavailable. No uplo
 ### Client lifecycle (`ClientProfile.status`)
 `approval_pending` (created by Investment Manager/Compliance Officer) → **Compliance Officer** `review` → `under_review` → **Compliance Officer** `approve` → `register` ("Awaiting registry", Investment Manager) →
 Investment Manager registers: **now** → `ongoing` + `isActive=true` + credentials email; **scheduled** → `scheduled` + `isActive=false` + encrypted password stored →
-dispatcher activates → `ongoing`. Before final submission, the Investment Manager can set `ongoing` / `on_hold` / `cancelled`. Client final submission sets `awaiting_verification`; only the assigned manager completing verification sets `completed`. A valid client amendment atomically updates answers/PDF, archives any previous final report and returns to Awaiting verification. Generic lifecycle/type updates cannot reopen submitted records. Investment Managers cannot touch `approval_pending/under_review/register/scheduled`.
+dispatcher activates → `ongoing`. Before final submission, the Investment Manager can set `ongoing` / `on_hold` / `cancelled`. Client final submission sets `im_verification`; assigned-manager verification saves IM remarks and sets `compliance_verification`; only company Compliance Officer verification saves compliance remarks and the final report and sets `completed`. A valid client amendment atomically updates answers/PDF, archives the prior IM review and any previous final report and returns to IM verification. Generic lifecycle/type updates cannot reopen submitted records. Investment Managers cannot touch `approval_pending/under_review/register/scheduled`.
 "Verify" in Approvals just opens `https://www.nemesisam.com/` in a new tab.
 
 ### Scheduled onboarding (credentials emailed at a chosen local time)
@@ -2188,7 +2247,7 @@ Client sidebar → **Onboarding** (`OnboardingPage`): a timeline of Phase 0–6.
 - `OnboardingPage` loads saved forms through `/api/client-onboarding`; client status/contact is refreshed through `ClientOnboardingAccessProvider`. Saved subsection progress refreshes visible manager/officer status, clients, submissions and home dashboards. Non-individual types retain the coming-soon message. Final Phase 6 requires actual Identity and Proof of Address documents and stores a protected full snapshot after provider ownership checks.
 
 ### Submissions (saved form records)
-`SubmissionsPage` (Investment Manager + Compliance Officer): pass key gate (`PassKeyGate` with `section="information"` → `/api/me/passkeys/verify`, 4-digit keypad, Pass Key 1, default `0000` must be changed first, asked on every open; **client-side gate only**) → paginated accordion of engaged clients (ongoing/on_hold/cancelled/awaiting_verification/completed) → per-phase rows (`PhaseRow`) → `SubmissionViewModal`.
+`SubmissionsPage` (Investment Manager + Compliance Officer): pass key gate (`PassKeyGate` with `section="information"` → `/api/me/passkeys/verify`, 4-digit keypad, Pass Key 1, default `0000` must be changed first, asked on every open; **client-side gate only**) → paginated accordion of engaged clients (ongoing/on_hold/cancelled/im_verification/compliance_verification/completed (legacy awaiting_verification remains readable)) → per-phase rows (`PhaseRow`) → `SubmissionViewModal`.
 `ClientSubmissionsPage` shows only the client's own saved phases (no staff accordion or pass key gate), with All Fields / Phase number / Phase name / Status search. `useSavedOnboarding` refreshes protected summaries/details; `buildSavedSubmissions` includes saved drafts, exact applicable values and recorded dates, with individual subsection completion states. Blank or legacy seeded profiles have no invented rows. Client **Edit** opens the matching saved form before or after final submission via `?menu=onboarding&phase=&section=`. The unfinished Notify action was removed; automatic notifications remain deferred. On-hold/cancelled status seals both submitted sections and onboarding, with Contact Investment Manager opening the system email app.
 
 All six phase data views share a 1200px maximum width, capped to the content stage, and have
@@ -2236,7 +2295,7 @@ with clear empty/unavailable/error/retry states; it never requests the staff lis
 choices, errors and dialogs are tied to the current role/company/account identity, and inactive
 loads cannot replace a later account’s results. Client uploads remain available in Phase 6,
 alongside the saved form fields above. Client read/list/HEAD/range/download access permits ongoing,
-awaiting-verification and completed onboarding; upload changes require an ongoing, unsubmitted form. Submitted answers use the protected amendment flow.
+IM verification, Compliance verification and completed onboarding; upload changes require an ongoing, unsubmitted form. Submitted answers use the protected amendment flow.
 Staff authorized reads retain their scoped access.
 
 Phase 6 places both checklist checkboxes and Notes in one left panel, with the complete upload
@@ -2270,10 +2329,10 @@ The form preserves its previous modal/header/footer dimensions and uses the exis
 ### Buttons (`globals.css`, class `dash-action-btn` + one variant)
 `dash-btn-green` (= `dash-btn-green-soft`: light green fill, dark green text), `dash-btn-danger`, `dash-btn-neutral`, `dash-btn-info`, `dash-btn-purple` — shared buttons use **soft tinted fills with coloured text**. The client onboarding panel's Start Phase button has a **scoped solid-teal override** matching the user's 22 Oct reference; do not extend it to shared/table/modal buttons. Sizes come from the `actionBtnStyle` inline object (`padding .4rem .75rem`, weight 600, radius 10px) — do not change table button sizes. Modal buttons use `ModalButton` (`primary` = soft green, `neutral`, `danger`, `info`, `violet`). Pagination: `.generic-table-page-btn` (active = soft green).
 ### Capsules/pills
-Status colours come from `STATUS_COLORS` in `clientStatusShared.js` (ongoing green, on_hold/approval_pending amber, under_review violet, register/scheduled blue, cancelled red; border = fill). **Phase / progress capsules are slate-soft** (`#eceff7` / `#6d7692`).
+Status colours come from `clientStatuses.js`, re-exported as `STATUS_COLORS` by `clientStatusShared.js`: approval pending orange, under review rose, awaiting registry blue, scheduled cyan, ongoing teal, IM verification lime, compliance verification violet, completed emerald, on hold yellow and cancelled red; border = fill. The legacy awaiting-verification key aliases IM verification. **Phase / progress capsules are slate-soft** (`#eceff7` / `#6d7692`).
 Use `StatusPill` from `modalkit/ModalKit.js` (or dashboard `Badge`, which wraps it) for new
 capsules. Known status text or the explicit `status` prop determines its shared tone, so
-In Progress stays green and Under Review stays violet across roles and pages. `tone` is
+In Progress stays teal and Under Review stays rose across roles and pages. `tone` is
 the fallback for non-status labels; teal/mint map to green, purple to violet, orange to
 amber and gray to slate. Keep phase labels/percentages slate; do not add role-specific
 badge color overrides.
@@ -2314,6 +2373,18 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 23 Dec 2026 — IM/compliance verification stages, Records and client status panels
+
+- Replace one-stage manager completion with required IM and Compliance Officer decisions/remarks.
+  Both role queues show their own stage, and Records lists completed clients with scoped submission
+  links and final report access. Amendments reset reviews while preserving historical reports.
+- Centralize a unique lifecycle palette across tables/modals; show 10 records for every paginated
+  role; put Clients Edit last; remove duplicate verification client names and status dropdown.
+- Add centered status/contact panels with a blurred onboarding page and an unaffected sidebar.
+  Hold/cancel use safe progress previews; submitted amendment links retain editable modal access.
+- Update role guides, translations and scoped offline/browser regressions. Verification details
+  and remaining limitations are recorded in the latest handoff above.
 
 ### 22 Dec 2026 — Taller document preview and concurrent filled-PDF reads
 

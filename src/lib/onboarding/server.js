@@ -71,7 +71,7 @@ export async function readOnboarding(req) {
   if (profileId && !validId(profileId)) fail("A valid client profile is required.", 400);
   if (params.get("list") === "1") {
     if (actor.role === "client") fail("Forbidden", 403, "ONBOARDING_FORBIDDEN");
-    const profiles = await ClientProfile.find({ ...onboardingScope(actor), status: { $in: ["ongoing", "on_hold", "cancelled", "awaiting_verification", "completed"] } }).select("+onboardingForms -storagePlacement").sort({ createdAt: -1 }).lean();
+    const profiles = await ClientProfile.find({ ...onboardingScope(actor), status: { $in: ["ongoing", "on_hold", "cancelled", "awaiting_verification", "im_verification", "compliance_verification", "completed"] } }).select("+onboardingForms -storagePlacement").sort({ createdAt: -1 }).lean();
     const people = profiles.length ? await User.find({ _id: { $in: profiles.map((profile) => profile.userId) }, companyId: actor.companyId, role: "client" }).select("_id fullName username").lean() : [];
     const byId = new Map(people.map((person) => [id(person._id), person]));
     return { success: true, clients: profiles.filter((profile) => byId.has(id(profile.userId))).map((profile) => {
@@ -254,7 +254,7 @@ async function verifyFinalDocuments(profile) {
 }
 export async function saveOnboarding(req, body) {
   const actor = await onboardingAccount(req, ["client"]), input = validateOnboardingInput(body);
-  const profile = await ClientProfile.findOne(onboardingScope(actor)).select("+onboardingForms +onboardingVerification -storagePlacement").lean();
+  const profile = await ClientProfile.findOne(onboardingScope(actor)).select("+onboardingForms +onboardingVerification +onboardingImVerification -storagePlacement").lean();
   if (!profile) fail("Client profile not found.", 404, "ONBOARDING_NOT_FOUND");
   let prepared;
   try { prepared = prepareOnboardingUpdate(profile, input); }
@@ -285,13 +285,17 @@ export async function saveOnboarding(req, body) {
   if (prepared.amendment) {
     filter["onboardingForms.completedSnapshot"] = profile.onboardingForms.completedSnapshot;
     filter.onboardingVerification = profile.onboardingVerification || null;
+    filter.onboardingImVerification = profile.onboardingImVerification || null;
   }
   const write = () => ClientProfile.findOneAndUpdate(filter, { $set: {
     onboardingForms: prepared.record, ...Object.fromEntries(Object.entries(prepared.onboarding).map(([key, value]) => [`onboarding.${key}`, value])),
-    ...(finalSubmission ? { status: "awaiting_verification" } : {}),
-    ...(prepared.amendment ? { onboardingVerification: null, "onboarding.approvedAt": null } : {}),
+    ...(finalSubmission ? { status: "im_verification" } : {}),
+    ...(prepared.amendment ? { onboardingVerification: null, onboardingImVerification: null, "onboarding.approvedAt": null } : {}),
     ...canonicalFormUpdates(prepared.forms), updatedByUserId: actor.id, updatedByNameSnapshot: actor.fullName || actor.username || "",
-  }, ...(prepared.amendment && profile.onboardingVerification?.reportId ? { $push: { onboardingVerificationHistory: profile.onboardingVerification } } : {}) }, { new: true, runValidators: true }).select("+onboardingForms -storagePlacement").lean();
+  }, ...(prepared.amendment && (profile.onboardingVerification?.reportId || profile.onboardingImVerification) ? { $push: {
+    ...(profile.onboardingVerification?.reportId ? { onboardingVerificationHistory: profile.onboardingVerification } : {}),
+    ...(profile.onboardingImVerification ? { onboardingImVerificationHistory: profile.onboardingImVerification } : {}),
+  } } : {}) }, { new: true, runValidators: true }).select("+onboardingForms -storagePlacement").lean();
   let updated;
   try {
     updated = finalSubmission ? await commitFilledOnboardingPdf({ profile, document: prepared.record.completedSnapshot.filledFormDocument,

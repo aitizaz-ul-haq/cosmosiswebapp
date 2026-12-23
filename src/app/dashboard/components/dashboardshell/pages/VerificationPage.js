@@ -17,7 +17,6 @@ function VerificationWorkspace({ user, identity }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
-  const [status, setStatus] = useState("awaiting_verification");
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState("");
   const mounted = useRef(false);
@@ -41,21 +40,27 @@ function VerificationWorkspace({ user, identity }) {
     return () => { active = false; stop(); };
   }, [identity, reload]);
 
-  const open = useCallback((client, mode) => { setNotice(""); setModal({ profileId: client.profileId, mode }); }, []);
+  const open = useCallback((client, mode) => { setNotice(""); setModal({ profileId: client.profileId, mode, client }); }, []);
   const close = useCallback(() => setModal(null), []);
   const saved = useCallback((data) => {
     if (!mounted.current) return;
     setClients((previous) => previous.map((client) => client.profileId === data.client?.profileId ? data.client : client));
-    setNotice("Verification completed. Final Onboarding Report saved.");
+    setModal((previous) => previous?.profileId === data.client?.profileId ? { ...previous, client: data.client } : previous);
+    setNotice(data.client?.status === "completed"
+      ? "Verification completed. Final Onboarding Report saved."
+      : "IM verification complete. The client is now awaiting compliance verification.");
     window.dispatchEvent(new Event("cosmosis:onboarding-updated"));
   }, []);
-  const selected = modal ? clients.find((client) => client.profileId === modal.profileId) : null;
-  const rows = useMemo(() => clients.filter((client) => status === "all" || client.status === status).map((client) => ({
+  const selected = modal ? clients.find((client) => client.profileId === modal.profileId) || modal.client : null;
+  const queueStatus = isManager ? "im_verification" : "compliance_verification";
+  const rows = useMemo(() => clients.filter((client) =>
+    client.status === queueStatus || (isManager && client.status === "awaiting_verification")
+  ).map((client) => ({
     ...client, submittedLabel: formatCompletedAt(client.submittedAt || client.onboarding?.submittedAt),
-    managerLabel: client.assignedRm?.name || "—", statusLabel: t(client.status === "completed" ? "Completed" : "Awaiting verification"),
-  })), [clients, status, t]);
+    managerLabel: client.assignedRm?.name || "—", statusLabel: t(isManager ? "IM verification" : "Compliance verification"),
+  })), [clients, isManager, queueStatus, t]);
   const columns = useMemo(() => [
-    { accessorKey: "fullName", header: "Client", cell: ({ row }) => <span className="verification-client-name"><strong>{row.original.fullName || row.original.username}</strong><small>{row.original.username}</small></span> },
+    { accessorKey: "fullName", header: "Client", cell: ({ row }) => <span>{row.original.fullName || row.original.username || "—"}</span> },
     { accessorKey: "submittedLabel", header: "Submitted at" },
     { accessorKey: "managerLabel", header: "Investment Manager" },
     { accessorKey: "statusLabel", header: "Status", cell: ({ row }) => <ClientStatusBadge status={row.original.status} /> },
@@ -63,7 +68,6 @@ function VerificationWorkspace({ user, identity }) {
       const client = row.original;
       return <div className="management-row-actions">
         <button type="button" className="management-row-action is-info" onClick={() => open(client, "review")} data-verification-client={client.profileId} data-verification-mode="review" data-log-title={`Verify onboarding: ${client.fullName || client.username}`}><UiText text="Verify" /></button>
-        {isManager && client.status === "awaiting_verification" && <button type="button" className="management-row-action is-edit" onClick={() => open(client, "complete")} disabled={!client.canComplete} title={!client.canComplete ? t("Only the assigned Investment Manager can complete verification.") : undefined} data-verification-client={client.profileId} data-verification-mode="complete" data-log-title={`Complete verification: ${client.fullName || client.username}`}><UiText text="Complete" /></button>}
         {!isManager && <button type="button" className="management-row-action is-neutral" onClick={() => contactVerificationManager(client)} disabled={!client.assignedRm?.email} title={client.assignedRm?.email || t("No email on file")} data-log-title={`Contact assigned Investment Manager about verification: ${client.fullName || client.username}`}><UiText text="Contact Investment Manager" /></button>}
         {client.finalReport?.id && <button type="button" className="management-row-action is-neutral" onClick={() => open(client, "report")} data-verification-client={client.profileId} data-verification-mode="report" data-log-title={`View final onboarding report: ${client.profileId}`}><UiText text="Final Onboarding Report" /></button>}
       </div>;
@@ -72,15 +76,10 @@ function VerificationWorkspace({ user, identity }) {
 
   return <>
     {notice && <p className="verification-notice" role="status"><UiText text={notice} /></p>}
-    <GenericTable title="Verification" description={isManager
-      ? "Review completed onboarding forms and documents, then save your final onboarding remarks."
-      : "Review completed onboarding forms and documents, and contact the assigned Investment Manager."}
+    <GenericTable title={isManager ? "IM verification" : "Compliance verification"} description={isManager
+      ? "Review submitted information and documents, then add your IM verification remarks."
+      : "Review clients verified by their Investment Manager, then add your compliance verification remarks."}
       className="verification-table" data={rows} columns={columns} loading={loading} disableRowModal
-      resetPaginationKey={status} leadingFiltersSlot={<div className="verification-status-filter"><select value={status} onChange={(event) => setStatus(event.target.value)} aria-label={t("Filter verification by status")}>
-        <option value="awaiting_verification"><UiText text="Awaiting verification" /></option>
-        <option value="completed"><UiText text="Completed" /></option>
-        <option value="all"><UiText text="All statuses" /></option>
-      </select></div>}
       filtersSlot={error && <div className="verification-load-error"><p role="alert"><UiText text={error} /></p><button type="button" className="management-row-action is-neutral" onClick={() => setReload((value) => value + 1)}><UiText text="Retry" /></button></div>} />
     {modal && selected && <FinalOnboardingReportModal key={`${identity}:${modal.profileId}:${modal.mode}`} user={user} client={selected} mode={modal.mode} onClose={close} onSaved={saved} />}
   </>;

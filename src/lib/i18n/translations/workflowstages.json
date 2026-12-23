@@ -1,0 +1,112 @@
+{
+  "IM Verification": [
+    "IM-Verifizierung",
+    "Vérification IM",
+    "Verificación IM",
+    "Verifica IM",
+    "Weryfikacja IM",
+    "IM-verificatie",
+    "Verificação IM",
+    "IM-verifiering",
+    "IM Doğrulaması"
+  ],
+  "Compliance Verification": [
+    "Compliance-Prüfung",
+    "Vérification de conformité",
+    "Verificación de cumplimiento",
+    "Verifica di conformità",
+    "Weryfikacja zgodności",
+    "Complianceverificatie",
+    "Verificação de conformidade",
+    "Efterlevnadskontroll",
+    "Uyumluluk Doğrulaması"
+  ],
+  "Records": [
+    "Kundenakten",
+    "Dossiers",
+    "Registros",
+    "Registri",
+    "Rejestry",
+    "Dossiers",
+    "Registos",
+    "Register",
+    "Kayıtlar"
+  ],
+  "View information": [
+    "Informationen anzeigen",
+    "Voir les informations",
+    "Ver información",
+    "Visualizza informazioni",
+    "Wyświetl informacje",
+    "Informatie bekijken",
+    "Ver informações",
+    "Visa information",
+    "Bilgileri görüntüle"
+  ],
+  "View docs": [
+    "Dokumente anzeigen",
+    "Voir les documents",
+    "Ver documentos",
+    "Visualizza documenti",
+    "Wyświetl dokumenty",
+    "Documenten bekijken",
+    "Ver documentos",
+    "Visa dokument",
+    "Belgeleri görüntüle"
+  ],
+  "Show all clients": [
+    "Alle Kunden anzeigen",
+    "Afficher tous les clients",
+    "Mostrar todos los clientes",
+    "Mostra tutti i clienti",
+    "Pokaż wszystkich klientów",
+    "Alle cliënten tonen",
+    "Mostrar todos os clientes",
+    "Visa alla kunder",
+    "Tüm müşterileri göster"
+  ],
+  "Onboarded clients whose IM and compliance verification are complete.": [
+    "Kunden mit abgeschlossener IM- und Compliance-Prüfung.",
+    "Clients dont les vérifications IM et de conformité sont terminées.",
+    "Clientes con las verificaciones del IM y de cumplimiento completadas.",
+    "Clienti con verifiche IM e di conformità completate.",
+    "Klienci z zakończoną weryfikacją IM i zgodności.",
+    "Cliënten met afgeronde IM- en complianceverificatie.",
+    "Clientes com as verificações IM e de conformidade concluídas.",
+    "Kunder med slutförd IM- och efterlevnadskontroll.",
+    "IM ve uyumluluk doğrulamaları tamamlanan müşteriler."
+  ],
+  "Unable to load records. Please try again.": [
+    "Kundenakten konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "Impossible de charger les dossiers. Veuillez réessayer.",
+    "No se pudieron cargar los registros. Inténtelo de nuevo.",
+    "Impossibile caricare i registri. Riprova.",
+    "Nie można załadować rejestrów. Spróbuj ponownie.",
+    "Dossiers kunnen niet worden geladen. Probeer het opnieuw.",
+    "Não foi possível carregar os registos. Tente novamente.",
+    "Det gick inte att läsa in registret. Försök igen.",
+    "Kayıtlar yüklenemedi. Lütfen tekrar deneyin."
+  ],
+  "Your information is under Investment Manager verification.": [
+    "Ihre Informationen werden vom Investment Manager geprüft.",
+    "Vos informations sont en cours de vérification par le gestionnaire d’investissement.",
+    "Su gestor de inversiones está verificando su información.",
+    "Il gestore degli investimenti sta verificando le tue informazioni.",
+    "Twoje informacje są weryfikowane przez menedżera inwestycyjnego.",
+    "Uw beleggingsmanager verifieert uw informatie.",
+    "O seu gestor de investimentos está a verificar as suas informações.",
+    "Din investeringsansvariga verifierar dina uppgifter.",
+    "Bilgileriniz yatırım yöneticisi tarafından doğrulanıyor."
+  ],
+  "Your information is under Compliance Officer verification.": [
+    "Ihre Informationen werden vom Compliance-Beauftragten geprüft.",
+    "Vos informations sont en cours de vérification par le responsable de la conformité.",
+    "El responsable de cumplimiento está verificando su información.",
+    "Il responsabile della conformità sta verificando le tue informazioni.",
+    "Twoje informacje są weryfikowane przez specjalistę ds. zgodności.",
+    "De compliancefunctionaris verifieert uw informatie.",
+    "O responsável pela conformidade está a verificar as suas informações.",
+    "Den efterlevnadsansvariga verifierar dina uppgifter.",
+    "Bilgileriniz uyumluluk görevlisi tarafından doğrulanıyor."
+  ]
+}

@@ -157,7 +157,7 @@ async function ensurePublicationState(profile, artifact) {
   return state;
 }
 const latestProfile = (profile) => ClientProfile.findOne({ _id: profile._id, companyId: profile.companyId, userId: profile.userId })
-  .select("+onboardingForms +onboardingVerification +onboardingVerificationHistory").lean();
+  .select("+onboardingForms +onboardingVerification +onboardingVerificationHistory +onboardingImVerification +onboardingImVerificationHistory").lean();
 const artifactFor = (profile, artifactId) => FilledOnboardingPdf.findOne({ _id: artifactId, ...scopeFor(profile) }).select(ARTIFACT_FIELDS).lean();
 
 async function ownedLease(profile, token) {

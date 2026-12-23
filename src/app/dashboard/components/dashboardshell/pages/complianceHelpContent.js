@@ -69,11 +69,21 @@ export const complianceHelpSections = [
     ],
   },
   {
-    key: "verification", title: "Verification", icon: "listCheck",
-    description: "Review completed onboarding forms and documents, and contact the assigned Investment Manager.",
+    key: "verification", title: "Compliance Verification", icon: "listCheck",
+    description: "Review clients verified by their Investment Manager, then add your compliance verification remarks.",
     functions: [
-      { title: "Verify onboarding", action: "Choose Verify beside the client awaiting verification.", data: "Choose View beside a phase to review its saved information, or View Doc to open a submitted document." },
+      { title: "Verify onboarding", action: "Choose Verify beside a client with Compliance verification status.", data: "Choose View beside a phase to review its saved information, or View Doc to open a submitted document." },
+      { title: "Compliance verification remarks", action: "Review the IM verification remarks, enter Compliance verification remarks, then choose Verify to complete onboarding.", data: "Final Onboarding Report" },
       { title: "Contact Investment Manager", action: "Choose Contact Investment Manager to open an email addressed to the client's assigned Investment Manager.", data: "Investment Manager" },
+    ],
+  },
+  {
+    key: "records", title: "Records", icon: "file",
+    description: "Open Records to view completed clients and their submitted information and documents.",
+    functions: [
+      { title: "Records", action: tableSearch, data: "Completed" },
+      { title: "View information", action: "Choose View information or View docs to open the client's submitted information or documents.", data: "Submitted phases" },
+      { title: "Final Onboarding Report", action: "Choose Report in Records to read the saved verification remarks.", data: "IM verification remarks" },
     ],
   },
   {

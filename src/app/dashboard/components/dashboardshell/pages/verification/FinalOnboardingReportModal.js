@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { UiText, useTranslation } from "@/app/context/LanguageContext";
+import { UiText } from "@/app/context/LanguageContext";
 import { formatBytes, safeDocumentUrl } from "@/lib/clientDocuments";
-import { DetailList, DetailRow, Icon, ModalButton, ModalField, ModalSection, ModalShell, StatusPill } from "../modalkit/ModalKit";
+import { DetailList, DetailRow, Icon, ModalButton, ModalField, ModalSection, ModalShell } from "../modalkit/ModalKit";
 import PhaseRow, { formatCompletedAt } from "../submissions/PhaseRow";
 import SubmissionViewModal from "../submissions/SubmissionViewModal";
 import { DocumentViewerModal } from "../SubmittedDocumentsPage";
-import { contactVerificationManager, verificationRequest } from "./requests";
+import { ClientStatusBadge } from "../clientStatusShared";
+import { verificationRequest } from "./requests";
 import "../styles/clientreports.css";
 import "../styles/verification.css";
 
@@ -28,6 +29,30 @@ function DocumentRows({ documents, onView }) {
   </div>;
 }
 
+function SavedVerificationRemarks({ report }) {
+  const im = report?.imVerification;
+  const compliance = report?.complianceVerification;
+  const imRemarks = im?.remarks || report?.imVerificationRemarks;
+  const complianceRemarks = compliance?.remarks || report?.complianceVerificationRemarks;
+  if (!imRemarks && !complianceRemarks) return report?.remarks
+    ? <ModalSection icon="pencil" title="Final onboarding remarks"><p className="client-report-remarks">{report.remarks}</p></ModalSection>
+    : null;
+  return <>
+    {imRemarks && <VerificationRemarks title="IM verification remarks" remarks={imRemarks} review={im} />}
+    {complianceRemarks && <VerificationRemarks title="Compliance verification remarks" remarks={complianceRemarks} review={compliance} />}
+  </>;
+}
+
+function VerificationRemarks({ title, remarks, review }) {
+  return <ModalSection icon="pencil" title={title}>
+    <p className="client-report-remarks">{remarks}</p>
+    {(review?.authorName || review?.verifiedAt || review?.createdAt) && <p className="verification-remarks-meta">
+      {review.authorName && <span>{review.authorName}</span>}
+      {(review.verifiedAt || review.createdAt) && <span>{formatCompletedAt(review.verifiedAt || review.createdAt)}</span>}
+    </p>}
+  </ModalSection>;
+}
+
 function PreviousReports({ reports, onViewDocument }) {
   if (!reports.length) return null;
   return <ModalSection icon="file" title="Previous final reports"><div className="verification-history">
@@ -36,21 +61,20 @@ function PreviousReports({ reports, onViewDocument }) {
       <p className="client-report-muted"><UiText text="This report records an earlier version. Open its filled PDF to review the information saved at that time." /></p>
       <DetailList>
         <DetailRow icon="user" label="Client" value={report.clientName} />
-        <DetailRow icon="user" label="Investment Manager" value={report.authorName} />
+        <DetailRow icon="user" label={report.complianceVerification ? "Compliance Officer" : "Investment Manager"} value={report.authorName} />
         <DetailRow icon="clock" label="Submitted at" value={formatCompletedAt(report.submittedAt)} />
       </DetailList>
       <ul className="verification-history-phases">{(report.phases || []).map((phase) => <li key={phase.id}>
         <strong>{phase.id}. <UiText text={phase.title} /></strong><span><UiText text="Completed at" /> {formatCompletedAt(phase.completedAt)}</span>
       </li>)}</ul>
-      <p className="client-report-remarks">{report.remarks}</p>
+      <SavedVerificationRemarks report={report} />
       <DocumentRows documents={report.documents || []} onView={(document) => onViewDocument({ ...document, verificationClientName: report.clientName })} />
     </details>)}
   </div></ModalSection>;
 }
 
 export default function FinalOnboardingReportModal({ client, user, mode, onClose, onSaved }) {
-  const { t } = useTranslation();
-  const [view, setView] = useState(mode);
+  const [view, setView] = useState(mode === "report" ? "report" : "review");
   const [details, setDetails] = useState(null);
   const [latestClient, setLatestClient] = useState(client);
   const [loading, setLoading] = useState(true);
@@ -72,7 +96,15 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
   const profileId = client.profileId;
   const report = savedReport || client.finalReport || latestClient.finalReport;
   const clientName = (view === "report" && report?.clientName) || client.fullName || client.username;
-  const canComplete = user.role === "rm" && client.canComplete && client.status === "awaiting_verification" && latestClient.canComplete && latestClient.status === "awaiting_verification";
+  const isManager = user.role === "rm";
+  const isReview = view !== "report";
+  const stageMatches = isManager
+    ? ["im_verification", "awaiting_verification"].includes(latestClient.status)
+    : user.role === "supervisor" && latestClient.status === "compliance_verification";
+  const canVerify = stageMatches && (latestClient.canVerify ?? latestClient.canComplete);
+  const remarksTitle = isManager ? "IM verification remarks" : "Compliance verification remarks";
+  const remarksId = isManager ? "verification-im-remarks" : "verification-compliance-remarks";
+  const imVerification = latestClient.imVerification || client.imVerification;
   const phases = details?.phases || [];
   const documents = view === "report" && report ? report.documents || [] : details?.uploads || [];
   const previousReports = latestClient.previousReports || client.previousReports || [];
@@ -125,20 +157,27 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
   }, [profileId, mode, viewingPhase, viewingDocument]);
 
   useEffect(() => {
-    if (!loading && !loadError && view === "complete" && !viewingPhase && !viewingDocument) remarksRef.current?.focus({ preventScroll: true });
-  }, [loading, loadError, view, viewingPhase, viewingDocument]);
+    if (!loading && !loadError && isReview && !viewingPhase && !viewingDocument) remarksRef.current?.focus({ preventScroll: true });
+  }, [loading, loadError, isReview, viewingPhase, viewingDocument]);
 
   const save = async (event) => {
     event.preventDefault();
     const text = remarks.trim();
-    if (savingRef.current || !canComplete || loading || loadError || !text || text.length > 10000 || !Number.isSafeInteger(details?.revision)) return;
+    if (savingRef.current || !isReview || !canVerify || loading || loadError || !text || text.length > 10000 || !Number.isSafeInteger(details?.revision)) return;
     savingRef.current = true;setSaving(true);setSaveError("");
     try {
       if (!draft.current || draft.current.remarks !== text || draft.current.revision !== details.revision) draft.current = { requestId: crypto.randomUUID(), remarks: text, revision: details.revision };
       const data = await verificationRequest("/api/onboarding-verification", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profileId, ...draft.current }) });
-      if (!data.report?.id || data.client?.status !== "completed") throw new Error("Unable to complete verification. Please try again.");
+      const completed = !isManager && data.client?.status === "completed" && data.report?.id;
+      const advanced = isManager && ["compliance_verification", "completed"].includes(data.client?.status)
+        && data.client?.imVerification?.requestId === draft.current.requestId
+        && data.client.imVerification.remarks === text;
+      if (!completed && !advanced) throw new Error("Unable to complete verification. Please try again.");
       if (!mounted.current) return;
-      setSavedReport(data.report);setLatestClient(data.client);setView("report");onSaved(data);
+      setLatestClient(data.client);
+      if (completed) { setSavedReport(data.report);setView("report"); }
+      onSaved(data);
+      if (advanced) onClose();
     } catch (error) { if (mounted.current) setSaveError(error.message || "Unable to complete verification. Please try again."); }
     finally { savingRef.current = false;if (mounted.current) setSaving(false); }
   };
@@ -148,7 +187,7 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
   </div>, document.body);
   if (viewingDocument) return <><div data-verification-dialog /><DocumentViewerModal client={{ ...client, fullName: viewingDocument.verificationClientName || clientName }} document={viewingDocument} onClose={() => setViewingDocument(null)} /></>;
 
-  const title = view === "review" ? "Verify onboarding" : view === "complete" ? "Complete verification" : "Final Onboarding Report";
+  const title = isReview ? isManager ? "IM verification" : "Compliance verification" : "Final Onboarding Report";
   const viewPhase = (phase) => setViewingPhase(phase.phase);
   return createPortal(<div data-verification-dialog>
     <ModalShell icon="file" size="lg" title={title} subtitle={clientName}
@@ -156,29 +195,30 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
       wrapperProps={{ ref: dialogRef, tabIndex: -1, onSubmit: save }} onClose={saving ? undefined : close}
       closeLogTitle={`Close onboarding verification: ${profileId}`}
       footer={<>
-        <ModalButton icon="x" onClick={close} disabled={saving}><UiText text={view === "complete" ? "Cancel" : "Close"} /></ModalButton>
-        {view === "complete" && !loading && !loadError && <ModalButton type="submit" icon="save" variant="primary" disabled={saving || !canComplete || !remarks.trim()} data-log-title={`Save final onboarding report: ${profileId}`}><UiText text={saving ? "Saving…" : saveError ? "Retry" : "Complete verification"} /></ModalButton>}
-        {user.role === "supervisor" && <ModalButton icon="mail" variant="primary" onClick={() => contactVerificationManager(client)} disabled={!client.assignedRm?.email} data-log-title={`Contact assigned Investment Manager about verification: ${profileId}`}><UiText text="Contact Investment Manager" /></ModalButton>}
+        <ModalButton icon="x" onClick={close} disabled={saving}><UiText text="Close" /></ModalButton>
+        {isReview && !loading && !loadError && <ModalButton type="submit" icon="checkCircle" variant="primary" disabled={saving || !canVerify || !remarks.trim()} data-log-title={`Save ${isManager ? "IM" : "compliance"} verification: ${profileId}`}><UiText text={saving ? "Saving…" : saveError ? "Retry" : "Verify"} /></ModalButton>}
       </>}>
       {loading ? <p role="status"><UiText text="Loading..." /></p> : loadError ? <div className="client-report-error"><p role="alert"><UiText text={loadError} /></p><ModalButton onClick={() => setReload((value) => value + 1)}><UiText text="Retry" /></ModalButton></div> : <>
         {savedReport && <p className="client-report-saved" role="status"><Icon name="checkCircle" size={18} /><UiText text="Verification completed. Final Onboarding Report saved." /></p>}
-        {view !== "review" && <ModalSection icon="file" title="Report information"><DetailList>
+        <ModalSection icon="file" title={isReview ? "Client information" : "Report information"}><DetailList>
           <DetailRow icon="user" label="Client" value={clientName} />
           <DetailRow icon="clock" label="Submitted at" value={formatCompletedAt(report?.submittedAt || client.submittedAt || details.onboarding?.submittedAt)} />
           <DetailRow icon="clock" label="Date and Time" value={formatCompletedAt(view === "report" ? report?.createdAt : serverTime)} />
-          <DetailRow icon="user" label="Investment Manager" value={view === "report" ? report?.authorName : client.assignedRm?.name || user.fullName || user.username} />
-        </DetailList>{view === "complete" && <p className="client-report-muted"><UiText text="The report date and time are recorded automatically when you save." /></p>}</ModalSection>}
+          <DetailRow icon="user" label="Investment Manager" value={report?.imVerification?.authorName || client.assignedRm?.name || (report?.complianceVerification ? "—" : report?.authorName) || "—"} />
+          {view === "report" && report?.complianceVerification && <DetailRow icon="user" label="Compliance Officer" value={report.complianceVerification.authorName} />}
+        </DetailList>{isReview && <p className="client-report-muted"><UiText text="The verification date and time are recorded automatically when you verify." /></p>}</ModalSection>
         <ModalSection icon="listCheck" title="Submitted phases"><div className="verification-phase-list">
           {phases.map((phase) => <PhaseRow key={phase.phase} submission={phase} variant="staff" logLabel={clientName} onView={viewPhase} />)}
         </div></ModalSection>
         <ModalSection icon="file" title="Submitted Documents"><DocumentRows documents={documents} onView={setViewingDocument} /></ModalSection>
-        {view === "complete" ? <ModalSection icon="pencil" title="Final onboarding remarks"><ModalField label="Final onboarding remarks" required htmlFor="verification-final-remarks" hint="Record your final review of the submitted phases and documents.">
-          <textarea id="verification-final-remarks" ref={remarksRef} rows={5} required maxLength={10000} disabled={saving} value={remarks} onChange={(event) => setRemarks(event.target.value)} />
-        </ModalField>{!canComplete && <p className="client-report-error" role="status"><UiText text="Only the assigned Investment Manager can complete verification." /></p>}</ModalSection>
-          : view === "report" && report ? <ModalSection icon="pencil" title="Final onboarding remarks"><p className="client-report-remarks">{report.remarks}</p></ModalSection> : null}
+        {isReview && !isManager && imVerification?.remarks && <VerificationRemarks title="IM verification remarks" remarks={imVerification.remarks} review={imVerification} />}
+        {isReview ? <ModalSection icon="pencil" title={remarksTitle}><ModalField label={remarksTitle} required htmlFor={remarksId} hint="Record your review of the submitted information and documents.">
+          <textarea id={remarksId} ref={remarksRef} rows={5} required maxLength={10000} disabled={saving || !canVerify} value={remarks} onChange={(event) => setRemarks(event.target.value)} />
+        </ModalField>{!canVerify && <p className="client-report-error" role="status"><UiText text={isManager ? "Only the assigned Investment Manager can verify this onboarding." : "This client must complete IM verification before compliance verification."} /></p>}</ModalSection>
+          : report ? <SavedVerificationRemarks report={report} /> : null}
         {view === "report" && !report && <p className="client-report-empty"><UiText text="No final onboarding report is available." /></p>}
         <PreviousReports reports={previousReports} onViewDocument={setViewingDocument} />
-        {view === "review" && <div className="verification-review-status"><StatusPill status={client.status}><UiText text={client.status === "completed" ? "Completed" : "Awaiting verification"} /></StatusPill></div>}
+        {isReview && <div className="verification-review-status"><ClientStatusBadge status={latestClient.status} /></div>}
         {saveError && <p className="client-report-error" role="alert"><UiText text={saveError} /></p>}
       </>}
     </ModalShell>

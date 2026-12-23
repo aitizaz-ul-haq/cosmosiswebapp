@@ -16,6 +16,7 @@ function uiModule(file) {
     if (name.endsWith("fontScale")) return { scaledText: (value) => value };
     if (name.includes("LanguageContext")) return {};
     if (name === "@/lib/onboarding/contract") return loadServerModule("src/lib/onboarding/contract.js");
+    if (name === "@/lib/clientStatuses") return loadServerModule("src/lib/clientStatuses.js");
     throw new Error(`Unexpected UI helper import: ${name}`);
   } }, { filename: file });
   return exports;
@@ -62,10 +63,10 @@ check("timeline subsections use individual recorded states", () => {
 check("missing completion dates never display the Unix epoch", () => {
   for (const value of [undefined, null, "", "invalid"]) assert.equal(formatCompletedAt(value), "—");
 });
-check("awaiting/completed saved phases keep every subsection and protected filled-form document link", () => {
+check("both verification stages and completed phases keep every subsection and protected filled-form document link", () => {
   const profile = completeProfile(), pdf = { id: "filled-form-example", name: "Filled Onboarding Form.pdf", category: "Filled Onboarding Form", sizeBytes: 4567, url: `/api/client-onboarding/pdf?profileId=${profile._id}` };
   const uploads = [...profile.documents.uploads.map((upload) => ({ id: String(upload.storageId), name: upload.originalName, category: upload.category, sizeBytes: upload.sizeBytes, url: `/api/client-documents/file/${upload.storageId}` })), pdf];
-  for (const status of ["awaiting_verification", "completed"]) {
+  for (const status of ["awaiting_verification", "im_verification", "compliance_verification", "completed"]) {
     const phases = buildSavedSubmissions({ ...profile, status, uploads }); assert.equal(phases.length, 6);
     assert(phases.every((phase) => phase.completed && phase.completedAt)); assert.equal(phases.reduce((total, phase) => total + phase.sections.length, 0), 21);
     const documents = phases[5].sections[0].fields.filter((field) => field.key.startsWith("document:")); assert.equal(documents.length, 3);

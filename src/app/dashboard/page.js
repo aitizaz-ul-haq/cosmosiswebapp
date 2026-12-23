@@ -32,6 +32,7 @@ import CompaniesPage from "./components/dashboardshell/pages/CompaniesPage";
 import OnboardingPage from "./components/dashboardshell/pages/OnboardingPage";
 import OnboardingStatusPage from "./components/dashboardshell/pages/OnboardingStatusPage";
 import VerificationPage from "./components/dashboardshell/pages/VerificationPage";
+import RecordsPage from "./components/dashboardshell/pages/RecordsPage";
 import SupervisorsPage from "./components/dashboardshell/pages/SupervisorPage";
 import SubmissionsPage from "./components/dashboardshell/pages/SubmissionsPage";
 import SubmittedDocumentsPage from "./components/dashboardshell/pages/SubmittedDocumentsPage";
@@ -52,7 +53,7 @@ import { clientUserGuideSections, clientUserGuideTopics } from "./components/das
 // import DemoRequests from "./components/dashboardshell/pages/RequestedDemonstration";
 // import RequestedDemonstration from "./components/dashboardshell/pages/RequestedDemonstration";
 
-const getPageMap = (userRole, setActiveMenu, rmTeams) => {
+const getPageMap = (userRole, setActiveMenu, rmTeams, selectedProfileId) => {
   const baseMap = {
     // "demo users": <DemoUsers />,
     // "system settings": <SettingsPage />,
@@ -70,7 +71,7 @@ const getPageMap = (userRole, setActiveMenu, rmTeams) => {
     companies: <CompaniesPage />,
     onboarding: <OnboardingPage />,
     supervisors: <SupervisorsPage />,
-    submissions: <SubmissionsPage onCancel={() => setActiveMenu("dashboard")} />,
+    submissions: <SubmissionsPage selectedProfileId={selectedProfileId} onShowAll={() => setActiveMenu("submissions")} onCancel={() => setActiveMenu("dashboard")} />,
     onboardingstatus: <OnboardingStatusPage onNavigate={setActiveMenu} />,
     underreview: <UnderReviewPage />,
     notifications: <NotificationsPage />,
@@ -89,7 +90,8 @@ const getPageMap = (userRole, setActiveMenu, rmTeams) => {
       ...baseMap,
       teams: <TeamsPage />,
       verification: <VerificationPage />,
-      documents: <SubmittedDocumentsPage onCancel={() => setActiveMenu("dashboard")} />,
+      records: <RecordsPage onNavigate={setActiveMenu} />,
+      documents: <SubmittedDocumentsPage selectedProfileId={selectedProfileId} onShowAll={() => setActiveMenu("documents")} onCancel={() => setActiveMenu("dashboard")} />,
       profile: <SettingsPage />,
       help: <HelpPage onNavigate={setActiveMenu} />,
       userguide: <UserGuidePage />,
@@ -103,8 +105,9 @@ const getPageMap = (userRole, setActiveMenu, rmTeams) => {
       ...baseMap,
       reports: <ReportsPage title="Report" description="Client reports for your Compliance Officer." />,
       verification: <VerificationPage />,
+      records: <RecordsPage onNavigate={setActiveMenu} />,
       teams: <RMTeamsPage teams={rmTeams} />,
-      documents: <SubmittedDocumentsPage onCancel={() => setActiveMenu("dashboard")} />,
+      documents: <SubmittedDocumentsPage selectedProfileId={selectedProfileId} onShowAll={() => setActiveMenu("documents")} onCancel={() => setActiveMenu("dashboard")} />,
       imattachments: <IMAttachmentsPage title="Add Attachments" description="Attach additional information to a client’s record for your Compliance Officer." emptyText="Attachments you add for your clients will appear here." />,
       userguide: <UserGuidePage sections={rmUserGuideSections} topics={rmUserGuideTopics} description="Step-by-step guides with screenshots for everything you can do as an Investment Manager." searchExample="Search for a topic, e.g. add client" />,
       help: <HelpPage onNavigate={setActiveMenu} sections={rmHelpSections} description="Explore every Investment Manager section, its functions, actions and window contents." />,
@@ -143,6 +146,7 @@ function Dashboard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [activeMenu, setActiveMenu] = useState("");
+  const [submissionTarget, setSubmissionTarget] = useState({ identity: "", profileId: "" });
   const [teamMembership, setTeamMembership] = useState({ identity: "", teams: [], settled: false });
   const logoutPending = useRef(false);
   const accountIdentity = `${user?.role || ""}:${user?.id || user?._id || ""}:${user?.companyId || ""}`;
@@ -205,6 +209,7 @@ function Dashboard() {
     }
 
     if (menuParam && menuKeys.includes(menuParam)) {
+      setSubmissionTarget({ identity: "", profileId: "" });
       setActiveMenu(menuParam);
       const formQuery = new URLSearchParams();
       for (const key of ["phase", "section"]) if (/^\d+$/.test(searchParams.get(key) || "")) formQuery.set(key, searchParams.get(key));
@@ -236,7 +241,11 @@ function Dashboard() {
     }
   };
 
-  const navigate = (menu) => setActiveMenu(user.role === "rm" && menu === "teams" && !hasTeam ? "dashboard" : menu);
+  const navigate = (menu, profileId = "") => {
+    setSubmissionTarget({ identity: accountIdentity, profileId: ["submissions", "documents"].includes(menu) ? String(profileId) : "" });
+    setActiveMenu(user.role === "rm" && menu === "teams" && !hasTeam ? "dashboard" : menu);
+  };
+  const selectedProfileId = submissionTarget.identity === accountIdentity ? submissionTarget.profileId : "";
   const visibleMenu = user.role === "rm" && activeMenu === "teams" && !hasTeam ? "dashboard" : activeMenu;
   const awaitingTeamLink = user.role === "rm" && searchParams?.get("menu") === "teams" && !membershipSettled;
 
@@ -251,8 +260,8 @@ function Dashboard() {
     >
       {/* 🔒 Tracks every button/menu interaction in the dashboard for the audit log */}
       <ActionLogger context="dashboard" />
-      <ClientOnboardingGate enabled={user.role === "client" && ["onboarding", "submissions", "documents"].includes(visibleMenu)} title={visibleMenu === "onboarding" ? "Client Onboarding" : visibleMenu === "documents" ? "Submitted Documents" : "Submitted Information"}>
-        {awaitingTeamLink ? <p><UiText text="Loading..." /></p> : getPageMap(user.role, navigate, teams)[visibleMenu] || <div><UiText text="Welcome" /> {getRoleLabel(user.role)}!</div>}
+      <ClientOnboardingGate onboardingPage={visibleMenu === "onboarding"} enabled={user.role === "client" && ["onboarding", "submissions", "documents"].includes(visibleMenu)} title={visibleMenu === "onboarding" ? "Client Onboarding" : visibleMenu === "documents" ? "Submitted Documents" : "Submitted Information"}>
+        {awaitingTeamLink ? <p><UiText text="Loading..." /></p> : getPageMap(user.role, navigate, teams, selectedProfileId)[visibleMenu] || <div><UiText text="Welcome" /> {getRoleLabel(user.role)}!</div>}
       </ClientOnboardingGate>
     </DashboardShell>
     </ClientOnboardingAccessProvider>

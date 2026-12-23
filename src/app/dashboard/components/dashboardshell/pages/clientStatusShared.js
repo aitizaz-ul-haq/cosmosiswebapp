@@ -2,38 +2,11 @@
 
 import { scaledText } from "../fontScale";
 import { ONBOARDING_PHASES } from "@/lib/onboarding/contract";
+import { CLIENT_STATUS_LABELS, CLIENT_STATUS_COLORS } from "@/lib/clientStatuses";
+import { UiText } from "@/app/context/LanguageContext";
 
-export const STATUS_LABELS = {
-  approval_pending: "Approval pending",
-  under_review: "Under review",
-  register: "Awaiting registry",
-  scheduled: "Scheduled",
-  ongoing: "In progress",
-  awaiting_verification: "Awaiting verification",
-  completed: "Completed",
-  on_hold: "On hold",
-  cancelled: "Cancelled",
-};
-
-// Same tinted palette as the modal pills (modalkit.css .tone-*); border matches the fill.
-const tone = (bg, text) => ({ bg, text, border: bg });
-const TONE_GREEN = tone("#E3F8F2", "#17B89B");
-const TONE_BLUE = tone("#E6EFFD", "#3A6FD8");
-const TONE_VIOLET = tone("#EFEAFD", "#6D4FD8");
-const TONE_AMBER = tone("#FEF0DC", "#C26A0A");
-const TONE_RED = tone("#FDE8E8", "#C63B3B");
-
-export const STATUS_COLORS = {
-  approval_pending: TONE_AMBER,
-  under_review: TONE_VIOLET,
-  register: TONE_BLUE,
-  scheduled: TONE_BLUE,
-  ongoing: TONE_GREEN,
-  awaiting_verification: TONE_VIOLET,
-  completed: TONE_GREEN,
-  on_hold: TONE_AMBER,
-  cancelled: TONE_RED,
-};
+export const STATUS_LABELS = CLIENT_STATUS_LABELS;
+export const STATUS_COLORS = CLIENT_STATUS_COLORS;
 
 export const ONBOARDING_TYPE_OPTIONS = [
   { value: "individual", label: "Individual" },
@@ -140,7 +113,7 @@ export function ClientStatusBadge({ status }) {
         whiteSpace: "nowrap",
       }}
     >
-      {STATUS_LABELS[value] || value}
+      <UiText text={STATUS_LABELS[value] || value} />
     </span>
   );
 }

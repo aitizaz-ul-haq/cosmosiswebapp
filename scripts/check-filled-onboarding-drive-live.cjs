@@ -20,7 +20,7 @@ async function main() {
   }
   loadEnvConfig(ROOT, false, { info() {}, error() {} });
   const mongoose = require("mongoose"), jwt = require("jsonwebtoken");
-  const runId = randomUUID(), clientId = new mongoose.Types.ObjectId(), managerId = new mongoose.Types.ObjectId(), profileId = new mongoose.Types.ObjectId();
+  const runId = randomUUID(), clientId = new mongoose.Types.ObjectId(), managerId = new mongoose.Types.ObjectId(), officerId = new mongoose.Types.ObjectId(), profileId = new mongoose.Types.ObjectId();
   const result = { runId, success: false, checks: {}, cleanup: { failures: [] } };
   const fileIds = new Set(), folderIds = new Set();
   let companyId, storageConnectionId, storage, User, Profile, Pdf, State, Folder;
@@ -53,6 +53,7 @@ async function main() {
     const passwordHash = require("bcryptjs").hashSync(randomUUID(), 4);
     await User.create([
       { _id: managerId, username: `filled-pdf-drive-live-manager-${runId}`, fullName: `Invented PDF Manager ${runId}`, passwordHash, role: "rm", companyId, companyName: company.name, isActive: true },
+      { _id: officerId, username: `filled-pdf-drive-live-officer-${runId}`, fullName: `Invented PDF Officer ${runId}`, passwordHash, role: "supervisor", companyId, companyName: company.name, isActive: true },
       { _id: clientId, username: `filled-pdf-drive-live-client-${runId}`, fullName: `Invented PDF Client ${runId}`, passwordHash, role: "client", companyId, companyName: company.name, isActive: true },
     ]);
     await Profile.create({ _id: profileId, userId: clientId, companyId, companyName: company.name,
@@ -77,13 +78,14 @@ async function main() {
     snapshot.documents = uploads.map(upload => ({ storageId: id(upload.storageId), storageProvider: upload.storageProvider,
       storageConnectionId, driveFileId: upload.driveFileId, name: upload.originalName, category: upload.category,
       mimeType: upload.mimeType, sizeBytes: upload.sizeBytes, uploadedAt: upload.uploadedAt.toISOString() }));
-    await Profile.updateOne({ _id: profileId, companyId, userId: clientId }, { $set: { status: "awaiting_verification",
+    await Profile.updateOne({ _id: profileId, companyId, userId: clientId }, { $set: { status: "im_verification",
       onboarding: completed.onboarding, onboardingForms: completed.onboardingForms, "documents.uploads": uploads } });
     const actor = { id: id(clientId), companyId: id(companyId), role: "client" };
     const manager = { id: id(managerId), companyId: id(companyId), role: "rm" };
+    const officer = { id: id(officerId), companyId: id(companyId), role: "supervisor" };
     const api = load("src/app/api/client-onboarding/route.js"), pdfApi = load("src/app/api/client-onboarding/pdf/route.js");
     const verification = load("src/app/api/onboarding-verification/route.js");
-    const readProfile = () => Profile.findOne({ _id: profileId, companyId, userId: clientId }).select("+onboardingForms +onboardingVerification +onboardingVerificationHistory").lean();
+    const readProfile = () => Profile.findOne({ _id: profileId, companyId, userId: clientId }).select("+onboardingForms +onboardingVerification +onboardingVerificationHistory +onboardingImVerification +onboardingImVerificationHistory").lean();
     const currentState = () => State.findOne(publicationScope()).lean();
     const binding = row => row.onboardingForms.completedSnapshot.filledFormDocument;
     const canonical = async () => {
@@ -116,7 +118,13 @@ async function main() {
     check("clientSaveUpdatesTheSameDriveFileWithNewFormData");
     const verified = await verification.POST(request("onboarding-verification", manager, { profileId: id(profileId), revision: amendedProfile.onboardingForms.revision,
       remarks: "Invented Drive integration report.", requestId: randomUUID() }));
-    assert.equal(verified.status, 201, await verified.clone().text());const report = (await verified.json()).report;
+    assert.equal(verified.status, 201, await verified.clone().text());const imResult = await verified.json();
+    assert.equal(imResult.client.status, "compliance_verification");assert.equal(imResult.report, null);
+    const compliance = await verification.POST(request("onboarding-verification", officer, { profileId: id(profileId), revision: amendedProfile.onboardingForms.revision,
+      remarks: "Invented Drive integration compliance report.", requestId: randomUUID() }));
+    assert.equal(compliance.status, 201, await compliance.clone().text());const finalResult = await compliance.json(), report = finalResult.report;
+    assert.equal(finalResult.client.status, "completed");assert.equal(report.imVerification.authorId, id(managerId));assert.equal(report.complianceVerification.authorId, id(officerId));
+    check("imAndComplianceReviewRetainBothRemarksBeforeCompletion");
     const historicalDocument = report.documents.find(document => document.kind === "filled_onboarding_form");assert(historicalDocument);
     const second = await api.PATCH(request("client-onboarding", actor, { phase: 6, section: 0, revision: amendedProfile.onboardingForms.revision,
       answers: { "docs.notes": `${marker} revised again` } }, "PATCH"));assert.equal(second.status, 200, await second.clone().text());
@@ -126,7 +134,8 @@ async function main() {
     check("earlierReportPdfRemainsOriginalWhileCurrentDriveFileChanges");
     const rows = await Pdf.collection.find(scope()).toArray();assert(rows.length >= 3);rows.forEach(collect);
     assert(rows.every(row => row.bytes === undefined));check("mongodbStoresOnlyGeneratedPdfReferencesAndMetadata");
-    const final = await readProfile();assert.equal(final.status, "awaiting_verification");assert.equal(final.onboardingVerificationHistory.length, 1);
+    const final = await readProfile();assert.equal(final.status, "im_verification");assert.equal(final.onboardingVerificationHistory.length, 1);
+    assert.equal(final.onboardingImVerification, null);assert.equal(final.onboardingImVerificationHistory.length, 1);
     assert.deepEqual(final.documents.uploads.map(upload => id(upload.driveFileId)), uploads.map(upload => upload.driveFileId));
     check("supportingDocumentsAndVerificationHistoryRemainIntact");
     result.success = true;
@@ -172,7 +181,7 @@ async function main() {
         if (State) await State.collection.deleteMany(publicationScope());
         if (Folder) await Folder.deleteMany({ companyId, $or: [{ clientId }, { managerId }] });
         if (Profile) await Profile.deleteOne({ _id: profileId, userId: clientId, companyId });
-        if (User) await User.deleteMany({ _id: { $in: [clientId, managerId] }, companyId, username: /^filled-pdf-drive-live-/ });
+        if (User) await User.deleteMany({ _id: { $in: [clientId, managerId, officerId] }, companyId, username: /^filled-pdf-drive-live-/ });
         result.cleanup.complete = true;
       } else { result.success = false;process.exitCode = 1; }
     }

@@ -11,7 +11,7 @@ export const CLIENT_REPORT_PHASES = Object.freeze([
 ]);
 
 export const CLIENT_REPORT_REMARKS_LIMIT = 10000;
-export const CLIENT_REPORT_STATUSES = Object.freeze(["ongoing", "on_hold", "cancelled", "awaiting_verification", "completed"]);
+export const CLIENT_REPORT_STATUSES = Object.freeze(["ongoing", "on_hold", "cancelled", "awaiting_verification", "im_verification", "compliance_verification", "completed"]);
 export const isReportClientEligible = (client) => CLIENT_REPORT_STATUSES.includes(client?.status);
 export const isClientReportObjectId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 const isRequestId = (value) => typeof value === "string"

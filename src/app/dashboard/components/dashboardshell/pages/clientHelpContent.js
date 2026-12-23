@@ -8,7 +8,7 @@ export const clientHelpSections = [
       {
         title: "Onboarding summary cards",
         action: "Read Onboarding Status, Current Phase, Overall Completion and Last Updated at the top of your dashboard.",
-        data: "Your saved status, current phase, completed phases, progress and last updated date. Final submission shows Awaiting verification; your assigned Investment Manager completes the review to set Completed.",
+        data: "Your saved status, current phase, completed phases, progress and last updated date. Final submission shows IM verification, followed by Compliance verification. Onboarding is complete after both reviews.",
         note: "Opening a phase does not mark it completed. Progress reflects validated, saved subsections and completed phases.",
       },
       {
@@ -44,6 +44,11 @@ export const clientHelpSections = [
     description: "Read the prerequisites, explore the six phases and upload supporting documents.",
     functions: [
       {
+        title: "Onboarding status notices",
+        action: "Read the centered status notice and choose Contact Investment Manager for help. The sidebar remains available while the onboarding page is blurred.",
+        data: "On hold uses a yellow warning, Cancelled a red cross, IM verification a green hourglass, Compliance verification a purple officer, and completed onboarding a green tick.",
+      },
+      {
         title: "Expand a phase or open a subsection",
         action: "Select Phase 1–6 in Onboarding Progress to expand its sections. Select the same phase again to collapse it. Choose Start Phase N to open the full form, or choose a subsection to open the form at that heading.",
         data: "Personal Details, Source of Wealth, Financial Profile, Risk Profile, Signature and Documentation Checklist. Each subsection shows its own saved completion status. Complete the current subsection and phase to unlock the next.",
@@ -77,8 +82,8 @@ export const clientHelpSections = [
       },
       {
         title: "Contact Investment Manager",
-        action: "Expand a phase and choose Contact Investment Manager to open your email application. Write and send your message there.",
-        data: "Your assigned Investment Manager's email address and a subject identifying the onboarding phase. The button is disabled when their email is unavailable.",
+        action: "Choose Contact Investment Manager on the onboarding status notice or inside a phase to open your email application. Write and send your message there.",
+        data: "Your assigned Investment Manager's email address. The button is disabled when their email is unavailable.",
       },
       {
         title: "Phase 6: choose and upload documents",
@@ -108,12 +113,12 @@ export const clientHelpSections = [
         title: "View phase information window",
         action: "Choose View next to a phase to read its available subsections. Choose Close, the X or Escape to return to Submitted Information.",
         data: "Your name, phase number, phase name, exact saved answers and each subsection's save time and completion status.",
-        note: "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to Awaiting verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.",
+        note: "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to IM verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.",
       },
       {
         title: "Edit saved answers and contact your manager",
-        action: "Choose Edit in a phase window or Edit Phase in Onboarding to update saved answers. Contact Investment Manager opens your email app.",
-        data: "Save Changes updates your form and PDF together. Moving to another subsection also saves your changes. Saved changes return your onboarding to Awaiting verification. Cancel discards unsaved changes.",
+        action: "Choose Edit in a phase window to update saved answers. Contact Investment Manager opens your email app.",
+        data: "Save Changes updates your form and PDF together. Moving to another subsection also saves your changes. Saved changes return your onboarding to IM verification. Cancel discards unsaved changes.",
       },
     ],
   },
@@ -125,7 +130,7 @@ export const clientHelpSections = [
         title: "Browse your document storage",
         action: "Expand Submissions in the sidebar and choose Submitted Documents. Search the document choices by Name, Type, Size or Upload Date. Clear the search to restore all choices. If loading fails, choose Retry.",
         data: "Your saved uploads and Filled Onboarding Form.pdf appear here with their document count and storage usage. The PDF is created after final submission.",
-        note: "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to Awaiting verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.",
+        note: "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to IM verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.",
       },
       {
         title: "Review Documents on the page",

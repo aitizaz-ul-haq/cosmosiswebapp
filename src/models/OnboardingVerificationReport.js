@@ -19,9 +19,21 @@ const VerifiedDocumentSchema = new mongoose.Schema({
   url: { type: String, required: true, maxlength: 2000, immutable: true },
 }, { _id: false });
 
+// First-stage approval is bound to the submitted revision and archived when answers change.
+export const OnboardingImVerificationSchema = new mongoose.Schema({
+  requestId: { type: String, required: true, maxlength: 36, immutable: true },
+  authorId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
+  authorName: { type: String, required: true, maxlength: 500, immutable: true },
+  remarks: { type: String, required: true, maxlength: 10000, immutable: true },
+  revision: { type: Number, required: true, min: 0, immutable: true },
+  submittedAt: { type: Date, required: true, immutable: true },
+  verifiedAt: { type: Date, required: true, immutable: true },
+}, { _id: false });
+
 // Embedded in ClientProfile so recording the report and completing verification
 // are one atomic write. Protected API routes expose no report edit/delete action.
 export const OnboardingVerificationSchema = new mongoose.Schema({
+  imVerification: { type: OnboardingImVerificationSchema, default: null, immutable: true },
   reportId: { type: mongoose.Schema.Types.ObjectId, required: true, immutable: true },
   requestId: { type: String, required: true, maxlength: 36, immutable: true },
   authorId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, immutable: true },

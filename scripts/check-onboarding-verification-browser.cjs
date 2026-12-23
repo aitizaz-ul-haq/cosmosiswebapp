@@ -23,6 +23,7 @@ const clone = value => structuredClone(value);
 const oid = number => number.toString(16).padStart(24, "0");
 const WHEN = "2026-12-18T11:00:00.000Z";
 const ORIGINAL_NAME = "Fixture Client Original";
+const IM_REMARKS = "Identity, address evidence and all submitted information have been checked by the Investment Manager.";
 const FINAL_REMARKS = "All six submitted phases, identity and address evidence have been reviewed. Onboarding is verified.";
 const load = createServerModuleLoader({ overrides: {
   "@/lib/mongodb": { connectToDatabase: async () => { throw new Error("Fixture must not access MongoDB"); } },
@@ -46,7 +47,7 @@ async function eventually(test, message) {
 
 function profileFixture() {
   const profile = completeProfile();
-  profile.status = "awaiting_verification";
+  profile.status = "im_verification";
   profile.sharedWithUserIds = [ids.stranger];
   profile.onboardingForms.completedSnapshot.filledFormDocument = {
     id: oid(102), sizeBytes: 1024, sha256: "a".repeat(64), pageCount: 6,
@@ -75,7 +76,7 @@ function fixtureState(kind, theme) {
   actor.companyName = "Invented Onboarding Company";
   actor.preferences = { language: "en", theme, headingSize: "default", textSize: "default" };
   const state = { actor, manager, person, profile: profileFixture(), finalReport: null,
-    failList: false, failDetails: false, saveFailures: 0, pdfFailures: 0, posts: [], patches: [], pdfs: new Map(), pdfReads: [],
+    queueCount: 1, failList: false, failDetails: false, saveFailures: 0, pdfFailures: 0, posts: [], patches: [], pdfs: new Map(), pdfReads: [],
     requests: [], unexpected: [], errors: [], mailto: [] };
   state.dto = () => {
     const profile = clone(state.profile);
@@ -83,10 +84,19 @@ function fixtureState(kind, theme) {
     return serializeVerificationClient(profile, actor, people);
   };
   state.details = () => serializeOnboarding(clone(state.profile), { person, assignedRm: manager, client: kind === "client" });
-  state.complete = body => {
+  state.verifyIm = body => {
     const dto = state.dto();
-    const report = { reportId: oid(999), requestId: body.requestId, authorId: ids.manager, authorName: manager.fullName,
+    state.profile.onboardingImVerification = { requestId: body.requestId, authorId: ids.manager, authorName: manager.fullName,
+      remarks: body.remarks, revision: body.revision, submittedAt: dto.submittedAt, verifiedAt: WHEN };
+    state.profile.status = "compliance_verification";
+    return { success: true, client: state.dto(), report: null, serverTime: WHEN };
+  };
+  state.complete = body => {
+    if (!state.profile.onboardingImVerification) state.verifyIm({ ...body, remarks: IM_REMARKS });
+    const dto = state.dto();
+    const report = { reportId: oid(999), requestId: body.requestId, authorId: ids.officer, authorName: "Fixture Compliance Officer",
       clientName: person.fullName, remarks: body.remarks, revision: body.revision,
+      imVerification: clone(state.profile.onboardingImVerification),
       submittedAt: dto.submittedAt, completedAt: WHEN, phases: dto.phases, documents: dto.documents };
     state.profile.onboardingVerification = report;
     state.profile.status = "completed";
@@ -109,7 +119,7 @@ function fixtureState(kind, theme) {
     if (next.onboardingVerification?.reportId) (next.onboardingVerificationHistory ||= []).push(clone(next.onboardingVerification));
     next.onboardingForms = prepared.record;
     next.onboarding = { ...next.onboarding, ...prepared.onboarding, approvedAt: null };
-    next.onboardingVerification = null;next.status = "awaiting_verification";
+    next.onboardingVerification = null;next.onboardingImVerification = null;next.status = "im_verification";
     state.pdfs.set(pdfId, rendered.bytes);state.profile = next;state.finalReport = null;
     return state.details();
   };
@@ -133,13 +143,26 @@ async function harness(browser, pdf, kind = "manager", { theme = "light", mobile
     if (method === "GET" && pathname === "/api/onboarding-verification") {
       if (state.failList && !url.searchParams.has("profileId")) return json(route, { error: "Fixture queue unavailable. Please try again." }, 503);
       if (state.failDetails && url.searchParams.has("profileId")) return json(route, { error: "Fixture review unavailable. Please try again." }, 503);
-      return json(route, { success: true, ...(url.searchParams.has("profileId") ? { client: state.dto() } : { clients: [state.dto()] }), serverTime: WHEN });
+      const dto = state.dto();
+      const status = url.searchParams.get("records") === "1" ? "completed" : kind === "officer" ? "compliance_verification" : "im_verification";
+      const clients = dto.status === status ? Array.from({ length: state.queueCount }, (_, index) => index ? {
+        ...dto, profileId: oid(1200 + index), fullName: `Fixture Client ${index + 1}`, username: `fixture.client.${index + 1}`,
+      } : dto) : [];
+      return json(route, { success: true, ...(url.searchParams.has("profileId") ? { client: dto } : { clients }), serverTime: WHEN });
     }
     if (method === "POST" && pathname === "/api/onboarding-verification") {
       const body = request.postDataJSON(); state.posts.push(body);
-      if (kind !== "manager") { state.unexpected.push("Unauthorized completion request"); return json(route, { error: "Forbidden" }, 403); }
+      if (!["manager", "officer"].includes(kind)) { state.unexpected.push("Unauthorized completion request"); return json(route, { error: "Forbidden" }, 403); }
+      if (kind === "manager" && state.imRetryAfterCompliance) {
+        if (state.posts.length === 1) {
+          state.verifyIm(body);
+          state.complete({ ...body, requestId: "10000000-0000-4000-8000-000000000005", remarks: FINAL_REMARKS });
+          return json(route, { error: "Fixture response was lost after verification. Please try again." }, 503);
+        }
+        return json(route, { success: true, client: state.dto(), report: state.finalReport, serverTime: WHEN });
+      }
       if (state.saveFailures-- > 0) return json(route, { error: "Fixture save unavailable. Please try again." }, 503);
-      return json(route, state.complete(body), 201);
+      return json(route, kind === "manager" ? state.verifyIm(body) : state.complete(body), 201);
     }
     if (method === "GET" && pathname === "/api/client-onboarding") return json(route, state.details());
     if (method === "PATCH" && pathname === "/api/client-onboarding") {
@@ -174,7 +197,7 @@ async function harness(browser, pdf, kind = "manager", { theme = "light", mobile
   const go = async menu => {
     await page.goto(`${BASE}/dashboard?menu=${menu}`, { waitUntil: "domcontentloaded" });
     await page.locator(".menu-options").first().waitFor({ state: "attached" });
-    await page.waitForFunction(() => !document.querySelector(".dashboard-page-loading:not([hidden])") || !document.querySelector(".dashboard-page-loading:not([hidden])")?.getClientRects().length);
+    await page.locator('.dashboard-content-stage[data-loading="false"]').waitFor();
   };
   const assertClean = async () => {
     assert.deepEqual(state.unexpected, [], "Every API request must match an explicit fixture");
@@ -202,18 +225,22 @@ async function noHorizontalOverflow(card) {
 async function managerChecks(browser, pdf) {
   const h = await harness(browser, pdf); const { page, state, go } = h;
   try {
-    await check("Investment Manager queue lists awaiting verification with Verify and Complete", async () => {
+    await check("IM queue has one-line client identity, a single Verify action and no status dropdown", async () => {
       await go("verification"); await row(page).getByRole("button", { name: "Verify", exact: true }).waitFor();
       assert((await row(page).innerText()).includes(ORIGINAL_NAME));
-      assert(await row(page).getByRole("button", { name: "Complete", exact: true }).isEnabled());
-      assert.equal(await page.getByRole("combobox", { name: "Filter verification by status" }).inputValue(), "awaiting_verification");
+      assert.equal(await row(page).getByRole("button").count(), 1);
+      assert.equal(await row(page).locator("small").count(), 0);
+      assert.equal(await page.getByRole("combobox", { name: "Filter verification by status" }).count(), 0);
+      assert((await row(page).innerText()).includes("IM verification"));
     });
-    await check("Verify reuses all six completed phase rows and lists supporting files plus filled PDF", async () => {
+    await check("Verify opens all six saved phases and supporting files plus the filled PDF, with required IM remarks", async () => {
       await openMode(page, "review");
       assert.equal(await modal(page).locator(".verification-phase-list .sub-phase").count(), 6);
       assert.equal(await modal(page).locator(".verification-document").count(), 3);
       assert((await modal(page).innerText()).includes("Filled Onboarding Form.pdf"));
-      assert.equal(await modal(page).locator("textarea").count(), 0);
+      assert.equal(await modal(page).locator("textarea").count(), 1);
+      assert(await page.locator("#verification-im-remarks").isEnabled());
+      assert(await footer(page, "Verify").isDisabled());
     });
     await check("Each phase opens saved answers in its standard viewer and Escape returns to verification", async () => {
       for (let index = 0; index < 6; index += 1) {
@@ -225,11 +252,13 @@ async function managerChecks(browser, pdf) {
         await page.keyboard.press("Escape"); await modal(page).waitFor();
       }
     });
-    await check("Supporting document preview shows protected contents and returns to the verification modal", async () => {
+    await check("Supporting document preview returns to the verification modal without losing IM remarks", async () => {
+      await page.locator("#verification-im-remarks").fill(IM_REMARKS);
       await modal(page).locator(".verification-document").first().getByRole("button", { name: "View Doc", exact: true }).click();
       await docModal(page).locator("pre").waitFor();
       assert((await docModal(page).innerText()).includes("Invented supporting document contents"));
       await docModal(page).getByRole("button", { name: "Back to Documents", exact: true }).click(); await modal(page).waitFor();
+      assert.equal(await page.locator("#verification-im-remarks").inputValue(), IM_REMARKS);
     });
     await check("Filled form performs private HEAD and embeds the PDF with a protected open link", async () => {
       await modal(page).locator(".verification-document").last().getByRole("button", { name: "View Doc", exact: true }).click();
@@ -239,81 +268,60 @@ async function managerChecks(browser, pdf) {
       assert(state.requests.includes("HEAD /api/client-onboarding/pdf"));
       await page.keyboard.press("Escape"); await modal(page).waitFor();
     });
-    await check("Verification keyboard focus stays in the dialog and closing restores the row trigger", async () => {
+    await check("Verification traps focus and closing restores Verify without saving the draft", async () => {
       await page.keyboard.press("Shift+Tab");
       assert(await modal(page).evaluate(element => element.contains(document.activeElement)));
       await page.keyboard.press("Escape"); await modal(page).waitFor({ state: "detached" });
       await eventually(() => row(page).locator('[data-verification-mode="review"]').evaluate(element => element === document.activeElement), "Focus should return to Verify");
       assert.equal(await page.locator("main.site-main").evaluate(element => element.inert), false);
+      assert.equal(state.posts.length, 0);
     });
-    await check("Complete opens the report interface and requires nonblank final remarks", async () => {
-      await openMode(page, "complete");
-      const remarks = page.locator("#verification-final-remarks");
+    await check("IM remarks must be nonblank and Verify/Close remain at the bottom right", async () => {
+      await openMode(page, "review");
+      const remarks = page.locator("#verification-im-remarks");
       await eventually(() => remarks.evaluate(element => element === document.activeElement), "Remarks should receive focus");
-      assert(await footer(page, "Complete verification").isDisabled());
-      await remarks.fill("   "); assert(await footer(page, "Complete verification").isDisabled());
-      assert.equal(await modal(page).locator(".verification-phase-list .sub-phase").count(), 6);
-      await remarks.fill(FINAL_REMARKS);
+      assert(await footer(page, "Verify").isDisabled());
+      await remarks.fill("   "); assert(await footer(page, "Verify").isDisabled());
+      await remarks.fill(IM_REMARKS);
+      assert.deepEqual(await modal(page).locator(".mk-footer button").allTextContents().then(items => items.map(item => item.trim())), ["Close", "Verify"]);
     });
-    await check("Failed completion retains remarks and Retry preserves the identical request UUID and revision", async () => {
+    await check("Failed IM verification keeps remarks and retry uses the same UUID/revision", async () => {
       state.saveFailures = 1;
-      await footer(page, "Complete verification").click(); await modal(page).getByRole("alert").waitFor();
-      assert.equal(await page.locator("#verification-final-remarks").inputValue(), FINAL_REMARKS);
+      await footer(page, "Verify").click(); await modal(page).getByRole("alert").waitFor();
+      assert.equal(await page.locator("#verification-im-remarks").inputValue(), IM_REMARKS);
       assert.equal(state.posts.length, 1);
-      await footer(page, "Retry").click(); await modal(page).locator(".client-report-saved").waitFor();
+      await footer(page, "Retry").click(); await modal(page).waitFor({ state: "detached" });
       assert.equal(state.posts.length, 2); assert.deepEqual(state.posts[0], state.posts[1]);
       assert.match(state.posts[0].requestId, /^[a-f\d-]{36}$/i);
       assert.equal(state.posts[0].revision, state.profile.onboardingForms.revision);
     });
-    await check("Successful completion displays the immutable final report with phases, documents and remarks", async () => {
-      assert.equal(state.profile.status, "completed");
-      assert((await modal(page).locator(".mk-title").innerText()).includes("Final Onboarding Report"));
-      assert.equal(await modal(page).locator("textarea").count(), 0);
-      assert.equal(await modal(page).locator(".client-report-remarks").innerText(), FINAL_REMARKS);
-      assert.equal(await modal(page).locator(".verification-phase-list .sub-phase").count(), 6);
-      assert.equal(await modal(page).locator(".verification-document").count(), 3);
-      await footer(page, "Close").click();
+    await check("IM verification advances to compliance and removes the client from the IM queue", async () => {
+      assert.equal(state.profile.status, "compliance_verification");
+      assert.equal(state.profile.onboardingImVerification.remarks, IM_REMARKS);
+      assert.equal(state.profile.onboardingVerification, undefined);
       assert.equal(await page.locator(".verification-table [data-verification-mode]").count(), 0);
+      assert((await page.locator(".verification-notice").innerText()).includes("compliance verification"));
     });
-    await check("Completed filter retains saved report and no longer offers Complete", async () => {
-      await page.getByRole("combobox", { name: "Filter verification by status" }).selectOption("completed");
-      await row(page).locator('[data-verification-mode="report"]').waitFor();
-      assert.equal(await row(page).locator('[data-verification-mode="complete"]').count(), 0);
-      await openMode(page, "report"); assert.equal(await modal(page).locator(".client-report-remarks").innerText(), FINAL_REMARKS);
-      await footer(page, "Close").click();
-    });
-    await check("Renamed current clients keep the original saved name throughout final report and nested viewers", async () => {
-      state.person.fullName = "Fixture Client Renamed Later";
-      await go("verification"); await page.getByRole("combobox", { name: "Filter verification by status" }).selectOption("completed");
-      await row(page).locator('[data-verification-mode="report"]').waitFor();
-      assert((await row(page).innerText()).includes("Fixture Client Renamed Later"));
-      await openMode(page, "report");
-      assert.equal(await modal(page).locator(".mk-subtitle").innerText(), ORIGINAL_NAME);
-      assert((await modal(page).locator(".mk-section").first().innerText()).includes(ORIGINAL_NAME));
-      await modal(page).locator(".sub-phase").first().getByRole("button", { name: "View", exact: true }).click();
-      await phaseModal(page).waitFor(); assert((await phaseModal(page).innerText()).includes(ORIGINAL_NAME));
-      await page.keyboard.press("Escape");
-      await modal(page).locator(".verification-document").first().getByRole("button", { name: "View Doc", exact: true }).click();
-      await docModal(page).waitFor(); assert((await docModal(page).locator(".mk-subtitle").innerText()).includes(ORIGINAL_NAME));
-      await page.keyboard.press("Escape"); await footer(page, "Close").click();
-    });
-    await check("Submitted amendments return completed clients to verification and retain the earlier immutable report", async () => {
+    await check("Amended clients return to IM review while retaining both reviewers' earlier immutable remarks", async () => {
+      state.complete({ requestId: "10000000-0000-4000-8000-000000000001", revision: state.profile.onboardingForms.revision, remarks: FINAL_REMARKS });
       const original = clone(state.profile.onboardingVerification);
+      state.person.fullName = "Fixture Client Renamed Later";
       await state.amend({ phase: 6, section: 0, revision: state.profile.onboardingForms.revision, answers: { "docs.notes": "A later version for the next verification review." } });
-      assert.equal(state.profile.status, "awaiting_verification");assert.equal(state.profile.onboardingVerification, null);
+      assert.equal(state.profile.status, "im_verification");assert.equal(state.profile.onboardingVerification, null);
+      assert.equal(state.profile.onboardingImVerification, null);
       assert.deepEqual(state.profile.onboardingVerificationHistory[0], original);
       await go("verification");await row(page).locator('[data-verification-mode="review"]').waitFor();
-      assert(await row(page).getByRole("button", { name: "Complete", exact: true }).isEnabled());
       await openMode(page, "review");
       const history = modal(page).locator(".verification-history details");
       assert.equal(await history.count(), 1);await history.locator("summary").click();
       assert((await history.innerText()).includes(ORIGINAL_NAME));
+      assert((await history.innerText()).includes(IM_REMARKS));
       assert((await history.innerText()).includes(FINAL_REMARKS));
       assert((await history.innerText()).includes(state.manager.fullName));
       assert.equal(await history.locator(".verification-history-phases li").count(), 6);
       assert.equal(await history.locator("textarea, .sub-phase button").count(), 0);
     });
-    await check("Earlier final reports open their own protected original PDF instead of the current amended PDF", async () => {
+    await check("Earlier final reports open their original protected PDF and saved client name", async () => {
       const original = state.profile.onboardingVerificationHistory[0];
       const history = modal(page).locator(".verification-history details");
       await history.locator(".verification-document").last().getByRole("button", { name: "View Doc", exact: true }).click();
@@ -322,81 +330,137 @@ async function managerChecks(browser, pdf) {
       assert.equal(await docModal(page).locator("iframe").getAttribute("src"), `${expected}#view=Fit&navpanes=0`);
       assert.equal(await docModal(page).getByRole("link", { name: "Open Document in New Tab" }).getAttribute("href"), expected);
       assert((await docModal(page).locator(".mk-subtitle").innerText()).includes(ORIGINAL_NAME));
-      await eventually(() => state.pdfReads.some(read => read.reportId === String(original.reportId)), "Historical PDF must be read through its report binding");
+      await eventually(() => state.pdfReads.some(read => read.reportId === String(original.reportId)), "Historical PDF must use its report binding");
       const read = state.pdfReads.find(read => read.reportId === String(original.reportId));
       assert.equal(read.pdfId, oid(102));assert.equal(read.sha256, createHash("sha256").update(pdf).digest("hex"));
       assert.notEqual(read.pdfId, state.profile.onboardingForms.completedSnapshot.filledFormDocument.id);
       await page.keyboard.press("Escape");await footer(page, "Close").click();
     });
-    await check("Queue loading failure exposes Retry and recovers without a runtime exception", async () => {
+    await check("IM verification displays ten entries then page two begins at eleven and survives polling", async () => {
+      state.queueCount = 12;await go("verification");await row(page).getByRole("button", { name: "Verify", exact: true }).waitFor();
+      assert.equal(await page.locator(".verification-table tbody tr").count(), 10);
+      assert((await page.locator(".verification-table .generic-table-pagination-info").innerText()).includes("1-10"));
+      await page.getByRole("button", { name: "Page 2", exact: true }).click();
+      assert.equal(await page.locator(".verification-table tbody tr").count(), 2);
+      assert((await page.locator(".verification-table .generic-table-pagination-info").innerText()).includes("11-12"));
+      await page.waitForTimeout(3300);
+      assert((await page.locator(".verification-table .generic-table-pagination-info").innerText()).includes("11-12"));
+      state.queueCount = 1;
+    });
+    await check("Queue loading failure exposes Retry and recovers without runtime exceptions", async () => {
       state.failList = true; await go("verification"); await page.locator(".verification-load-error").waitFor();
       state.failList = false; await page.locator(".verification-load-error").getByRole("button", { name: "Retry", exact: true }).click();
       await page.locator(".verification-load-error").waitFor({ state: "detached" });
     });
     await h.assertClean();
+  } catch (error) {
+    fs.writeFileSync(path.join(OUT, "staff-failure.json"), JSON.stringify({ url: page.url(), body: await page.locator("body").innerText(), errors: state.errors, requests: state.requests }, null, 2));
+    await page.screenshot({ path: path.join(OUT, "staff-failure.png"), fullPage: true });
+    throw error;
   } finally { await h.context.close(); }
 }
 
 async function roleChecks(browser, pdf) {
   const officer = await harness(browser, pdf, "officer");
+  const { state, page, go } = officer;
   try {
-    await check("Compliance Officer sees Verify and addressed Contact Investment Manager, without Complete", async () => {
-      await officer.go("verification"); await row(officer.page).getByRole("button", { name: "Verify", exact: true }).waitFor();
-      assert.equal(await row(officer.page).locator('[data-verification-mode="complete"]').count(), 0);
-      const contact = row(officer.page).getByRole("button", { name: "Contact Investment Manager", exact: true });
+    await check("Compliance queue is empty while the Investment Manager is still verifying", async () => {
+      await go("verification");await page.getByText("No data found", { exact: true }).waitFor();
+      assert.equal(await page.locator(".verification-table [data-verification-mode]").count(), 0);
+      assert.equal(await page.getByRole("combobox", { name: "Filter verification by status" }).count(), 0);
+    });
+    await check("Only IM-verified clients enter compliance, with all action buttons on one line", async () => {
+      state.verifyIm({ requestId: "10000000-0000-4000-8000-000000000002", remarks: IM_REMARKS, revision: state.profile.onboardingForms.revision });
+      await go("verification"); await row(page).getByRole("button", { name: "Verify", exact: true }).waitFor();
+      assert((await row(page).innerText()).includes("Compliance verification"));
+      const tops = await row(page).locator(".management-row-action").evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().top));
+      assert(tops.every(top => Math.abs(top - tops[0]) < 1));
+      const contact = row(page).getByRole("button", { name: "Contact Investment Manager", exact: true });
       assert.equal(await contact.getAttribute("title"), "manager@example.test");
       await contact.click();
-      await eventually(() => officer.state.mailto.length > 0, "Contact should request an addressed mailto navigation");
-      assert.equal(new URL(officer.state.mailto[0]).pathname, "manager@example.test");
-      assert.equal(new URL(officer.state.mailto[0]).searchParams.get("subject"), `Onboarding verification: ${ORIGINAL_NAME}`);
+      await eventually(() => state.mailto.length > 0, "Contact should open an addressed mailto navigation");
+      assert.equal(new URL(state.mailto[0]).pathname, "manager@example.test");
     });
-    await check("Officer review opens phase/documents and exposes no remarks editing or completion action", async () => {
-      await openMode(officer.page, "review");
-      assert.equal(await modal(officer.page).locator("textarea").count(), 0);
-      assert.equal(await modal(officer.page).getByRole("button", { name: "Complete verification", exact: true }).count(), 0);
-      assert(await footer(officer.page, "Contact Investment Manager").isEnabled());
-      await modal(officer.page).locator(".sub-phase").first().getByRole("button", { name: "View", exact: true }).click();
-      await phaseModal(officer.page).waitFor(); await officer.page.keyboard.press("Escape");
-      await officer.page.keyboard.press("Escape"); assert.equal(officer.state.posts.length, 0);
+    await check("Compliance modal has all phases/docs, saved IM remarks and required compliance remarks", async () => {
+      await openMode(page, "review");
+      assert.equal(await modal(page).locator(".verification-phase-list .sub-phase").count(), 6);
+      assert.equal(await modal(page).locator(".verification-document").count(), 3);
+      assert.equal(await modal(page).locator("textarea").count(), 1);
+      assert.equal(await modal(page).locator(".client-report-remarks").innerText(), IM_REMARKS);
+      assert(await page.locator("#verification-compliance-remarks").isEnabled());
+      assert(await footer(page, "Verify").isDisabled());
+      await modal(page).locator(".sub-phase").first().getByRole("button", { name: "View", exact: true }).click();
+      await phaseModal(page).waitFor();await page.keyboard.press("Escape");
+      await page.locator("#verification-compliance-remarks").fill("   ");assert(await footer(page, "Verify").isDisabled());
+      await page.locator("#verification-compliance-remarks").fill(FINAL_REMARKS);
+      assert.deepEqual(await modal(page).locator(".mk-footer button").allTextContents().then(items => items.map(item => item.trim())), ["Close", "Verify"]);
     });
-    await check("Missing assigned-manager email disables officer contact", async () => {
-      officer.state.manager.email = ""; await officer.go("verification");
-      assert(await row(officer.page).getByRole("button", { name: "Contact Investment Manager", exact: true }).isDisabled());
+    await check("Compliance verification completes onboarding and retains both reviewers in the final report", async () => {
+      await footer(page, "Verify").click();await modal(page).locator(".client-report-saved").waitFor();
+      assert.equal(state.profile.status, "completed");assert.equal(state.profile.onboarding.status, "approved");
+      assert.equal(await modal(page).locator("textarea").count(), 0);
+      assert.equal(await modal(page).locator(".client-report-remarks").count(), 2);
+      assert((await modal(page).innerText()).includes(IM_REMARKS));assert((await modal(page).innerText()).includes(FINAL_REMARKS));
+      assert((await modal(page).innerText()).includes("Fixture Compliance Officer"));
+      assert.equal(await modal(page).locator(".verification-document").count(), 3);
+      await page.waitForTimeout(3300);
+      assert(await modal(page).isVisible(), "The saved report must remain open after the role queue refresh removes the client");
+      await footer(page, "Close").click();
+      assert.equal(await page.locator(".verification-table [data-verification-mode]").count(), 0);
     });
     await officer.assertClean();
   } finally { await officer.context.close(); }
   const shared = await harness(browser, pdf, "shared");
   try {
-    await check("Shared Investment Manager can review but cannot complete the assigned manager's onboarding", async () => {
-      await shared.go("verification"); await row(shared.page).getByRole("button", { name: "Verify", exact: true }).waitFor();
-      assert(await row(shared.page).getByRole("button", { name: "Complete", exact: true }).isDisabled());
-      await openMode(shared.page, "review"); assert.equal(await modal(shared.page).locator(".sub-phase").count(), 6);
-      await shared.page.keyboard.press("Escape"); assert.equal(shared.state.posts.length, 0);
+    await check("Shared managers can inspect all submissions but cannot save IM verification remarks", async () => {
+      await shared.go("verification");await openMode(shared.page, "review");
+      assert.equal(await modal(shared.page).locator(".sub-phase").count(), 6);
+      assert(await shared.page.locator("#verification-im-remarks").isDisabled());
+      assert(await footer(shared.page, "Verify").isDisabled());
+      await shared.page.keyboard.press("Escape");assert.equal(shared.state.posts.length, 0);
     });
     await shared.assertClean();
   } finally { await shared.context.close(); }
+  const lateRetry = await harness(browser, pdf);
+  try {
+    await check("IM retry after a lost response still succeeds when compliance has already completed", async () => {
+      lateRetry.state.imRetryAfterCompliance = true;
+      await lateRetry.go("verification");await openMode(lateRetry.page, "review");
+      await lateRetry.page.locator("#verification-im-remarks").fill(IM_REMARKS);
+      await footer(lateRetry.page, "Verify").click();await modal(lateRetry.page).getByRole("alert").waitFor();
+      assert.equal(lateRetry.state.profile.status, "completed");
+      await footer(lateRetry.page, "Retry").click();await modal(lateRetry.page).waitFor({ state: "detached" });
+      assert.equal(lateRetry.state.posts.length, 2);assert.deepEqual(lateRetry.state.posts[0], lateRetry.state.posts[1]);
+      assert.equal(lateRetry.state.profile.onboardingImVerification.remarks, IM_REMARKS);
+      assert.equal(lateRetry.state.profile.onboardingVerification.remarks, FINAL_REMARKS);
+    });
+    await lateRetry.assertClean();
+  } finally { await lateRetry.context.close(); }
+
 }
 
 async function mobileChecks(browser, pdf) {
-  const h = await harness(browser, pdf, "manager", { theme: "dark", mobile: true });
-  try {
-    await check("Mobile dark verification keeps the report and all phase/document content inside the viewport", async () => {
-      await h.go("verification"); await row(h.page).locator('[data-verification-mode="review"]').waitFor();
-      assert.equal(await h.page.locator("html").getAttribute("data-dashboard-theme"), "dark");
-      await openMode(h.page, "review"); await noHorizontalOverflow(modal(h.page));
-      await h.page.screenshot({ path: path.join(OUT, "mobile-dark-verification.png"), fullPage: true });
-      await modal(h.page).locator(".sub-phase").nth(2).getByRole("button", { name: "View", exact: true }).click();
-      await phaseModal(h.page).waitFor(); await noHorizontalOverflow(phaseModal(h.page)); await h.page.keyboard.press("Escape");
-      await footer(h.page, "Close").click();
-    });
-    await check("Mobile Complete retains required remarks and visible form controls", async () => {
-      await openMode(h.page, "complete");
-      await h.page.locator("#verification-final-remarks").fill(FINAL_REMARKS);
-      assert(await footer(h.page, "Complete verification").isEnabled()); await noHorizontalOverflow(modal(h.page));
-      await footer(h.page, "Cancel").click(); assert.equal(h.state.posts.length, 0);
-    });
-    await h.assertClean();
-  } finally { await h.context.close(); }
+  for (const kind of ["manager", "officer"]) {
+    const h = await harness(browser, pdf, kind, { theme: "dark", mobile: true });
+    try {
+      if (kind === "officer") h.state.verifyIm({ requestId: "10000000-0000-4000-8000-000000000003", remarks: IM_REMARKS, revision: h.state.profile.onboardingForms.revision });
+      await check(`Mobile dark ${kind} verification keeps phases, docs, remarks and footer within viewport`, async () => {
+        await h.go("verification");await openMode(h.page, "review");
+        assert.equal(await h.page.locator("html").getAttribute("data-dashboard-theme"), "dark");
+        await noHorizontalOverflow(modal(h.page));
+        const remarks = h.page.locator(kind === "officer" ? "#verification-compliance-remarks" : "#verification-im-remarks");
+        await remarks.fill(kind === "officer" ? FINAL_REMARKS : IM_REMARKS);
+        assert(await footer(h.page, "Verify").isEnabled());
+        assert(await footer(h.page, "Close").isVisible());
+        await h.page.screenshot({ path: path.join(OUT, `mobile-dark-${kind}-verification.png`), fullPage: true });
+        await modal(h.page).locator(".sub-phase").nth(2).getByRole("button", { name: "View", exact: true }).click();
+        await phaseModal(h.page).waitFor();await noHorizontalOverflow(phaseModal(h.page));await h.page.keyboard.press("Escape");
+        assert.equal(await remarks.inputValue(), kind === "officer" ? FINAL_REMARKS : IM_REMARKS);
+        await footer(h.page, "Close").click();assert.equal(h.state.posts.length, 0);
+      });
+      await h.assertClean();
+    } finally { await h.context.close(); }
+  }
 }
 
 async function clientChecks(browser, pdf) {
@@ -404,8 +468,7 @@ async function clientChecks(browser, pdf) {
   const form = () => page.locator(".onb-modal");
   const notes = () => form().locator('textarea[name="docs.notes"]');
   const openNotes = async () => {
-    await go("onboarding");
-    await page.getByRole("button", { name: /Edit\s+Phase\s+6/ }).click();
+    await go("onboarding&phase=6&section=0");
     await notes().waitFor();
   };
   const currentBinding = () => clone(state.profile.onboardingForms.completedSnapshot.filledFormDocument);
@@ -413,10 +476,19 @@ async function clientChecks(browser, pdf) {
   const marker = "BROWSER_SAVED_PDF_NOTES_20261221";
   let beforeFailedSave, beforeBinding, beforeRevision;
   try {
-    await check("Submitted client retains the awaiting verification notice and can open an editable onboarding phase", async () => {
+    await check("Submitted client sees centered IM verification, a green hourglass and a usable contact link above a blurred inert page", async () => {
       await go("onboarding");
-      await page.getByText("Your onboarding has been submitted and is awaiting verification by your Investment Manager.", { exact: true }).waitFor();
-      await page.getByRole("button", { name: /Edit\s+Phase\s+6/ }).click();await notes().waitFor();
+      const panel = page.locator(".client-onboarding-status-panel");
+      await panel.getByRole("heading", { name: "IM verification", exact: true }).waitFor();
+      assert.equal(await panel.locator('[data-status-icon="hourglass"]').count(), 1);
+      assert.equal(await page.locator(".client-onboarding-status-background").getAttribute("inert"), "");
+      assert.equal(await page.locator(".client-onboarding-status-background").getAttribute("aria-hidden"), "true");
+      assert.notEqual(await page.locator(".client-onboarding-status-background").evaluate(element => getComputedStyle(element).filter), "none");
+      assert.equal(await panel.getByRole("link", { name: "Contact Investment Manager", exact: true }).getAttribute("href"), "mailto:manager@example.test?subject=Onboarding%20status%20enquiry");
+      assert(await page.locator("#dashboard-sidebar").getByRole("button", { name: "Settings", exact: true }).isVisible());
+      assert.equal(await page.locator("#dashboard-sidebar").evaluate(element => Boolean(element.closest('[inert], .client-onboarding-status'))), false);
+      await page.screenshot({ path: path.join(OUT, "client-im-verification.png"), fullPage: true });
+      await openNotes();
       assert(await form().getByRole("button", { name: "Save Changes", exact: true }).isDisabled());
       assert.equal(await form().getByRole("button", { name: "Auto Fill", exact: true }).count(), 0);
       assert.equal(await form().locator('input[type="file"]:not([disabled])').count(), 0);
@@ -464,7 +536,7 @@ async function clientChecks(browser, pdf) {
       await form().waitFor({ state: "detached" });
       assert.equal(state.patches.length, 2);assert.deepEqual(state.patches[0], state.patches[1]);
       assert.equal(state.profile.onboardingForms.revision, beforeRevision + 1);
-      assert.equal(savedNotes(), marker);assert.equal(state.profile.status, "awaiting_verification");
+      assert.equal(savedNotes(), marker);assert.equal(state.profile.status, "im_verification");
       const binding = currentBinding();assert.notEqual(binding.id, beforeBinding.id);assert.notEqual(binding.sha256, beforeBinding.sha256);
       const generated = state.pdfs.get(binding.id);
       assert.equal(createHash("sha256").update(generated).digest("hex"), binding.sha256);
@@ -475,17 +547,17 @@ async function clientChecks(browser, pdf) {
       await eventually(() => state.pdfReads.some(read => read.pdfId === binding.id), "The current document viewer must read the newly bound PDF");
       await page.keyboard.press("Escape");
     });
-    await check("Completed client amendments return to awaiting verification while retaining the original final report and PDF", async () => {
+    await check("Completed client amendments return to IM verification while retaining the original final report and PDF", async () => {
       state.complete({ requestId: "10000000-0000-4000-8000-000000000001", revision: state.profile.onboardingForms.revision, remarks: FINAL_REMARKS });
       const originalReport = clone(state.profile.onboardingVerification), originalPdf = currentBinding();
-      await go("onboarding"); await page.getByText("Your onboarding verification is complete.", { exact: true }).waitFor();
-      await page.getByRole("button", { name: /Edit\s+Phase\s+6/ }).click();await notes().waitFor();
+      await go("onboarding"); await page.locator(".client-onboarding-status-panel").getByRole("heading", { name: "Onboarding complete", exact: true }).waitFor();
+      await openNotes();
       await notes().fill("A completed client can submit a later verified version.");
       await form().getByRole("button", { name: "Save Changes", exact: true }).click();await form().waitFor({ state: "detached" });
-      assert.equal(state.profile.status, "awaiting_verification");assert.equal(state.profile.onboardingVerification, null);
+      assert.equal(state.profile.status, "im_verification");assert.equal(state.profile.onboardingVerification, null);
       assert.deepEqual(state.profile.onboardingVerificationHistory[0], originalReport);
       assert.notEqual(currentBinding().id, originalPdf.id);assert(state.pdfs.has(originalPdf.id));
-      await page.getByText("Your onboarding has been submitted and is awaiting verification by your Investment Manager.", { exact: true }).waitFor();
+      await page.locator(".client-onboarding-status-panel").getByRole("heading", { name: "IM verification", exact: true }).waitFor();
     });
     await check("Amended client information stays viewable and submitted document uploads remain sealed", async () => {
       await go("submissions"); await page.locator(".sub-list .sub-phase").nth(5).waitFor();
@@ -496,6 +568,52 @@ async function clientChecks(browser, pdf) {
       await page.locator(".submitted-documents-option").filter({ hasText: "Filled Onboarding Form.pdf" }).waitFor();
       assert.equal(await page.locator('input[type="file"]:not([disabled])').count(), 0);
       assert.equal(state.requests.filter(request => /^(POST|PATCH|PUT|DELETE) \/api\/client-documents/.test(request)).length, 0);
+    });
+    await check("Client status notices distinguish hold, cancellation, both verification stages and completion without blurring navigation", async () => {
+      const original = clone(state.profile);
+      for (const [status, heading, icon] of [
+        ["on_hold", "Onboarding on hold", "warning"], ["cancelled", "Onboarding cancelled", "cross"],
+        ["compliance_verification", "Compliance verification", "officer"], ["completed", "Onboarding complete", "check"],
+        ["awaiting_verification", "IM verification", "hourglass"],
+      ]) {
+        state.profile = clone(original);
+        if (status === "compliance_verification") state.verifyIm({ requestId: "10000000-0000-4000-8000-000000000002", revision: state.profile.onboardingForms.revision, remarks: IM_REMARKS });
+        else if (status === "completed") state.complete({ requestId: "10000000-0000-4000-8000-000000000003", revision: state.profile.onboardingForms.revision, remarks: FINAL_REMARKS });
+        else state.profile.status = status;
+        const requestStart = state.requests.length;
+        await go("onboarding");
+        const panel = page.locator(".client-onboarding-status-panel");
+        await panel.getByRole("heading", { name: heading, exact: true }).waitFor();
+        assert.equal(await panel.locator(`[data-status-icon="${icon}"]`).count(), 1);
+        assert.equal(await page.locator("#dashboard-sidebar").evaluate(element => getComputedStyle(element).filter), "none");
+        assert.equal(await panel.getByRole("link", { name: "Contact Investment Manager", exact: true }).count(), 1);
+        const layout = await panel.evaluate(element => {
+          const box = element.getBoundingClientRect();
+          return { x: box.x, right: box.right, top: box.top, bottom: box.bottom, width: innerWidth, height: innerHeight, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
+        });
+        assert(layout.x >= 0 && layout.right <= layout.width, `${status} panel must fit the viewport`);
+        assert(layout.top >= 0 && layout.bottom <= layout.height, `${status} panel must be visible without scrolling`);
+        assert(layout.scrollWidth <= layout.clientWidth + 1, `${status} panel must not overflow`);
+        if (["on_hold", "cancelled"].includes(status)) {
+          assert.equal(state.requests.slice(requestStart).filter(request => request === "GET /api/client-onboarding").length, 0, "Blocked status must not request private forms");
+          await go("submissions"); assert.equal(await page.locator(".sub-list").count(), 0, "Blocked client cannot see submissions");
+          await go("documents"); assert.equal(await page.locator(".submitted-documents-option").count(), 0, "Blocked client cannot see documents");
+          await go("onboarding");await panel.waitFor();
+        }
+        await page.screenshot({ path: path.join(OUT, `client-status-${status}.png`), fullPage: true });
+      }
+      state.profile = original;
+    });
+    await check("Client verification notices advance through both staff reviews during live refresh", async () => {
+      state.profile.status = "im_verification";state.profile.onboardingImVerification = null;
+      await go("onboarding");
+      const panel = page.locator(".client-onboarding-status-panel");
+      await panel.getByRole("heading", { name: "IM verification", exact: true }).waitFor();
+      state.verifyIm({ requestId: "10000000-0000-4000-8000-000000000004", revision: state.profile.onboardingForms.revision, remarks: IM_REMARKS });
+      await panel.getByRole("heading", { name: "Compliance verification", exact: true }).waitFor();
+      state.complete({ requestId: "10000000-0000-4000-8000-000000000005", revision: state.profile.onboardingForms.revision, remarks: FINAL_REMARKS });
+      await panel.getByRole("heading", { name: "Onboarding complete", exact: true }).waitFor();
+      assert.equal(await panel.locator('[data-status-icon="check"]').count(), 1);
     });
     await h.assertClean();
   } finally { await h.context.close(); }
@@ -539,15 +657,37 @@ async function mobileClientChecks(browser, pdf) {
       assert.equal(h.state.patches.length, 0, "Cancel must discard the mobile draft without a PATCH");
       console.log(`  mobile submitted modal: ${dimensions.width.toFixed(1)} × ${dimensions.height.toFixed(1)} in ${dimensions.viewportWidth} × ${dimensions.viewportHeight}; header/body/footer have no horizontal overflow`);
     });
+    await check("Mobile dark status notices fit the screen, retain contact actions and leave the navigation drawer usable", async () => {
+      const original = clone(h.state.profile);
+      for (const [status, heading] of [["on_hold", "Onboarding on hold"], ["cancelled", "Onboarding cancelled"], ["im_verification", "IM verification"], ["compliance_verification", "Compliance verification"], ["completed", "Onboarding complete"]]) {
+        h.state.profile = clone(original);h.state.profile.status = status;
+        await h.go("onboarding");
+        const panel = h.page.locator(".client-onboarding-status-panel");
+        await panel.getByRole("heading", { name: heading, exact: true }).waitFor();
+        const bounds = await panel.evaluate(element => { const box = element.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: innerWidth, height: innerHeight, scroll: document.documentElement.scrollWidth }; });
+        assert(bounds.left >= 0 && bounds.right <= bounds.width, `${status} must fit mobile width`);
+        assert(bounds.top >= 0 && bounds.bottom <= bounds.height, `${status} must fit mobile height`);
+        assert(bounds.scroll <= bounds.width + 1, `${status} must not cause horizontal page scrolling`);
+        assert(await panel.getByRole("link", { name: "Contact Investment Manager", exact: true }).isVisible());
+        await h.page.getByRole("button", { name: "Open navigation", exact: true }).click();
+        assert(await h.page.locator("#dashboard-sidebar").getByRole("button", { name: "Settings", exact: true }).isVisible());
+        await h.page.locator("#dashboard-sidebar").getByRole("button", { name: "Close navigation", exact: true }).click();
+        await h.page.screenshot({ path: path.join(OUT, `mobile-dark-status-${status}.png`), fullPage: true });
+      }
+      h.state.profile = original;
+    });
     await h.assertClean();
   } finally { await h.context.close(); }
 }
 
-(async () => {
+module.exports = { harness, samplePdf, check, eventually, fixtureState, profileFixture, IM_REMARKS, FINAL_REMARKS, ORIGINAL_NAME, WHEN };
+
+if (require.main === module) (async () => {
   const pdf = await samplePdf();
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {
-    await managerChecks(browser, pdf); await roleChecks(browser, pdf); await mobileChecks(browser, pdf); await clientChecks(browser, pdf); await mobileClientChecks(browser, pdf);
+    if (process.env.BROWSER_SCOPE !== "client") { await managerChecks(browser, pdf);await roleChecks(browser, pdf);await mobileChecks(browser, pdf); }
+    if (process.env.BROWSER_SCOPE !== "staff") { await clientChecks(browser, pdf);await mobileClientChecks(browser, pdf); }
     fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ groups: checks, checks: evidence, base: BASE, fixturesOnly: true }, null, 2));
     console.log(`Passed ${checks} onboarding verification browser groups; all APIs intercepted, no live data.`);
   } finally { await browser.close(); }

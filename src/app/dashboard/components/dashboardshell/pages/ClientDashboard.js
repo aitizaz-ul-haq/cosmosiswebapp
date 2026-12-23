@@ -6,12 +6,13 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/app/context/UserContext";
 import { useDashboardPageLoading } from "./loading/DashboardPageLoading";
-import { PHASE_CONFIG } from "./clientStatusShared";
+import { PHASE_CONFIG, STATUS_LABELS as LIFECYCLE_STATUS_LABELS } from "./clientStatusShared";
+import { blockedOnboardingResponse } from "@/lib/clientOnboardingAccess";
 import { ActionList, ActivityTable, Badge, DashboardHero, DonutProgress, EmptyState, Icon, Panel, StatCard } from "./dashboard/DashboardUI";
 import { watchVisibleRefresh } from "@/lib/liveRefresh";
 
 const STATUS_LABELS = {
-  not_started: "Not Started", in_progress: "In Progress", submitted: "Awaiting verification", approved: "Completed", rejected: "Changes Required",
+  not_started: "Not Started", in_progress: "In Progress", submitted: "IM verification", approved: "Completed", rejected: "Changes Required",
 };
 
 function formatDate(value, withTime = false) {
@@ -67,6 +68,10 @@ export default function ClientDashboard() {
 
   const onboarding = profile?.onboarding;
   const rawStatus = onboarding?.status || "not_started";
+  const lifecycleStatus = profile?.status;
+  const paused = ["on_hold", "cancelled"].includes(lifecycleStatus);
+  const statusLabel = lifecycleStatus && lifecycleStatus !== "ongoing" ? LIFECYCLE_STATUS_LABELS[lifecycleStatus] || STATUS_LABELS[rawStatus] : STATUS_LABELS[rawStatus];
+  const statusDescription = lifecycleStatus && lifecycleStatus !== "ongoing" ? blockedOnboardingResponse(lifecycleStatus).error : null;
   const currentStep = Math.min(Math.max(Math.trunc(Number(onboarding?.currentStep)) || 1, 1), PHASE_CONFIG.length);
   const currentPhase = PHASE_CONFIG[currentStep - 1];
   const submitted = ["submitted", "approved"].includes(rawStatus);
@@ -81,7 +86,7 @@ export default function ClientDashboard() {
   const unavailable = loading ? "…" : "—";
   const pendingActions = [];
 
-  if (profile && !submitted) {
+  if (profile && !submitted && !paused) {
     if (!profile.documents?.utilityBillUploaded) pendingActions.push({
       title: "Upload Proof of Address", description: "Provide a recent utility bill or bank statement",
       icon: "document", tone: "teal", onClick: () => goTo("onboarding"),
@@ -120,8 +125,8 @@ export default function ClientDashboard() {
       />
       {error && <div className="dsh-error" role="alert"><UiText text={error} /></div>}
       <div className="dsh-stats">
-        <StatCard label="Onboarding Status" value={profile ? STATUS_LABELS[rawStatus] || rawStatus : unavailable} icon="trend" tone="teal"
-          description={profile ? rawStatus === "approved" ? tUi("Your onboarding has been approved.") : submitted ? tUi("Your onboarding has been submitted for review.") : tUi("You are currently in the {value0} phase.", { value0: currentPhase.name }) : tUi("Your onboarding status will appear here.")} sparkline={false} />
+        <StatCard label="Onboarding Status" value={profile ? <UiText text={statusLabel || rawStatus} /> : unavailable} icon="trend" tone={lifecycleStatus === "cancelled" ? "red" : lifecycleStatus === "on_hold" ? "amber" : lifecycleStatus === "compliance_verification" ? "violet" : "teal"}
+          description={profile ? statusDescription || (rawStatus === "approved" ? tUi("Your onboarding has been approved.") : submitted ? tUi("Your onboarding has been submitted for review.") : tUi("You are currently in the {value0} phase.", { value0: currentPhase.name })) : tUi("Your onboarding status will appear here.")} sparkline={false} />
         <StatCard label="Current Phase" value={profile ? submitted ? "All Phases Complete" : currentPhase.name : unavailable} icon="flag"
           description={submitted ? tUi("All onboarding phases have been completed.") : tUi("Complete the remaining requirements to continue.")} sparkline={false} />
         <StatCard label="Overall Completion" value={profile ? `${completedCount} of ${PHASE_CONFIG.length} Phases` : unavailable} tone="teal"
@@ -154,7 +159,7 @@ export default function ClientDashboard() {
           </div>
         </Panel>
         <Panel title="Pending Actions" icon="lightning" action={<button type="button" data-log-title="Client dashboard: view pending onboarding actions" className="dsh-text-button" onClick={() => goTo("onboarding")}><UiText text={"View all"} /></button>}>
-          {pendingActions.length > 0 ? <ActionList items={pendingActions.slice(0, 4)} /> : <EmptyState>{loading ? <UiText text={"Loading your pending actions…"} /> : submitted ? <UiText text={"All requirements have been submitted."} /> : error ? <UiText text={"Pending actions are unavailable."} /> : <UiText text={"You are all caught up."} />}</EmptyState>}
+          {pendingActions.length > 0 ? <ActionList items={pendingActions.slice(0, 4)} /> : <EmptyState>{loading ? <UiText text={"Loading your pending actions…"} /> : paused ? <UiText text={statusDescription} /> : submitted ? <UiText text={"All requirements have been submitted."} /> : error ? <UiText text={"Pending actions are unavailable."} /> : <UiText text={"You are all caught up."} />}</EmptyState>}
         </Panel>
       </div>
 

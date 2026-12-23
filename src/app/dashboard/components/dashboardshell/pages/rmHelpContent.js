@@ -64,11 +64,20 @@ export const rmHelpSections = [
     ],
   },
   {
-    key: "verification", title: "Verification", icon: "listCheck",
-    description: "Review completed onboarding forms and documents, then save your final onboarding remarks.",
+    key: "verification", title: "IM Verification", icon: "listCheck",
+    description: "Review submitted information and documents, then add your IM verification remarks.",
     functions: [
-      { title: "Verify onboarding", action: "Choose Verify beside the client awaiting verification.", data: "Choose View beside a phase to review its saved information, or View Doc to open a submitted document." },
-      { title: "Complete verification", action: "Choose Complete, review all submitted phases and documents, and enter your final onboarding remarks.", data: "Final Onboarding Report", note: "Only the assigned Investment Manager can complete verification." },
+      { title: "Verify onboarding", action: "Choose Verify beside a client with IM verification status.", data: "Choose View beside a phase to review its saved information, or View Doc to open a submitted document." },
+      { title: "IM verification remarks", action: "Enter IM verification remarks, then choose Verify to send the client to compliance verification.", data: "Compliance verification", note: "Only the assigned Investment Manager can verify this onboarding." },
+    ],
+  },
+  {
+    key: "records", title: "Records", icon: "file",
+    description: "Open Records to view completed clients and their submitted information and documents.",
+    functions: [
+      { title: "Records", action: tableSearch, data: "Completed" },
+      { title: "View information", action: "Choose View information or View docs to open the client's submitted information or documents.", data: "Submitted phases" },
+      { title: "Final Onboarding Report", action: "Choose Report in Records to read the saved verification remarks.", data: "IM verification remarks" },
     ],
   },
   {

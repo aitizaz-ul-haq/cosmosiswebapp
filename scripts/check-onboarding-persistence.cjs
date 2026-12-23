@@ -172,15 +172,15 @@ async function main() {
    assert.equal(result.onboarding.progress, 0); assert.equal(result.record.completedSnapshot, null); assert(result.forms[3].answers["fp.netWorth"]); assert(result.forms[6].sections.every((section) => !section.completedAt));
  });
  await check("submitted and verified forms allow complete validated answer amendments while uploads remain sealed", async () => {
-   for (const status of ["ongoing", "awaiting_verification", "completed"]) {
+   for (const status of ["ongoing", "awaiting_verification", "im_verification", "compliance_verification", "completed"]) {
      reset(); const profile = advanceAll(); profile.status = status;
      if (status === "completed") profile.onboarding.approvedAt = "2026-01-03T00:00:00.000Z";
      state.profiles[0] = profile;
      const read = await api.GET(req("GET")); assert.equal(read.status, 200);
-     const data = await read.json(); assert.equal(Object.keys(data.forms).length, 6); assert.equal(data.status, status === "ongoing" ? "awaiting_verification" : status);
+     const data = await read.json(); assert.equal(Object.keys(data.forms).length, 6); assert.equal(data.status, ["ongoing", "awaiting_verification"].includes(status) ? "im_verification" : status);
      assert.equal(data.isSubmitted, true);assert.equal(data.canEditAnswers, true);
      const response = await api.PATCH(req("PATCH", { phase: 1, section: 0, revision: profile.onboardingForms.revision, answers: { "holder1.forenames": "Saved amendment" } }));
-     assert.equal(response.status, 200);const updated = await response.json();assert.equal(updated.status, "awaiting_verification");assert.equal(updated.onboarding.progress, 100);
+     assert.equal(response.status, 200);const updated = await response.json();assert.equal(updated.status, "im_verification");assert.equal(updated.onboarding.progress, 100);
      assert.equal(updated.forms[1].answers["holder1.forenames"], "Saved amendment");
    }
    assert.equal(state.writes, 1);
@@ -195,7 +195,7 @@ async function main() {
    const profile = advanceAll(); profile.onboardingForms.completedSnapshot = null;
    profile.onboardingForms.phases[5].completedAt = null; profile.onboardingForms.phases[5].sections[0].completedAt = null;
    state.profiles[0] = profile;
-   const response = await api.PATCH(req("PATCH", { phase: 6, section: 0, answers: {}, revision: profile.onboardingForms.revision, completePhase: true })); assert.equal(response.status, 200); assert.equal(state.metadataCalls, 2); const body = await response.json(); assert.equal(body.onboarding.progress, 100); assert.equal(body.status, "awaiting_verification"); assert.equal(body.uploads.filter((document) => document.kind === "filled_onboarding_form").length, 1);
+   const response = await api.PATCH(req("PATCH", { phase: 6, section: 0, answers: {}, revision: profile.onboardingForms.revision, completePhase: true })); assert.equal(response.status, 200); assert.equal(state.metadataCalls, 2); const body = await response.json(); assert.equal(body.onboarding.progress, 100); assert.equal(body.status, "im_verification"); assert.equal(body.uploads.filter((document) => document.kind === "filled_onboarding_form").length, 1);
  });
  await check("provider failures are sanitized and cannot finalize a form", async () => {
    const profile = advanceAll(); profile.onboardingForms.completedSnapshot = null; profile.onboardingForms.phases[5].completedAt = null; state.profiles[0] = profile; state.providerFailure = true;

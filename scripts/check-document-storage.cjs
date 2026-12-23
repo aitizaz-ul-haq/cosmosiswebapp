@@ -396,7 +396,7 @@ async function main() {
       phases: [1, 2, 3, 4, 5, 6].map((phase) => ({ phase, completedAt: submittedAt })),
       filledFormDocument: { id: oid(2500), sizeBytes: 4567, sha256: "a".repeat(64), pageCount: 9 },
     } };
-    for (const status of ["awaiting_verification", "completed", "ongoing"]) {
+    for (const status of ["awaiting_verification", "im_verification", "compliance_verification", "completed", "ongoing"]) {
       state.profiles[0].status = status;
       const result = await readJson(await mine.GET(request()));
       assert.equal(result.status, 200); assert.equal(result.body.canUpload, false); assert.equal(result.body.documentCount, 1);
@@ -448,7 +448,7 @@ async function main() {
   });
   await check("awaiting/completed documents preserve private GET HEAD and range access while deletion is sealed", async () => {
     const file = seedFile();
-    for (const status of ["awaiting_verification", "completed"]) {
+    for (const status of ["awaiting_verification", "im_verification", "compliance_verification", "completed"]) {
       state.profiles[0].status = status;
       const read = await fileRequest(); assert.equal(read.status, 200); assert.equal(await read.text(), file.bytes.toString());
       const head = await files.HEAD(request(`/api/client-documents/file/${ids.storage}`), { params: { id: ids.storage } }); assert.equal(head.status, 200); assert.equal(head.body, null);
@@ -761,7 +761,7 @@ async function main() {
   });
   await check("submitted lifecycle states and legacy submitted snapshots seal new uploads before provider work", async () => {
     const { api, fixture } = uploadHarness(), bytes = Buffer.from("Invented upload after submission"), input = uploadInput(bytes);
-    for (const status of ["awaiting_verification", "completed", "ongoing"]) {
+    for (const status of ["awaiting_verification", "im_verification", "compliance_verification", "completed", "ongoing"]) {
       state.profiles[0].status = status;
       state.profiles[0].onboardingForms = { completedSnapshot: { submittedAt: "2026-12-18T10:00:00.000Z" } };
       await assert.rejects(api.initializeDocumentUpload(actor(), input), (error) => error.status === 409 && error.code === "ONBOARDING_PAUSED");
@@ -770,7 +770,7 @@ async function main() {
     assert.equal(fixture.calls.requests.length, 0); assert.equal(state.metadataWrites, 0); assert.equal(state.sessions.length, 0);
   });
   await check("a concurrent final submission seals the upload commit even after Drive accepted its bytes", async () => {
-    for (const status of ["awaiting_verification", "ongoing"]) {
+    for (const status of ["awaiting_verification", "im_verification", "compliance_verification", "ongoing"]) {
       reset(); const { api, fixture } = uploadHarness(), bytes = Buffer.from("Invented upload racing final submission"), start = await api.initializeDocumentUpload(actor(), uploadInput(bytes));
       state.beforeMetadataWrite = () => {
         state.profiles[0].status = status;

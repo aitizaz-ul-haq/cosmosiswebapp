@@ -321,6 +321,12 @@
   --tone-bg: #fde8e8;
   --tone-fg: #c63b3b;
 }
+.tone-orange { --tone-bg: #fff0e5; --tone-fg: #bc5b1b; }
+.tone-rose { --tone-bg: #fce7f3; --tone-fg: #b52b78; }
+.tone-cyan { --tone-bg: #ddf7fc; --tone-fg: #087e96; }
+.tone-lime { --tone-bg: #eef7da; --tone-fg: #58761b; }
+.tone-emerald { --tone-bg: #dcf3e2; --tone-fg: #23753f; }
+.tone-yellow { --tone-bg: #fff6cc; --tone-fg: #947009; }
 
 .mk-tile {
   display: inline-grid;
