@@ -26,10 +26,10 @@ export async function POST(req) {
       );
     }
 
-    // Scheduled clients get their credentials set up front but may not log in before activation
-    if (user.role === "client" && user.isActive === false) {
+    // Scheduled clients and disabled Investment Managers cannot start a session.
+    if (["client", "rm"].includes(user.role) && user.isActive === false) {
       return NextResponse.json(
-        { error: "This account is not active yet" },
+        { error: user.role === "rm" ? "Your account has been deactivated. Please contact your Compliance Officer." : "This account is not active yet" },
         { status: 403 }
       );
     }

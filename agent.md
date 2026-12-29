@@ -13,6 +13,32 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 29 Dec 2026
 
+- **Compliance IM Access Control:** Management now includes **IM Access Control**, a safe
+  own-company table of all IMs including inactive accounts. Permissions opens a grouped modal
+  with five switches: profile activation, submitted information, submitted documents, downloads
+  and Add clients. Save Changes persists strict booleans through `/api/users/im-access`; a hidden
+  `imAccessRevision` detects stale edits (409 requires Reload settings). Cancel discards drafts.
+  Active persisted Compliance Officers alone can manage their company's IMs; server audit logs
+  retain original before/after values. Existing IM permissions default to enabled.
+- Activation uses `User.isActive`; `User.imPermissions` contains `submittedInformation`,
+  `submittedDocuments`, `downloadData` and `addClients`. Async `verifyToken` revalidates every
+  IM against persisted role/company/activation, so old tokens cannot retain access. All 42
+  callers and document sessions now await it. IM login rejects inactive accounts. UserContext
+  refreshes permissions on focus/visibility and every 15 visible seconds; revoked pages and
+  viewers unmount, revoked Add Client forms close, and inactive accounts return to login.
+- Sensitive handlers enforce fresh permissions for saved answers, document lists/files/HEAD,
+  filled PDFs, final verification and both client creation APIs. Filled PDFs and verification
+  require both data flags; Records/report remarks remain readable with protected document
+  data removed. The Add Client button disables; application downloads/attachment fallbacks
+  reject and new-tab/PDF toolbar controls disable when downloads are off. Private inline
+  previews remain available. Previously viewed data cannot be recalled or protected from
+  capture. Legacy user mutations restrict IMs to assigned client accounts, and resetting a
+  client's password requires both data flags to prevent credential bypass.
+- Relevant files: `imAccess.js`, `imAccessServer.js`, `User.js`, auth/login/me/UserContext,
+  `IMAccessControlPage.js`, `ImPermissionGate.js`, scoped styles, sensitive onboarding/document
+  handlers, client creation/user mutations, sidebar/page mapping, role Help/Guide/translations.
+  Details: [docs/im-access-control.md](docs/im-access-control.md). Final verification in progress.
+
 - **Report reader and completed-client lists:** the complete onboarding history uses a
   Document Viewer-sized reader (1440px maximum width, viewport height minus 24px). A left
   sidebar lists report titles with date/time; selecting a title updates the right pane with
@@ -2161,7 +2187,9 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
 - **User** — `username` (unique, lowercase), `passwordHash`, `role`, `companyId`/`companyName`
   (required unless superadmin; a `pre("validate")` hook enforces it), hidden `documentCompanyIds`
   (up to 20 extra companies for officer document reads only), `fullName`, `email`, `phone`,
-  `isActive` (default true), `createdBy`, `passKeyHashes.{information,documents}` and `passKeyGuard`
+  `isActive` (default true), four default-enabled `imPermissions` flags (submittedInformation,
+  submittedDocuments, downloadData, addClients), hidden `imAccessRevision` for officer updates,
+  `createdBy`, `passKeyHashes.{information,documents}` and `passKeyGuard`
   (4-digit pass key bcrypt hashes + lockout counters, all `select:false`; absent hash = default `0000`), and per-account `preferences.language`/`preferences.theme` (en/light defaults) and `preferences.headingSize`/`preferences.textSize` (`small|default|medium|big`, default `default`). Timestamps.
 - **Company** — `name`, `legalName`, `tenantKey` (unique slug), `status` (active/suspended), contact,
   address, registration/tax/website, private Drive `logo` metadata/pin/hash and safe `logoUrl`, safe `documentStorage` status/account/root,
@@ -2242,7 +2270,10 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
    The dashboard awaits a successful response, clears context state, then replaces the
    current document with `/login`; duplicate logout/auth redirects are suppressed.
    Failed cleanup retains the session and reports an error for retry.
-4. API handlers call `verifyToken(req)` (`lib/auth.js`; reads cookie, falls back to `Authorization: Bearer`).
+4. API handlers await `verifyToken(req)` (`lib/auth.js`; reads cookie, falls back to `Authorization: Bearer`).
+   Every IM request revalidates persisted role/company/activation; sensitive handlers also
+   enforce current IM data/create/download permissions. Inactive IMs cannot log in or keep
+   using an older token. Compliance manages these settings under Management → IM Access Control.
 
 ### `middleware.js` (first line of defence)
 - `PUBLIC_PATHS` (prefix match): `/login`, `/api/login`, `/api/requestdemo`, `/api/cron`.
@@ -2258,6 +2289,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 ### API surface (`src/app/api/**/route.js`)
 
 | Route | Methods | Notes |
+| `users/im-access` | GET PATCH | Active persisted CO only; lists/reads own-company IM permissions including inactive accounts. Strict boolean PATCH with revision CAS and audit log; no role/company/password changes. |
 |---|---|---|
 | `login`, `logout`, `me` (GET/PATCH profile), `me/change-password`, `verify-password` | | `verify-password` checks the logged-in user's password (used by delete confirmations; the Submitted Information/Documents gates now use pass keys instead) |
 | `me/passkeys` | GET, PATCH | Pass key status per section for the user's role / change a pass key (needs account password; new key must be 4 digits, not `0000`, different). See §8 |
@@ -2296,7 +2328,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   component, add it to `getPageMap`, add a menu entry in `config.js`.
 - **`config.js`** sidebar per role:
   - superadmin: dashboard, companies, supervisors, users, logs, reports, profile
-  - supervisor: dashboard, clients, onboardingstatus, verification (Compliance Verification), approvals, underreview, submissions, documents, imattachments, rms, teams, reports, records, notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management)
+  - supervisor: dashboard, clients, onboardingstatus, verification (Compliance Verification), approvals, underreview, submissions, documents, imattachments, rms, imaccess (IM Access Control), teams, reports, records, notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management; Reports is top-level)
   - rm: dashboard, clients, registry, scheduled, onboardingstatus, verification (IM Verification), submissions, documents, imattachments (Add Attachments), teams (Team, only when membership is confirmed), reports (Reports), records, notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management; Reports is top-level)
   - client: **dashboard, onboarding, submissions (Submitted Information), documents (Submitted Documents), profile (Settings), userguide, help**; the two submitted pages form the Submissions group.
 - **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable role-specific reference; client content in `clientHelpContent.js`), `UserGuidePage` (step-by-step screenshot tutorials; Compliance Officer content in `userGuideContent.js`, RM content in `rmUserGuideContent.js`, client content in `clientUserGuideContent.js`), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
@@ -2532,6 +2564,14 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 29 Dec 2026 — Compliance controls for IM activation and permissions
+- Add Management → IM Access Control with an all-IM table and five working switches, strict
+  scoped API updates, stale-edit reload and server audit records. Default existing access on.
+- Enforce activation on login/old tokens; enforce information, documents, downloads and client
+  creation at data APIs and UI. Refresh live IM permissions and remove revoked open views/forms.
+- Prevent legacy staff-account takeover and restricted client-password resets. Update guidance,
+  translations and isolated API/browser verification. Final results are in the latest handoff.
 
 ### 29 Dec 2026 — Wide report reader, standalone Reports and completed-client Records
 - Replace the report history table with a Document Viewer-sized reader: searchable report

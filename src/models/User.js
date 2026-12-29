@@ -40,6 +40,13 @@ const UserSchema = new mongoose.Schema(
     phone: { type: String, trim: true },
 
     isActive: { type: Boolean, default: true, index: true },
+    imPermissions: {
+      submittedInformation: { type: Boolean, default: true },
+      submittedDocuments: { type: Boolean, default: true },
+      downloadData: { type: Boolean, default: true },
+      addClients: { type: Boolean, default: true },
+    },
+    imAccessRevision: { type: Number, default: 0, min: 0, select: false },
     preferences: {
       language: { type: String, enum: LANGUAGE_CODES, default: "en" },
       theme: { type: String, enum: THEME_MODES, default: "light" },

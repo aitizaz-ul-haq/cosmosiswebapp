@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export async function POST(req) {
-  const session = documentSession(req, ["client"]);
+  const session = await documentSession(req, ["client"]);
   if (session.error) return NextResponse.json({ error: session.error }, { status: session.status });
   try {
     const contentType = req.headers.get("content-type") || "";

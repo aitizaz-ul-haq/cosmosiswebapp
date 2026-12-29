@@ -1,5 +1,6 @@
 import { connectToDatabase } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
+import { hasImPermission, normalizeImPermissions } from "@/lib/imAccess";
 import { blockedOnboardingResponse, clientOnboardingBlocked, clientOnboardingEditable, clientOnboardingAnswersEditable, effectiveClientStatus } from "@/lib/clientOnboardingAccess";
 import { FilledPdfError, commitFilledOnboardingPdf, prepareFilledOnboardingPdf, synchronizeFilledOnboardingPdfCurrent } from "./pdfDocument";
 import { FilledPdfBrandingError } from "./pdfBranding";
@@ -20,13 +21,14 @@ export class OnboardingError extends Error {
 }
 const fail = (message, status, code, details) => { throw new OnboardingError(message, status, code, details); };
 export async function onboardingAccount(req, roles = ["client", "rm", "supervisor"]) {
-  const actor = verifyToken(req);
+  const actor = await verifyToken(req);
   if (!actor) fail("Unauthorized", 401, "ONBOARDING_UNAUTHORIZED");
   if (!roles.includes(actor.role) || !validId(actor.id) || !validId(actor.companyId)) fail("Forbidden", 403, "ONBOARDING_FORBIDDEN");
   await connectToDatabase();
-  const account = await User.findOne({ _id: actor.id, companyId: actor.companyId, role: actor.role, isActive: { $ne: false } }).select("_id role companyId fullName username email").lean();
+  const account = await User.findOne({ _id: actor.id, companyId: actor.companyId, role: actor.role, isActive: { $ne: false } }).select("_id role companyId fullName username email imPermissions").lean();
   if (!account) fail("Your account is unavailable.", 403, "ONBOARDING_FORBIDDEN");
-  return { ...actor, fullName: account.fullName, username: account.username, email: account.email };
+  return { ...actor, fullName: account.fullName, username: account.username, email: account.email,
+    imPermissions: normalizeImPermissions(account.imPermissions) };
 }
 export function onboardingScope(actor, profileId) {
   return { companyId: actor.companyId, ...(profileId ? { _id: profileId } : {}),
@@ -68,6 +70,7 @@ export function serializeOnboarding(profile, { person = {}, assignedRm = null, c
 }
 export async function readOnboarding(req) {
   const actor = await onboardingAccount(req);
+  if (!hasImPermission(actor, "submittedInformation")) fail("Your Compliance Officer has disabled submitted information access.", 403, "IM_INFORMATION_ACCESS_DENIED");
   const params = new URL(req.url).searchParams, profileId = params.get("profileId");
   if (profileId && !validId(profileId)) fail("A valid client profile is required.", 400);
   if (params.get("list") === "1") {
@@ -86,7 +89,14 @@ export async function readOnboarding(req) {
   if (!person) fail("Client profile not found.", 404, "ONBOARDING_NOT_FOUND");
   const manager = profile.assignedToUserId ? await User.findOne({ _id: profile.assignedToUserId, companyId: profile.companyId, role: "rm", isActive: { $ne: false } }).select("fullName username email").lean() : null;
   const assignedRm = manager ? { name: manager.fullName || manager.username || "", email: manager.email || "" } : null;
-  return serializeOnboarding(profile, { person, assignedRm, client: actor.role === "client" });
+  const result = serializeOnboarding(profile, { person, assignedRm, client: actor.role === "client" });
+  // The information permission does not imply permission to read uploaded files.
+  if (!hasImPermission(actor, "submittedDocuments")) {
+    result.uploads = [];
+    result.phases = result.phases.map((phase) => ({ ...phase,
+      sections: phase.sections.map((section) => ({ ...section, fields: section.fields.filter((field) => !field.url) })) }));
+  }
+  return result;
 }
 export function validateOnboardingInput(body) {
   const keys = ["phase", "section", "answers", "revision", "completeSection", "completePhase"];

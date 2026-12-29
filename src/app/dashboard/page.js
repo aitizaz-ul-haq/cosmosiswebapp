@@ -12,6 +12,7 @@ import ClientOnboardingGate from "./components/dashboardshell/pages/ClientOnboar
 
 import ActionLogger from "./components/ActionLogger";
 import RMsPage from "./components/dashboardshell/pages/RMsPage";
+import IMAccessControlPage from "./components/dashboardshell/pages/IMAccessControlPage";
 import TeamsPage from "./components/dashboardshell/pages/TeamsPage";
 import UserPage from "./components/dashboardshell/pages/UserPage";
 import LogsPage from "./components/dashboardshell/pages/LogsPage";
@@ -88,6 +89,7 @@ const getPageMap = (userRole, setActiveMenu, rmTeams, selectedProfileId) => {
   if (userRole === "supervisor") {
     return {
       ...baseMap,
+      imaccess: <IMAccessControlPage />,
       teams: <TeamsPage />,
       verification: <VerificationPage />,
       records: <RecordsPage onNavigate={setActiveMenu} />,

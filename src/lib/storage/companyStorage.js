@@ -60,7 +60,7 @@ export function serializeCompany(value, { includeStorage = true } = {}) {
 }
 
 export async function requireStorageAdministrator(req) {
-  const actor = verifyToken(req);
+  const actor = await verifyToken(req);
   if (!actor) fail("STORAGE_UNAUTHORIZED", "Unauthorized", 401);
   if (actor.role !== "superadmin" || !isId(actor.id)) fail("STORAGE_FORBIDDEN", "Forbidden", 403);
   await connectToDatabase();

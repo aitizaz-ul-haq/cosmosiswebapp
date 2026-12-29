@@ -5,6 +5,7 @@ import bcrypt from "bcrypt";
 import mongoose from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
+import { requireImPermission } from "@/lib/imAccessServer";
 import User from "@/models/User";
 import Company from "@/models/Company";
 import ClientProfile from "@/models/ClientProfile";
@@ -105,7 +106,7 @@ const buildClientPayload = (profile, user, assignedToUser, createdByUser) => {
 };
 
 export async function GET(req) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -282,7 +283,7 @@ async function createPendingClient(tokenUser, body) {
 }
 
 export async function POST(req) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -295,6 +296,7 @@ export async function POST(req) {
 
   // RMs only submit basic details; the client awaits supervisor approval
   if (tokenUser.role === "rm") {
+    if (!await requireImPermission(tokenUser, "addClients")) return NextResponse.json({ error: "Your Compliance Officer has disabled adding clients.", code: "IM_ADD_CLIENT_ACCESS_DENIED" }, { status: 403 });
     return createPendingClient(tokenUser, body);
   }
 
@@ -459,7 +461,7 @@ export async function POST(req) {
 }
 
 export async function DELETE(req) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -573,7 +575,7 @@ async function complianceDecision(tokenUser, id, body) {
 }
 
 export async function PATCH(req) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

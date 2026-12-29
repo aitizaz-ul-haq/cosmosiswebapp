@@ -10,7 +10,8 @@ export async function POST(req) {
     await connectToDatabase();
 
     const { logs } = await req.json();
-    const tokenUser = verifyToken(req);
+    const tokenUser = await verifyToken(req);
+    if (!tokenUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     // Resolve identity once per request (all logs in a batch share the same user)
     const identity = await resolveLogIdentity(tokenUser);

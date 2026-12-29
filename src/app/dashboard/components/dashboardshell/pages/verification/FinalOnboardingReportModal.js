@@ -10,6 +10,7 @@ import SubmissionViewModal from "../submissions/SubmissionViewModal";
 import { DocumentViewerModal } from "../SubmittedDocumentsPage";
 import { ClientStatusBadge } from "../clientStatusShared";
 import PhaseReportModal from "../PhaseReportModal";
+import ImPermissionGate from "../ImPermissionGate";
 import { verificationRequest } from "./requests";
 import "../styles/clientreports.css";
 import "../styles/verification.css";
@@ -74,7 +75,13 @@ function PreviousReports({ reports, onViewDocument }) {
   </div></ModalSection>;
 }
 
-export default function FinalOnboardingReportModal({ client, user, mode, onClose, onSaved }) {
+export default function FinalOnboardingReportModal(props) {
+  return <ImPermissionGate permissions={["submittedInformation", "submittedDocuments"]} title={props.mode === "report" ? "Final Onboarding Report" : "IM Verification"} onClose={props.onClose}>
+    <FinalOnboardingReportContent {...props} />
+  </ImPermissionGate>;
+}
+
+function FinalOnboardingReportContent({ client, user, mode, onClose, onSaved }) {
   const [view, setView] = useState(mode === "report" ? "report" : "review");
   const [details, setDetails] = useState(null);
   const [latestClient, setLatestClient] = useState(client);

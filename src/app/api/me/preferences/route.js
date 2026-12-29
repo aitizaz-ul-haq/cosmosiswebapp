@@ -5,7 +5,7 @@ import { normalizePreferences, validatePreferencePatch } from "@/lib/userPrefere
 import User from "@/models/User";
 
 export async function PATCH(req) {
-  const decoded = verifyToken(req);
+  const decoded = await verifyToken(req);
   if (!decoded?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   let body;

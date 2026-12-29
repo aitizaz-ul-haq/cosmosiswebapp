@@ -13,7 +13,7 @@ function escapeRegex(str = "") {
 
 export async function GET(req) {
   try {
-    const tokenUser = verifyToken(req);
+    const tokenUser = await verifyToken(req);
 
     // 🔒 Only the superadmin can read the audit logs
     if (!tokenUser || tokenUser.role !== "superadmin") {

@@ -7,7 +7,7 @@ import bcrypt from "bcrypt";
 export async function POST(request) {
   try {
     // 1️⃣ verify JWT from cookie
-    const decoded = verifyToken(request);
+    const decoded = await verifyToken(request);
     if (!decoded?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

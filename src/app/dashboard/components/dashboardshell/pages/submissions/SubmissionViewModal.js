@@ -2,6 +2,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { UiText, useTranslation } from "@/app/context/LanguageContext";
 import { safeDocumentUrl } from "@/lib/clientDocuments";
+import { useUser } from "@/app/context/UserContext";
+import { hasImPermission } from "@/lib/imAccess";
+import ImPermissionGate from "../ImPermissionGate";
 import HelpMagnifier from "../HelpMagnifier";
 import {
   DetailList,
@@ -43,8 +46,14 @@ function groupFields(phase, section) {
 
 const normalizeSearch = (value) => String(value ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
-export default function SubmissionViewModal({ clientName, submission, onClose, clientActions = false, loading = false, error = "", onRetry }) {
+export default function SubmissionViewModal(props) {
+  return <ImPermissionGate permission="submittedInformation" title="Submitted Information" onClose={props.onClose}><SubmissionViewContent {...props} /></ImPermissionGate>;
+}
+
+function SubmissionViewContent({ clientName, submission, onClose, clientActions = false, loading = false, error = "", onRetry }) {
   const { t: tUi, language } = useTranslation();
+  const { user } = useUser();
+  const canOpenDocuments = hasImPermission(user, "submittedDocuments") && hasImPermission(user, "downloadData");
   const [magnifying, setMagnifying] = useState(false);
   const [query, setQuery] = useState("");
   const [matchIndex, setMatchIndex] = useState(0);
@@ -178,7 +187,7 @@ export default function SubmissionViewModal({ clientName, submission, onClose, c
                   {group.title && <h4 className="sub-field-group-title"><UiText text={group.title} /></h4>}
                   <DetailList>
                     {group.fields.map((f, index) => {
-                      const url = safeDocumentUrl(f.url);
+                      const url = canOpenDocuments ? safeDocumentUrl(f.url) : null;
                       return <DetailRow key={f.key || `${f.label}:${index}`} label={f.label}
                         className={matchingRows.has(f.rowId) ? `is-search-match${activeMatchId === f.rowId ? " is-current-search-match" : ""}` : ""}
                         rowRef={(node) => { if (node) rowRefs.current.set(f.rowId, node); else rowRefs.current.delete(f.rowId); }}

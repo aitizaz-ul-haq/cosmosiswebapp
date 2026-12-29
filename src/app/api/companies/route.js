@@ -12,7 +12,7 @@ const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(va
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
 async function account(req, admin = false) {
-  const token = verifyToken(req);
+  const token = await verifyToken(req);
   if (!token || !validId(token.id)) return { response: json({ error: "Unauthorized" }, 401) };
   if (admin && token.role !== "superadmin") return { response: json({ error: "Forbidden" }, 403) };
   await connectToDatabase();

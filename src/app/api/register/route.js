@@ -6,7 +6,7 @@ import { verifyToken } from "@/lib/auth";
 
 export async function POST(req) {
   try {
-    const actor = verifyToken(req);
+    const actor = await verifyToken(req);
     if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     if (actor.role !== "superadmin" || !/^[a-f\d]{24}$/i.test(actor.id || "")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     await connectToDatabase();

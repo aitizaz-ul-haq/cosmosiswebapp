@@ -7,6 +7,8 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useUser } from "@/app/context/UserContext";
 import { logUIAction } from "@/lib/logUIAction";
+import { hasImPermission } from "@/lib/imAccess";
+import ImPermissionGate from "./ImPermissionGate";
 import { formatBytes, safeDocumentUrl } from "@/lib/clientDocuments";
 import GenericTable from "./GenericTable";
 import TablePageLayout from "./pagecomponents/TablePageLayout";
@@ -174,7 +176,7 @@ function TextDocumentPreview({ url }) {
   </>;
 }
 
-function PdfDocumentPreview({ url, name }) {
+function PdfDocumentPreview({ url, name, allowDownload = true }) {
   const { t: tUi } = useTranslation();
   const [status, setStatus] = useState("loading");
   const [attempt, setAttempt] = useState(0);
@@ -201,10 +203,21 @@ function PdfDocumentPreview({ url, name }) {
   const view = new URLSearchParams(fragment);
   view.set("view", "Fit");
   view.set("navpanes", "0");
+  if (!allowDownload) view.set("toolbar", "0");
   return <div className="submitted-documents-preview"><iframe title={tUi("PDF document: {value0}", { value0: name })} src={`${fileUrl}#${view}`} referrerPolicy="no-referrer" tabIndex={-1} onError={() => setStatus("failed")} /></div>;
 }
 
 export function DocumentViewerModal({ client, document, onClose }) {
+  const permissions = ["submittedDocuments"];
+  if (String(document.url || "").startsWith("/api/client-onboarding/pdf")) permissions.push("submittedInformation");
+  return <ImPermissionGate permissions={permissions} title="Document Viewer" onClose={onClose}>
+    <DocumentViewerContent client={client} document={document} onClose={onClose} />
+  </ImPermissionGate>;
+}
+
+function DocumentViewerContent({ client, document, onClose }) {
+  const { user } = useUser();
+  const canDownload = hasImPermission(user, "downloadData");
   const [imageFailed, setImageFailed] = useState(false);
   const url = safeDocumentUrl(document.url);
   const preview = inlinePreviewType(document);
@@ -220,7 +233,7 @@ export function DocumentViewerModal({ client, document, onClose }) {
           <span>{document.mimeType || <UiText text="File type unavailable" />}</span>
           <span>{formatBytes(document.sizeBytes)}</span>
           <span>{uploadDate(document.uploadedAt)}</span>
-          {privatePdf && <span className="submitted-documents-viewer-hint"><UiText text="If the PDF preview is unavailable, use Open Document to view the file in a new tab." /></span>}
+          {privatePdf && canDownload && <span className="submitted-documents-viewer-hint"><UiText text="If the PDF preview is unavailable, use Open Document to view the file in a new tab." /></span>}
         </span>
       </>}
       size="lg"
@@ -229,14 +242,16 @@ export function DocumentViewerModal({ client, document, onClose }) {
       closeLogTitle="Close Document Viewer"
       footer={<>
         <ModalButton variant="neutral" onClick={onClose} autoFocus><UiText text={"Back to Documents"} /></ModalButton>
-        {url ? <a className="mk-btn mk-btn-primary" href={url} target="_blank" rel="noopener noreferrer" data-log-title="Open submitted document in a new tab"><Icon name="file" size={17} /><UiText text={"Open Document in New Tab"} /></a> : <ModalButton variant="primary" icon="file" disabled><UiText text={"Open Document in New Tab"} /></ModalButton>}
+        {url && canDownload ? <a className="mk-btn mk-btn-primary" href={url} target="_blank" rel="noopener noreferrer" data-log-title="Open submitted document in a new tab"><Icon name="file" size={17} /><UiText text={"Open Document in New Tab"} /></a> : <ModalButton variant="primary" icon="file" disabled><UiText text={"Open Document in New Tab"} /></ModalButton>}
       </>}
     >
       {!url ? <p className="submitted-documents-notice" role="status"><UiText text={"This document is unavailable. Its stored file link is missing or cannot be opened safely."} /></p>
-        : privatePdf ? <PdfDocumentPreview url={url} name={document.name} />
+        : !canDownload && (!url.startsWith("/api/") || preview === "unsupported") ? <p className="submitted-documents-preview-message" role="status"><UiText text="Preview unavailable while downloads are disabled." /></p>
+          : privatePdf ? <PdfDocumentPreview key={String(canDownload)} url={url} name={document.name} allowDownload={canDownload} />
           : preview === "image" && !imageFailed ? <div className="submitted-documents-preview submitted-documents-image-preview"><Image src={url} alt={document.name || "Submitted document"} width={1200} height={1600} unoptimized onError={() => setImageFailed(true)} referrerPolicy="no-referrer" /></div>
             : preview === "text" ? <TextDocumentPreview url={url} />
-              : <p className="submitted-documents-preview-message" role="status">{imageFailed ? <UiText text={"This image could not be previewed."} /> : <UiText text={"An inline preview is not available for this file type."} />}<UiText text={" Use Open Document to view it in a new tab."} /></p>}
+              : <p className="submitted-documents-preview-message" role="status">{imageFailed ? <UiText text={"This image could not be previewed."} /> : <UiText text={"An inline preview is not available for this file type."} />}{canDownload && <UiText text={" Use Open Document to view it in a new tab."} />}</p>}
+      {!canDownload && <p className="submitted-documents-notice"><UiText text="Downloads are disabled by your Compliance Officer." /></p>}
     </ModalShell>,
     window.document.body
   );
@@ -301,7 +316,11 @@ function DocumentSelection({ client, documents, selectedId, onSelect, onOpen }) 
   </>;
 }
 
-export default function SubmittedDocumentsPage({ onCancel, selectedProfileId = "", onShowAll }) {
+export default function SubmittedDocumentsPage(props) {
+  return <ImPermissionGate permission="submittedDocuments" title="Submitted Documents"><SubmittedDocumentsContent {...props} /></ImPermissionGate>;
+}
+
+function SubmittedDocumentsContent({ onCancel, selectedProfileId = "", onShowAll }) {
   const { t: tUi } = useTranslation();
   const { user } = useUser();
   const identity = `${user?.role || ""}:${user?.companyId || ""}:${user?.id || user?._id || ""}`;

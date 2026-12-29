@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { documentFilename, documentRange, documentSession } from "@/lib/documentStorage";
 import { documentReadScope } from "@/lib/documentAccess";
+import { hasImPermission } from "@/lib/imAccess";
 import { getDocumentProvider } from "@/lib/storage/documentProvider";
 import { safeStorageError } from "@/lib/storage/googleDriveStorage";
 import { synchronizeClientDocumentPlacement } from "@/lib/storage/documentPlacement";
@@ -18,13 +19,17 @@ const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(va
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
 async function authorizedDocument(req, params, roles) {
-  const session = documentSession(req, roles);
+  const session = await documentSession(req, roles);
   if (session.error) return { response: json({ error: session.error }, session.status) };
   if (!validId(params?.id)) return { response: json({ error: "Invalid document ID." }, 400) };
   const { user } = session;
   await connectToDatabase();
   const scope = await documentReadScope(user);
   if (!scope) return { response: json({ error: "Your account is unavailable." }, 403) };
+  const currentUser = { ...user, imPermissions: scope.imPermissions };
+  if (new URL(req.url).searchParams.get("download") === "1" && !hasImPermission(currentUser, "downloadData")) {
+    return { response: json({ error: "Your Compliance Officer has disabled data downloads.", code: "IM_DOWNLOAD_ACCESS_DENIED" }, 403) };
+  }
   const storageId = new mongoose.Types.ObjectId(params.id);
   const profile = await ClientProfile.findOne({
     companyId: scope.companyFilter, "documents.uploads.storageId": storageId,
@@ -34,14 +39,14 @@ async function authorizedDocument(req, params, roles) {
   const upload = profile?.documents?.uploads?.find((entry) => String(entry.storageId) === String(storageId));
   if (!profile || !upload) return { response: json({ error: "Document not found." }, 404) };
   if (user.role === "client" && clientOnboardingBlocked(profile.status)) return { response: json(blockedOnboardingResponse(profile.status), 409) };
-  return { user, profile, upload, storageId };
+  return { user: currentUser, profile, upload, storageId };
 }
 
 async function serve(req, { params }, head = false) {
   try {
     const resolved = await authorizedDocument(req, params, ["client", "supervisor", "rm"]);
     if (resolved.response) return resolved.response;
-    const { profile, upload, storageId } = resolved;
+    const { user, profile, upload, storageId } = resolved;
     const provider = getDocumentProvider(upload, { companyId: String(profile.companyId) });
     const file = await provider.getMetadata();
     // Both the persisted relationship and the provider metadata must authorize the read.
@@ -55,6 +60,9 @@ async function serve(req, { params }, head = false) {
     const range = documentRange(req.headers.get("range"), file.sizeBytes);
     if (!range) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${file.sizeBytes}`, "Cache-Control": "private, no-store" } });
     const inline = INLINE_TYPES.has(file.mimeType) && new URL(req.url).searchParams.get("download") !== "1";
+    if (!inline && !hasImPermission(user, "downloadData")) {
+      return json({ error: "Your Compliance Officer has disabled data downloads.", code: "IM_DOWNLOAD_ACCESS_DENIED" }, 403);
+    }
     const filename = documentFilename(file.name) || "document";
     const headers = {
       "Content-Type": INLINE_TYPES.has(file.mimeType) ? file.mimeType : "application/octet-stream",

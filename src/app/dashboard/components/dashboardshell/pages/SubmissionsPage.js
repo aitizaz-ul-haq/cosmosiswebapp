@@ -14,6 +14,7 @@ import { STATUS_COLORS, STATUS_LABELS, getPhaseConfig } from "./clientStatusShar
 import { buildSavedSubmissions } from "@/lib/onboarding/contract";
 import useSavedOnboarding from "./submissions/useSavedOnboarding";
 import SubmissionViewModal from "./submissions/SubmissionViewModal";
+import ImPermissionGate from "./ImPermissionGate";
 import PassKeyGate from "./submissions/PassKeyGate";
 import PhaseRow, { formatCompletedAt } from "./submissions/PhaseRow";
 import "./styles/generictable.css";
@@ -184,7 +185,11 @@ function SubmissionAccordion({ row, open, onToggle, onView }) {
   );
 }
 
-export default function SubmissionsPage({ onCancel, selectedProfileId = "", onShowAll }) {
+export default function SubmissionsPage(props) {
+  return <ImPermissionGate permission="submittedInformation" title="Submitted Information"><SubmissionsContent {...props} /></ImPermissionGate>;
+}
+
+function SubmissionsContent({ onCancel, selectedProfileId = "", onShowAll }) {
   const { t: tUi } = useTranslation();
   const { user } = useUser();
   const pageSize = getDashboardPageSize(user?.role);

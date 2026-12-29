@@ -73,6 +73,7 @@ export const dashboardConfigs = {
         { key: "documents", label: "Client Documents", group: "submissions", iconlink: "/images/file.png" },
         { key: "imattachments", label: "IM Attachments", group: "submissions", icon: "imattachments" },
         { key: "rms", label: "Investment Managers", group: "management", iconlink: "/images/Relationshipmanager.png" },
+        { key: "imaccess", label: "IM Access Control", group: "management", icon: "verification" },
         { key: "teams", label: "Teams", group: "management", iconlink: "/images/multiple-users-silhouette.png" },
         { key: "reports", label: "Reports", iconlink: "/images/report.png" },
         { key: "records", label: "Records", iconlink: "/images/file.png" },

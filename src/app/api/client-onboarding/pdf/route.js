@@ -8,6 +8,7 @@ import { verificationSnapshot, VerificationError } from "@/lib/onboarding/verifi
 import { clientOnboardingBlocked, blockedOnboardingResponse } from "@/lib/clientOnboardingAccess";
 import { documentRange } from "@/lib/documentStorage";
 import { documentReadScope } from "@/lib/documentAccess";
+import { hasImPermission } from "@/lib/imAccess";
 import ClientProfile from "@/models/ClientProfile";
 import FilledOnboardingPdf from "@/models/FilledOnboardingPdf";
 import User from "@/models/User";
@@ -20,11 +21,15 @@ const json = (body, status) => Response.json(body, { status, headers: { "Cache-C
 async function serve(req, head = false) {
   try {
     const actor = await onboardingAccount(req);
+    if (!hasImPermission(actor, "submittedInformation")) return json({ error: "Your Compliance Officer has disabled submitted information access.", code: "IM_INFORMATION_ACCESS_DENIED" }, 403);
     const params = new URL(req.url).searchParams, profileId = params.get("profileId"), reportId = params.get("reportId");
     if (!validId(profileId)) return json({ error: "A valid client profile is required." }, 400);
     if (params.has("reportId") && !validId(reportId)) return json({ error: "A valid final report is required." }, 400);
     const readScope = await documentReadScope(actor);
     if (!readScope) return json({ error: "Your account is unavailable." }, 403);
+    const currentActor = { ...actor, imPermissions: readScope.imPermissions };
+    if (!hasImPermission(currentActor, "submittedInformation")) return json({ error: "Your Compliance Officer has disabled submitted information access.", code: "IM_INFORMATION_ACCESS_DENIED" }, 403);
+    if (params.get("download") === "1" && !hasImPermission(currentActor, "downloadData")) return json({ error: "Your Compliance Officer has disabled data downloads.", code: "IM_DOWNLOAD_ACCESS_DENIED" }, 403);
     const scope = { ...onboardingScope(actor, profileId), companyId: readScope.companyFilter };
     let profile = await ClientProfile.findOne(scope).select("+onboardingForms +onboardingVerification +onboardingVerificationHistory _id userId companyId companyName status onboardingType onboarding assignedToUserId sharedWithUserIds documents.uploads accountHolders.isJoint").lean();
     if (!profile) return json({ error: "Filled onboarding form not found." }, 404);

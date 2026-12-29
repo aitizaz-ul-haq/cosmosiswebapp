@@ -8,7 +8,7 @@ import bcrypt from "bcrypt";
 // Used to confirm sensitive actions such as deletions.
 export async function POST(request) {
   try {
-    const decoded = verifyToken(request);
+    const decoded = await verifyToken(request);
     if (!decoded?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

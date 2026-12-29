@@ -41,6 +41,8 @@ export default function GenericTable({
   disableRowModal = false,
   onAddRM,
   onAddClient,
+  addDisabled = false,
+  addDisabledReason = "",
   onAddTeam,
   hideDefaultFilter = false,
   leadingFiltersSlot = null,
@@ -359,6 +361,8 @@ export default function GenericTable({
           onAdd={addAction?.onClick}
           addLabel={addAction?.label}
           addLogTitle={addAction?.logTitle}
+          addDisabled={addDisabled}
+          addDisabledReason={addDisabledReason}
         />
         {loading ? <GenericTableLoader /> : (
           <>

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import { connectToDatabase } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
+import { requireImPermission } from "@/lib/imAccessServer";
 import User from "@/models/User";
 import Company from "@/models/Company";
 import ClientProfile from "@/models/ClientProfile";
@@ -24,6 +25,15 @@ async function bodyObject(req) {
 async function activeAdministrator(actor) {
   if (actor?.role !== "superadmin" || !validId(actor.id)) return false;
   return Boolean(await User.findOne({ _id: actor.id, role: "superadmin", isActive: { $ne: false } }).select("_id").lean());
+}
+
+// Investment Managers may edit their assigned clients' basic account details,
+// never a colleague's credentials or their own permission-bearing account.
+async function canManageClientAccount(actor, target) {
+  if (actor.role !== "rm") return true;
+  if (target.role !== "client") return false;
+  return Boolean(await ClientProfile.findOne({ userId: target._id, companyId: actor.companyId,
+    assignedToUserId: actor.id }).select("_id").lean());
 }
 
 async function documentAssignments(body, role, primaryCompanyId) {
@@ -50,7 +60,7 @@ async function auditDocumentAssignments(actor, targetId, companyId, before, afte
 }
 
 export async function POST(req) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -129,6 +139,9 @@ export async function POST(req) {
 
   try {
     await connectToDatabase();
+    if (isClientCreation && !await requireImPermission(tokenUser, "addClients")) {
+      return NextResponse.json({ error: "Your Compliance Officer has disabled adding clients.", code: "IM_ADD_CLIENT_ACCESS_DENIED" }, { status: 403 });
+    }
     if (tokenUser.role === "superadmin" && !await activeAdministrator(tokenUser)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -242,7 +255,7 @@ export async function POST(req) {
 }
 
 export async function GET(req) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -317,7 +330,7 @@ export async function GET(req) {
 }
 
 export async function DELETE(req) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -344,6 +357,8 @@ export async function DELETE(req) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    if (!await canManageClientAccount(tokenUser, user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
     await User.findByIdAndDelete(id);
 
     return NextResponse.json({ success: true });
@@ -354,7 +369,7 @@ export async function DELETE(req) {
 }
 
 export async function PATCH(req) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -387,6 +402,8 @@ export async function PATCH(req) {
     ) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
+
+    if (!await canManageClientAccount(tokenUser, user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const update = {};
 
@@ -433,6 +450,13 @@ export async function PATCH(req) {
     }
 
     if (typeof body.password === "string" && body.password.trim() !== "") {
+      // A client password would let a restricted IM sign in as the client and
+      // read submitted material outside the IM permission checks.
+      if (tokenUser.role === "rm" && (!await requireImPermission(tokenUser, "submittedInformation")
+        || !await requireImPermission(tokenUser, "submittedDocuments"))) {
+        return NextResponse.json({ error: "Submitted information and document access are required to reset client credentials.",
+          code: "IM_CLIENT_CREDENTIAL_ACCESS_DENIED" }, { status: 403 });
+      }
       update.passwordHash = await bcrypt.hash(body.password, 10);
     }
 

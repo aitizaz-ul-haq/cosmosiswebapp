@@ -9,7 +9,7 @@ import { clientOnboardingBlocked, clientOnboardingEditable, blockedOnboardingRes
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
-  const session = documentSession(req, ["client"]);
+  const session = await documentSession(req, ["client"]);
   if (session.error) return NextResponse.json({ error: session.error }, { status: session.status });
   const { user } = session;
   try {

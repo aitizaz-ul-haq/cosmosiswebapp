@@ -25,9 +25,10 @@ import companylogo from "./translations/companylogo.json";
 import workflowstages from "./translations/workflowstages.json";
 import clientstatus from "./translations/clientstatus.json";
 import onboardingreports from "./translations/onboardingreports.json";
+import imaccess from "./translations/imaccess.json";
 
 export const TRANSLATION_LANGUAGES = ["de", "fr", "es", "it", "pl", "nl", "pt", "sv", "tr"];
-export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras, ...passkeys, ...appearance, ...userguide, ...sidebargroups, ...supervisordashboard, ...rmguide, ...securitysections, ...clientreports, ...teamassessments, ...clientguide, ...clienthelp, ...companystorage, ...onboardingpersistence, ...verification, ...companylogo, ...workflowstages, ...clientstatus, ...onboardingreports };
+export const UI_CATALOG = { ...base, ...part1, ...part2, ...part3a, ...part3b, ...supplement1, ...supplement2, ...supplement3, ...rootextras, ...passkeys, ...appearance, ...userguide, ...sidebargroups, ...supervisordashboard, ...rmguide, ...securitysections, ...clientreports, ...teamassessments, ...clientguide, ...clienthelp, ...companystorage, ...onboardingpersistence, ...verification, ...companylogo, ...workflowstages, ...clientstatus, ...onboardingreports, ...imaccess };
 
 const normalize = (text) => text.replace(/\s+/g, " ").trim();
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);

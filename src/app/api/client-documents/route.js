@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 
 export async function GET(req) {
-  const user = verifyToken(req);
+  const user = await verifyToken(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   // Explicit extra-company grants extend Compliance Officers' document reads.
   // Investment Managers remain limited to their primary company's own/shared clients.

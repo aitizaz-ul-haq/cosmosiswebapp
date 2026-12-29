@@ -51,10 +51,10 @@ export async function readOnboardingReportHistory(req) {
   const params = new URL(req.url).searchParams;
   if ([...params.keys()].some((key) => !["profileId", "tasks"].includes(key)) || (params.has("tasks") && params.get("tasks") !== "1")
     || (params.has("tasks") && params.has("profileId"))) fail("A valid client or task query is required.");
-  if (params.get("tasks") === "1") return readOnboardingReportTasks(verifyToken(req));
+  if (params.get("tasks") === "1") return readOnboardingReportTasks(await verifyToken(req));
   const profileId = params.get("profileId");
   if (!validReportObjectId(profileId)) fail("A valid client profile is required.");
-  const actor = await reportHistoryActor(verifyToken(req));
+  const actor = await reportHistoryActor(await verifyToken(req));
   const profile = await ClientProfile.findOne(reportHistoryScope(actor, profileId.toLowerCase())).select(PROFILE_FIELDS).lean();
   if (!profile) fail("This client is unavailable.", 404, "ONBOARDING_REPORT_NOT_FOUND");
   const [manual, people] = await Promise.all([
@@ -72,7 +72,7 @@ export function validatePhaseReportInput(body) {
   return { profileId: body.profileId.toLowerCase(), completionId: body.completionId.toLowerCase(), requestId: body.requestId.toLowerCase(), remarks: validated.remarks };
 }
 export async function submitOnboardingPhaseReport(req, body) {
-  const input = validatePhaseReportInput(body), actor = await reportHistoryActor(verifyToken(req), true);
+  const input = validatePhaseReportInput(body), actor = await reportHistoryActor(await verifyToken(req), true);
   const profile = await ClientProfile.findOne(reportHistoryScope(actor, input.profileId)).select(PROFILE_FIELDS).lean();
   if (!profile) fail("This client is unavailable.", 404, "ONBOARDING_REPORT_NOT_FOUND");
   if (reportId(profile.assignedToUserId) !== actor.id) fail("Only the assigned Investment Manager can submit this phase report.", 403, "ONBOARDING_REPORT_FORBIDDEN");

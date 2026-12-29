@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
+import { hasImPermission, normalizeImPermissions } from "@/lib/imAccess";
 import ClientProfile from "@/models/ClientProfile";
 import User from "@/models/User";
 import { ONBOARDING_PHASES, formsFromProfile, deriveOnboardingState, isFieldApplicable, isJointAnswers } from "./contract";
@@ -34,18 +35,23 @@ export function validateVerificationInput(body) {
 }
 
 async function currentAccount(actor) {
-  return User.findOne({ _id: actor.id, companyId: actor.companyId, role: actor.role, isActive: { $ne: false } }).select("_id role companyId fullName username email").lean();
+  return User.findOne({ _id: actor.id, companyId: actor.companyId, role: actor.role, isActive: { $ne: false } }).select("_id role companyId fullName username email imPermissions").lean();
 }
 async function verificationAccount(req) {
-  const claims = verifyToken(req);
+  const claims = await verifyToken(req);
   if (!claims) fail("Unauthorized", 401, "VERIFICATION_UNAUTHORIZED");
   if (!["rm", "supervisor"].includes(claims.role) || !validId(claims.id) || !validId(claims.companyId)) fail("Forbidden", 403, "VERIFICATION_FORBIDDEN");
   const actor = { id: claims.id.toLowerCase(), companyId: claims.companyId.toLowerCase(), role: claims.role };
   await connectToDatabase();
   const person = await currentAccount(actor);
   if (!person) fail("Your account is unavailable.", 403, "VERIFICATION_FORBIDDEN");
-  return { ...actor, fullName: person.fullName, username: person.username, email: person.email };
+  return { ...actor, fullName: person.fullName, username: person.username, email: person.email,
+    imPermissions: normalizeImPermissions(person.imPermissions) };
 }
+const canReviewSubmission = (actor) => hasImPermission(actor, "submittedInformation") && hasImPermission(actor, "submittedDocuments");
+const requireSubmissionAccess = (actor) => {
+  if (!canReviewSubmission(actor)) fail("Submitted information and document access are required to review this submission.", 403, "IM_SUBMISSION_ACCESS_DENIED");
+};
 
 export function verificationScope(actor, profileId) {
   return { companyId: actor.companyId, ...(profileId ? { _id: profileId } : {}),
@@ -153,17 +159,18 @@ export function serializeVerificationClient(profile, actor, people, verified = v
   if (!person || person.role !== "client") return null;
   const manager = people.get(id(profile.assignedToUserId));
   const assignedRm = manager?.role === "rm" && manager.isActive !== false ? { id: id(manager._id), name: manager.fullName || manager.username || "", email: manager.email?.trim() || "" } : null;
-  const finalReport = serializeFinalReport(profile), status = verificationStage(profile);
+  const visibleReport = (report) => report && !hasImPermission(actor, "submittedDocuments") ? { ...report, documents: [] } : report;
+  const finalReport = visibleReport(serializeFinalReport(profile)), status = verificationStage(profile);
   const phaseReports = pendingPhaseReports(profile, actor, person.fullName || person.username || "Client");
-  const canVerify = !finalReport && (actor.role === "rm" ? assignedRm?.id === actor.id && status === "im_verification" && phaseReports.length === 0
+  const canVerify = canReviewSubmission(actor) && !finalReport && (actor.role === "rm" ? assignedRm?.id === actor.id && status === "im_verification" && phaseReports.length === 0
     : status === "compliance_verification" && currentImVerification(profile));
   return { profileId: id(profile._id), userId: id(profile.userId), companyId: id(profile.companyId), fullName: person.fullName || person.username || "Client",
     username: person.username || "", email: person.email || "", status, assignedRm,
     onboarding: { ...verified.onboarding, ...(status === "completed" ? { status: "approved", approvedAt: dateString(profile.onboarding?.approvedAt) || finalReport?.createdAt } : {}) },
     revision: profile.onboardingForms?.revision || 0, submittedAt: dateString(verified.snapshot.submittedAt), verifiedAt: finalReport?.createdAt || null,
     canVerify, canComplete: canVerify, imVerification: serializeImVerification(profile.onboardingImVerification || profile.onboardingVerification?.imVerification),
-    phases: verified.phases, documents: reportDocuments(profile, verified.snapshot, verified.documents), finalReport, pendingPhaseReports: phaseReports,
-    previousReports: (profile.onboardingVerificationHistory || []).map((report) => serializeFinalReport(profile, report)).filter(Boolean),
+    phases: verified.phases, documents: hasImPermission(actor, "submittedDocuments") ? reportDocuments(profile, verified.snapshot, verified.documents) : [], finalReport, pendingPhaseReports: phaseReports,
+    previousReports: (profile.onboardingVerificationHistory || []).map((report) => visibleReport(serializeFinalReport(profile, report))).filter(Boolean),
   };
 }
 
@@ -171,6 +178,7 @@ export async function readOnboardingVerification(req) {
   const actor = await verificationAccount(req);
   const params = new URL(req.url).searchParams, profileId = params.get("profileId"), records = params.get("records") === "1";
   if (params.has("profileId") && !validId(profileId)) fail("A valid client profile is required.");
+  if (profileId) requireSubmissionAccess(actor);
   const imCandidates = { $or: [{ status: { $in: ["awaiting_verification", "im_verification"] } }, { status: "ongoing", "onboardingForms.completedSnapshot.submittedAt": { $exists: true } }] };
   const candidates = profileId ? { $or: [imCandidates, { status: { $in: ["compliance_verification", "completed"] } }] }
     : records ? { status: "completed" } : actor.role === "rm" ? imCandidates : { status: "compliance_verification" };
@@ -204,6 +212,7 @@ const verificationResult = (profile, actor, people, created = false) => ({ creat
 
 export async function completeOnboardingVerification(req, body) {
   const actor = await verificationAccount(req), input = validateVerificationInput(body);
+  requireSubmissionAccess(actor);
   const profile = await ClientProfile.findOne(verificationScope(actor, input.profileId)).select(PROFILE_FIELDS).lean();
   if (!profile) fail("This client is unavailable for verification.", 404, "VERIFICATION_NOT_FOUND");
   const imStage = actor.role === "rm";
@@ -241,6 +250,7 @@ export async function completeOnboardingVerification(req, body) {
   }
   const author = await currentAccount(actor);
   if (!author) fail("Your account is unavailable.", 403, "VERIFICATION_FORBIDDEN");
+  requireSubmissionAccess({ ...actor, imPermissions: normalizeImPermissions(author.imPermissions) });
   const now = new Date(), authorName = author.fullName?.trim() || author.username?.trim() || (imStage ? "Investment Manager" : "Compliance Officer");
   const review = { requestId: input.requestId, authorId: actor.id, authorName, remarks: input.remarks, revision: input.revision,
     submittedAt: new Date(snapshot.submittedAt), verifiedAt: now };

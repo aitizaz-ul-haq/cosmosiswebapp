@@ -349,10 +349,10 @@ async function main() {
   const staff = load("src/app/api/client-documents/route.js");
   const mine = load("src/app/api/client-documents/mine/route.js");
   await check("document sessions reject missing, invalid and incorrect role identities", async () => {
-    session = null; assert.equal(storage.documentSession(request(), ["client"]).status, 401);
-    for (const identity of [actor("superadmin"), actor("client", { id: "bad" }), actor("client", { companyId: "bad" }), actor("client", { id: null })]) { session = identity; assert.equal(storage.documentSession(request(), ["client"]).status, 403); }
+    session = null; assert.equal((await storage.documentSession(request(), ["client"])).status, 401);
+    for (const identity of [actor("superadmin"), actor("client", { id: "bad" }), actor("client", { companyId: "bad" }), actor("client", { id: null })]) { session = identity; assert.equal((await storage.documentSession(request(), ["client"])).status, 403); }
     session = actor("client", { id: ids.client.toUpperCase(), companyId: ids.company.toUpperCase() });
-    assert.equal(storage.documentSession(request(), ["client"]).user.id, ids.client);
+    assert.equal((await storage.documentSession(request(), ["client"])).user.id, ids.client);
   });
   await check("upload verification checks actual bytes, extension, UTF-8 and bounded nonempty size", async () => {
     const fixtures = [["paper.pdf", Buffer.from("%PDF-1.7\nfictional"), "application/pdf"], ["image.png", Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0]), "image/png"], ["image.jpg", Buffer.from([255, 216, 255, 0]), "image/jpeg"], ["image.gif", Buffer.from("GIF89afictional"), "image/gif"], ["image.webp", Buffer.from("RIFF0000WEBPfictional"), "image/webp"], ["notes.txt", Buffer.from("Invented fixture\n"), "text/plain"]];

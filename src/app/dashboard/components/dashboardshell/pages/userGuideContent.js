@@ -9,6 +9,7 @@ const SECTIONS = {
   dashboard: "Dashboard",
   topBar: "Top Bar and Sidebar",
   managers: "Investment Managers",
+  imAccess: "IM Access Control",
   teams: "Teams",
   clients: "Clients",
   onboarding: "Onboarding Status",
@@ -70,6 +71,16 @@ const teamSearchSteps = [teamSidebar, step("team-search", "Type the team name, l
 const clientSearchSteps = [clientSidebar, step("client-search", "Type the client's name, email or phone in the search box to find them.")];
 
 export const userGuideTopics = [
+  {
+    id: "im-access-control", title: "IM Access Control", section: SECTIONS.imAccess, tone: TONES.settings,
+    keywords: ["permissions", "access", "investment manager", "activate", "deactivate", "login", "downloads", "add clients"],
+    steps: [
+      step("im-access-list", "Open IM Access Control in the Management dropdown."),
+      step("im-access-list", "Choose Permissions beside an Investment Manager."),
+      step("im-access-permissions", "Switch permissions on or off, then choose Save Changes."),
+      step("im-access-permissions", "Allow this Investment Manager to log in. Turning this off also ends access for existing sessions."),
+    ],
+  },
   {
     id: "verification-review", title: "How to review a completed onboarding", section: SECTIONS.verification, tone: TONES.info,
     keywords: ["verification", "submitted", "phase", "documents", "filled form", "pdf", "contact manager"],

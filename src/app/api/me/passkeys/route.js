@@ -17,7 +17,7 @@ const HASH_FIELDS = "role +passKeyHashes.information +passKeyHashes.documents";
 
 // Reports, per applicable section, whether the account still uses the default pass key.
 export async function GET(req) {
-  const decoded = verifyToken(req);
+  const decoded = await verifyToken(req);
   if (!decoded?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     await connectToDatabase();
@@ -32,7 +32,7 @@ export async function GET(req) {
 
 // Changes one section's pass key after confirming the account password.
 export async function PATCH(req) {
-  const decoded = verifyToken(req);
+  const decoded = await verifyToken(req);
   if (!decoded?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));

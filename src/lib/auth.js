@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
+import { currentImAccount } from "@/lib/imAccessServer";
 
-export function verifyToken(req) {
+export async function verifyToken(req) {
   let token;
 
   // Case 1: App Router Request cookies
@@ -26,9 +27,13 @@ export function verifyToken(req) {
   if (!token) return null;
 
   try {
-    return jwt.verify(token, process.env.JWT_SECRET);
+    const actor = jwt.verify(token, process.env.JWT_SECRET);
+    if (actor?.role !== "rm") return actor;
+    // Never trust a still-valid JWT after Compliance revokes account access.
+    const account = await currentImAccount(actor);
+    return account ? { ...actor, isActive: true, imPermissions: account.imPermissions } : null;
   } catch (err) {
-    console.error("JWT verification failed:", err.message);
+    console.error("Session verification failed:", err?.name || "Error");
     return null;
   }
 }

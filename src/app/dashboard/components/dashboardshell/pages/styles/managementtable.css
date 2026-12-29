@@ -92,6 +92,7 @@
   cursor: pointer;
 }
 .management-table-add:hover { background: #00b39f; }
+.management-table-add:disabled { opacity: .5; cursor: not-allowed; }
 
 .management-table-scroll { width: 100%; overflow-x: auto; border-radius: 8px 8px 0 0; }
 .management-table-panel .generic-table { min-width: 800px; font-size: 13px; }

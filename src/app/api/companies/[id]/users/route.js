@@ -7,7 +7,7 @@ import mongoose from "mongoose";
 
 // 📌 GET all users for a company
 export async function GET(req, { params }) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -51,7 +51,7 @@ export async function GET(req, { params }) {
 
 // 📌 DELETE company + all related users (superadmin only)
 export async function DELETE(req, { params }) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser || tokenUser.role !== "superadmin") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }

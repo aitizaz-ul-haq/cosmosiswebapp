@@ -16,7 +16,7 @@ const normalizeString = (value) => (typeof value === "string" ? value.trim() : "
 
 // Resolves the profile and checks the RM may act on it; returns { profile } or { error }.
 async function loadRegistryProfile(req) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   }

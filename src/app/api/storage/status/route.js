@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
-  const actor = verifyToken(req);
+  const actor = await verifyToken(req);
   const options = { headers: { "Cache-Control": "private, no-store" } };
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { ...options, status: 401 });
   if (actor.role !== "superadmin" || !/^[a-f\d]{24}$/i.test(actor.id || "")) return NextResponse.json({ error: "Forbidden" }, { ...options, status: 403 });

@@ -13,7 +13,7 @@ const json = (body, status = 200) => NextResponse.json(body, { status, headers: 
 
 // Returns the logged-in client's own onboarding profile (type + progress + data).
 export async function GET(req) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

@@ -1,4 +1,5 @@
 import User from "@/models/User";
+import { hasImPermission, normalizeImPermissions } from "@/lib/imAccess";
 
 const validId = (value) => /^[a-f\d]{24}$/i.test(String(value || ""));
 
@@ -9,11 +10,12 @@ export async function documentReadScope(user) {
     || !["client", "rm", "supervisor"].includes(user.role)) return null;
   const account = await User.findOne({
     _id: user.id, companyId: user.companyId, role: user.role, isActive: { $ne: false },
-  }).select("_id role companyId +documentCompanyIds").lean();
-  if (!account) return null;
+  }).select("_id role companyId isActive imPermissions +documentCompanyIds").lean();
+  if (!account || !hasImPermission(account, "submittedDocuments")) return null;
   const primary = String(user.companyId).toLowerCase();
   const extra = user.role === "supervisor" && Array.isArray(account.documentCompanyIds)
     ? account.documentCompanyIds.filter(validId).map((id) => String(id).toLowerCase()) : [];
   const companyIds = [...new Set([primary, ...extra])];
-  return { companyIds, companyFilter: companyIds.length === 1 ? primary : { $in: companyIds } };
+  return { companyIds, companyFilter: companyIds.length === 1 ? primary : { $in: companyIds },
+    imPermissions: normalizeImPermissions(account.imPermissions) };
 }

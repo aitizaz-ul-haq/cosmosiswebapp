@@ -2,8 +2,8 @@ import mongoose from "mongoose";
 import { verifyToken } from "@/lib/auth";
 import { MAX_DOCUMENT_BYTES } from "@/lib/documentUploadRules";
 
-export function documentSession(req, roles) {
-  const user = verifyToken(req);
+export async function documentSession(req, roles) {
+  const user = await verifyToken(req);
   if (!user) return { status: 401, error: "Unauthorized" };
   const isId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
   if (!roles.includes(user.role) || !isId(user.id) || !isId(user.companyId)) {

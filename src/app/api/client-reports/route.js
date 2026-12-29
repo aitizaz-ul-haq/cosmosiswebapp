@@ -17,8 +17,8 @@ const json = (body, status = 200) => NextResponse.json(body, {
   status, headers: { "Cache-Control": "private, no-store" },
 });
 
-function authorize(req, write = false) {
-  const user = verifyToken(req);
+async function authorize(req, write = false) {
+  const user = await verifyToken(req);
   if (!user) return { response: json({ error: "Unauthorized" }, 401) };
   if (!(write ? user.role === "rm" : ["rm", "supervisor"].includes(user.role))
     || !isClientReportObjectId(user.id) || !isClientReportObjectId(user.companyId)) {
@@ -65,7 +65,7 @@ async function summariesFor(profiles, companyId) {
 }
 
 export async function GET(req) {
-  const auth = authorize(req);
+  const auth = await authorize(req);
   if (auth.response) return auth.response;
   const params = new URL(req.url).searchParams;
   const profileId = params.get("profileId");
@@ -113,7 +113,7 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const auth = authorize(req, true);
+  const auth = await authorize(req, true);
   if (auth.response) return auth.response;
   const input = validateClientReportInput(await req.json().catch(() => null));
   if (input.error) return json({ error: input.error }, 400);

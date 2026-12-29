@@ -4,9 +4,10 @@ import { verifyToken } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
 import { normalizePreferences } from "@/lib/userPreferences";
+import { normalizeImPermissions } from "@/lib/imAccess";
 
 export async function GET(req) {
-  const decoded = verifyToken(req);
+  const decoded = await verifyToken(req);
 
   if (!decoded) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -22,7 +23,8 @@ export async function GET(req) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, user: { ...user, preferences: normalizePreferences(user.preferences) } }, {
+    return NextResponse.json({ success: true, user: { ...user, preferences: normalizePreferences(user.preferences),
+      ...(user.role === "rm" ? { imPermissions: normalizeImPermissions(user.imPermissions) } : {}) } }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (err) {
@@ -32,7 +34,7 @@ export async function GET(req) {
 }
 
 export async function PATCH(req) {
-  const decoded = verifyToken(req);
+  const decoded = await verifyToken(req);
 
   if (!decoded) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -11,6 +11,8 @@ export default function ManagementTableToolbar({
   onAdd,
   addLabel,
   addLogTitle,
+  addDisabled = false,
+  addDisabledReason = "",
   searchPlaceholder,
   hideDefaultFilter = false,
   leadingFilters = null,
@@ -65,7 +67,7 @@ export default function ManagementTableToolbar({
       )}
       {customFilters}
       {onAdd && (
-        <button type="button" className="management-table-add" onClick={onAdd} data-log-title={addLogTitle || `${addLabel} button clicked`}>
+        <button type="button" className="management-table-add" onClick={onAdd} disabled={addDisabled} title={addDisabled && addDisabledReason ? tUi(addDisabledReason) : undefined} data-log-title={addLogTitle || `${addLabel} button clicked`}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           <UiText text={addLabel} />
         </button>

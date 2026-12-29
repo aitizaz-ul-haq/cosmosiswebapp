@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
-function authorize(req) {
-  const user = verifyToken(req);
+async function authorize(req) {
+  const user = await verifyToken(req);
   if (!user) return { response: json({ error: "Unauthorized" }, 401) };
   if (!["supervisor", "rm"].includes(user.role) || !isNotificationObjectId(user.id) || !isNotificationObjectId(user.companyId)) {
     return { response: json({ error: "Forbidden" }, 403) };
@@ -25,7 +25,7 @@ function unavailable(error) {
 }
 
 export async function GET(req) {
-  const auth = authorize(req);
+  const auth = await authorize(req);
   if (auth.response) return auth.response;
   try {
     await connectToDatabase();
@@ -39,7 +39,7 @@ export async function GET(req) {
 }
 
 export async function PATCH(req) {
-  const auth = authorize(req);
+  const auth = await authorize(req);
   if (auth.response) return auth.response;
   const input = validateNotificationReadInput(await req.json().catch(() => null));
   if (!input) return json({ error: "A valid client notification and event date are required." }, 400);

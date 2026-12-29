@@ -8,8 +8,8 @@ import User from "@/models/User";
 export const dynamic = "force-dynamic";
 
 // Compliance Officers manage teams; Investment Managers may only read the teams they lead or belong to.
-function authorize(req, { allowRm = false } = {}) {
-  const user = verifyToken(req);
+async function authorize(req, { allowRm = false } = {}) {
+  const user = await verifyToken(req);
   if (!user) return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   const roleAllowed = user.role === "supervisor" || (allowRm && user.role === "rm");
   if (!roleAllowed || !isTeamObjectId(user.companyId) || !isTeamObjectId(user.id)) {
@@ -83,7 +83,7 @@ const invalidAssignments = () => NextResponse.json(
 );
 
 export async function GET(req) {
-  const auth = authorize(req, { allowRm: true });
+  const auth = await authorize(req, { allowRm: true });
   if (auth.response) return auth.response;
   try {
     await connectToDatabase();
@@ -100,7 +100,7 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const auth = authorize(req);
+  const auth = await authorize(req);
   if (auth.response) return auth.response;
   const parsed = await readForm(req);
   if (parsed.response) return parsed.response;
@@ -123,7 +123,7 @@ export async function POST(req) {
 }
 
 export async function PATCH(req) {
-  const auth = authorize(req);
+  const auth = await authorize(req);
   if (auth.response) return auth.response;
   const id = teamId(req);
   if (!id) return NextResponse.json({ error: "A valid team ID is required." }, { status: 400 });
@@ -156,7 +156,7 @@ export async function PATCH(req) {
 }
 
 export async function DELETE(req) {
-  const auth = authorize(req);
+  const auth = await authorize(req);
   if (auth.response) return auth.response;
   const id = teamId(req);
   if (!id) return NextResponse.json({ error: "A valid team ID is required." }, { status: 400 });

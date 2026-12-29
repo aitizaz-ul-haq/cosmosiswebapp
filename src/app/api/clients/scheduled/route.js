@@ -9,7 +9,7 @@ import { parseSchedule } from "@/lib/parseSchedule";
 
 // Loads a scheduled profile the calling RM owns or is shared on.
 async function loadScheduledProfile(req) {
-  const tokenUser = verifyToken(req);
+  const tokenUser = await verifyToken(req);
   if (!tokenUser) {
     return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   }

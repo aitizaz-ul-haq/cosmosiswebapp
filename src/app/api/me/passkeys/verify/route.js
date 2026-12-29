@@ -17,7 +17,7 @@ const FIELDS = "role +passKeyHashes.information +passKeyHashes.documents +passKe
 
 // Verifies a section pass key. Accounts still on the default key must change it first.
 export async function POST(req) {
-  const decoded = verifyToken(req);
+  const decoded = await verifyToken(req);
   if (!decoded?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));

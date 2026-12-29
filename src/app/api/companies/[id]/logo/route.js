@@ -14,7 +14,7 @@ const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(va
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
 async function authorize(req, companyId, write = false) {
-  const token = verifyToken(req);
+  const token = await verifyToken(req);
   if (!token || !validId(token.id)) throw new StorageError("STORAGE_UNAUTHORIZED", "Unauthorized", 401);
   if (!validId(companyId)) throw new StorageError("STORAGE_INVALID_REQUEST", "Invalid company ID.", 400);
   await connectToDatabase();

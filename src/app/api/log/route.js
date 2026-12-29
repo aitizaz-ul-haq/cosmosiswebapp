@@ -11,7 +11,8 @@ export async function POST(req) {
 
     const { action, metadata = {} } = await req.json();
 
-    const tokenUser = verifyToken(req); // may be null
+    const tokenUser = await verifyToken(req);
+    if (!tokenUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const identity = await resolveLogIdentity(tokenUser, metadata);
 
     const log = new Log({

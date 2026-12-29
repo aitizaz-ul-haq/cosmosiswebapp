@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 async function respond(req, context, action) {
-  const session = documentSession(req, ["client"]);
+  const session = await documentSession(req, ["client"]);
   if (session.error) return NextResponse.json({ error: session.error }, { status: session.status });
   try {
     const { id } = context.params;

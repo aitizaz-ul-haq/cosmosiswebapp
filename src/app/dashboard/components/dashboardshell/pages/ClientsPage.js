@@ -4,6 +4,7 @@ import { UiText, useTranslation } from "@/app/context/LanguageContext";
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
+import { hasImPermission } from "@/lib/imAccess";
 import GenericTable from "./GenericTable";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import ScheduledDetailsModal from "./ScheduledDetailsModal";
@@ -107,10 +108,12 @@ function SharePanel({ form, rmUsers, onSharedChange, onToggleRm }) {
 export default function ClientsPage() {
   const { t: tUi } = useTranslation();
   const { user } = useUser();
+  const canAddClient = hasImPermission(user, "addClients");
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
+  useEffect(() => { if (!canAddClient) setShowAddModal(false); }, [canAddClient]);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editUserId, setEditUserId] = useState(null);
   const [editProfileId, setEditProfileId] = useState(null);
@@ -434,6 +437,7 @@ export default function ClientsPage() {
   };
 
   const openAddModal = () => {
+    if (!canAddClient) return;
     setAddForm({
       username: "",
       fullName: "",
@@ -458,6 +462,7 @@ export default function ClientsPage() {
 
   const handleAddSubmit = async (e) => {
     e.preventDefault();
+    if (!canAddClient) return;
     const payload = isRm
       ? {
           fullName: addForm.fullName,
@@ -779,9 +784,11 @@ export default function ClientsPage() {
         loading={loading}
         disableRowModal
         onAddClient={openAddModal}
+        addDisabled={!canAddClient}
+        addDisabledReason="Your Compliance Officer has disabled client creation."
       />
 
-      {showAddModal && (
+      {showAddModal && canAddClient && (
         <ModalShell
           as="form"
           wrapperProps={{ onSubmit: handleAddSubmit }}

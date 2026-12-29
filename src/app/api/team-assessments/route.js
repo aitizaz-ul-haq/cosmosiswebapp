@@ -13,8 +13,8 @@ export const dynamic = "force-dynamic";
 const ASSESSMENT_FIELDS = "_id companyId teamId teamName memberId memberName leaderId leaderName requestId rating remarks createdAt complianceRemarks";
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
-function authorize(req, role) {
-  const actor = verifyToken(req);
+async function authorize(req, role) {
+  const actor = await verifyToken(req);
   if (!actor) return { response: json({ error: "Unauthorized" }, 401) };
   if (!(role ? actor.role === role : ["rm", "supervisor"].includes(actor.role))
     || !isAssessmentObjectId(actor.id) || !isAssessmentObjectId(actor.companyId)) {
@@ -36,7 +36,7 @@ function failure(error) {
 }
 
 export async function GET(req) {
-  const auth = authorize(req);
+  const auth = await authorize(req);
   if (auth.response) return auth.response;
   const params = new URL(req.url).searchParams;
   const teamId = params.get("teamId"), memberId = params.get("memberId");
@@ -61,7 +61,7 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const auth = authorize(req, "rm");
+  const auth = await authorize(req, "rm");
   if (auth.response) return auth.response;
   const input = validateTeamAssessmentInput(await req.json().catch(() => null));
   if (input.error) return json({ error: input.error }, 400);
@@ -103,7 +103,7 @@ export async function POST(req) {
 }
 
 export async function PATCH(req) {
-  const auth = authorize(req, "supervisor");
+  const auth = await authorize(req, "supervisor");
   if (auth.response) return auth.response;
   const params = new URL(req.url).searchParams;
   const id = params.get("id");

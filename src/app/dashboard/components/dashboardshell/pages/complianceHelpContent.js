@@ -33,6 +33,18 @@ export const complianceHelpSections = [
     ],
   },
   {
+    key: "imaccess", title: "IM Access Control", icon: "shield",
+    description: "Manage login, submitted data, downloads and client creation for your company's Investment Managers.",
+    functions: [
+      { title: "Permissions", action: "Choose Permissions beside an Investment Manager.", note: "Changes take effect after you save. Each data permission is controlled separately." },
+      { title: "Profile activation", action: "Allow this Investment Manager to log in. Turning this off also ends access for existing sessions." },
+      { title: "Data access control", action: "Allow access to clients' submitted onboarding information.", data: "Allow access to clients' submitted documents and document previews." },
+      { title: "Download submitted data", action: "Allow downloads of submitted information and documents when the related data access is enabled." },
+      { title: "Add clients", action: "Allow this Investment Manager to add new clients." },
+      { title: "Save Changes", action: "Switch permissions on or off, then choose Save Changes." },
+    ],
+  },
+  {
     key: "teams", title: "Teams", icon: "users",
     description: "Group Investment Managers under a leader and contact the group.",
     functions: [
