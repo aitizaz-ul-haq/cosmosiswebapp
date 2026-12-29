@@ -7,6 +7,7 @@ import { useUser } from "@/app/context/UserContext";
 import GenericTable from "./GenericTable";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import ClientInfoModal from "./ClientInfoModal";
+import ComplianceDecisionModal from "./ComplianceDecisionModal";
 import { Icon, ModalButton } from "./modalkit/ModalKit";
 import { ClientStatusBadge, STATUS_LABELS, onboardingTypeLabel } from "./clientStatusShared";
 import { logUIAction } from "@/lib/logUIAction";
@@ -21,8 +22,7 @@ export default function ApprovalsPage() {
   const [error, setError] = useState("");
   const [infoClient, setInfoClient] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [reviewingId, setReviewingId] = useState(null);
-  const [approvingId, setApprovingId] = useState(null);
+  const [decision, setDecision] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -80,61 +80,9 @@ export default function ApprovalsPage() {
     if (client.email) window.location.href = `mailto:${client.email}`;
   };
 
-  const handleReview = async (client) => {
-    const id = getId(client);
-    if (!id || reviewingId) return;
-    setReviewingId(id);
-    try {
-      const res = await fetch(`/api/clients?id=${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ action: "review" }),
-      });
-      const result = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        window.alert(tUi(result?.error || "Failed to move client to review"));
-        return;
-      }
-      removeFromList(client);
-      setInfoClient(null);
-      logUIAction("record_updated", {
-        title: `Moved client to under review: ${client.fullName || client.email}`,
-        entityType: "client",
-        entity: { id: client.userId || null, fullName: client.fullName, email: client.email },
-      });
-    } finally {
-      setReviewingId(null);
-    }
-  };
+  const handleReview = (client) => setDecision({ client, action: "review" });
 
-  const handleApprove = async (client) => {
-    const id = getId(client);
-    if (!id || approvingId) return;
-    setApprovingId(id);
-    try {
-      const res = await fetch(`/api/clients?id=${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ action: "approve" }),
-      });
-      const result = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        window.alert(tUi(result?.error || "Failed to approve client"));
-        return;
-      }
-      removeFromList(client);
-      setInfoClient(null);
-      logUIAction("record_updated", {
-        title: `Approved client: ${client.fullName || client.email}`,
-        entityType: "client",
-        entity: { id: client.userId || null, fullName: client.fullName, email: client.email },
-      });
-    } finally {
-      setApprovingId(null);
-    }
-  };
+  const handleApprove = (client) => setDecision({ client, action: "approve" });
 
   const performDelete = async (client) => {
     const id = getId(client);
@@ -231,7 +179,7 @@ export default function ApprovalsPage() {
       />
 
       <ClientInfoModal
-        client={infoClient}
+        client={decision ? null : infoClient}
         wideDetails
         onClose={() => setInfoClient(null)}
         footerActions={
@@ -256,7 +204,6 @@ export default function ApprovalsPage() {
                 variant="violet"
                 icon="file"
                 onClick={() => handleReview(infoClient)}
-                disabled={reviewingId === getId(infoClient)}
                 title="Move this client to Under review"
                 data-log-title={`Review Client button clicked: ${infoClient.fullName || infoClient.email}`}
               ><UiText text={"Review"} /></ModalButton>
@@ -264,7 +211,6 @@ export default function ApprovalsPage() {
                 variant="primary"
                 icon="checkCircle"
                 onClick={() => handleApprove(infoClient)}
-                disabled={approvingId === getId(infoClient)}
                 title="Approve client for onboarding"
                 data-log-title={`Approve Client button clicked (approvals modal): ${infoClient.fullName || infoClient.email}`}
               ><UiText text={"Approve"} /></ModalButton>
@@ -272,6 +218,18 @@ export default function ApprovalsPage() {
           ) : null
         }
       />
+
+      {decision && <ComplianceDecisionModal client={decision.client} action={decision.action}
+        onClose={() => setDecision(null)} onSaved={() => {
+          removeFromList(decision.client);
+          setInfoClient(null);
+          setDecision(null);
+          logUIAction("record_updated", {
+            title: `${decision.action === "review" ? "Moved client to under review" : "Approved client"}: ${decision.client.fullName || decision.client.email}`,
+            entityType: "client",
+            entity: { id: decision.client.userId || null, fullName: decision.client.fullName, email: decision.client.email },
+          });
+        }} />}
 
       <DeleteConfirmModal
         open={!!deleteTarget}

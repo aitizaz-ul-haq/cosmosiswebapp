@@ -13,6 +13,82 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 29 Dec 2026
 
+- **Report reader and completed-client lists:** the complete onboarding history uses a
+  Document Viewer-sized reader (1440px maximum width, viewport height minus 24px). A left
+  sidebar lists report titles with date/time; selecting a title updates the right pane with
+  the complete report, then original author, designation and date/time. Search, independent
+  pane scrolling, keyboard selection, notification deep links, pending phase reports and
+  the existing final report action remain available. Reader sizing is scoped so phase,
+  decision and onboarding form dialogs retain their own dimensions.
+- **Reports** is a standalone main sidebar page immediately above **Records** for both
+  Investment Manager and Compliance Officer; it is no longer under Management. Both page
+  and sidebar use the plural label. Completed clients leave those roles' **Clients** and
+  **Onboarding Status** lists after final Compliance verification. Live refresh removes
+  completed rows, closes their active details and clamps pagination to a valid page.
+  Records retains the completed status, information/documents and reports. Shared API data
+  remains available for notifications, history and submissions; Super Admin views are unchanged.
+- Relevant files: `OnboardingReportsModal.js`, scoped `onboardingreports.css`, `config.js`,
+  `ClientsPage.js`, `OnboardingStatusPage.js`, client-report page label, role Help/User Guides,
+  translations and report screenshot/browser fixtures.
+- Reader/list verification: **35 browser groups** pass across light desktop and dark mobile,
+  including exact Document Viewer dimensions, full long reports, original author metadata,
+  keyboard selection, notification links, required reports and both roles' completed-row
+  removal/details closure/pagination clamp. Completed clients remain available in Records.
+  All browser APIs used invented intercepted data, with no runtime errors. Evidence:
+  `/tmp/cosmosis-report-reader-browser/combined-results.json`. **14 guide captures** were
+  refreshed, including the new reader and top-level Reports navigation for both roles.
+  Full-source ESLint has zero warnings/errors; localization (**2,817 phrases × nine languages**,
+  600 explicit UI phrases), Investment Manager/client guide checks and whitespace pass.
+  The isolated dummy-config production build passes with all **1,076 `src/`/`public/` files
+  matching** the final workspace; the existing non-fatal `/api/logs` dynamic-render diagnostic
+  remains. Build evidence: `/tmp/cosmosis-report-reader-build-vtq_ib_s/build.log` and
+  `source-parity.json` in the same directory. The isolated preview is stopped; the user's
+  development server returns `/login` HTTP 200. No live records, storage or deployment changed.
+
+- **Complete staff onboarding report history:** both Records tables now use **Reports**
+  (View information/View docs retain their scoped pass-key flows). The report window merges
+  original creation remarks, required CO under-review/approval reports, IM phase completion
+  reports, existing manual IM reports and current/archived IM + Compliance verification remarks.
+  It displays original author, staff role, remarks and date/time, oldest first in the searchable
+  reader sidebar. The existing final onboarding report remains accessible inside. The main
+  Reports page also has **Onboarding history** while onboarding is active.
+- `ClientProfile.onboardingReportEvents` is hidden; creation, CO decision and phase completion
+  events commit atomically with their source changes. CO Review/Approve now require remarks
+  and retry UUIDs through `ComplianceDecisionModal`. New phase completions create durable
+  assigned-IM report tasks; clients can continue phases, but final IM verification requires all
+  current obligations to be submitted. Pending reports can be submitted from Notifications,
+  history and the verification dialog. Repeated saves/changes retain the original reports.
+- Staff Notifications merge recorded phase-completion and phase-report-submitted events with
+  existing activity. IM gets the required report action; CO sees the client, phase and IM and
+  opens the report history. UUID-based receipts preserve per-account Read/Unread state even
+  for simultaneous phases. Visible loads refresh after report saves; the header checks counts
+  only when its popover opens. No outbound email or push delivery was added.
+- New code: `onboarding/{reportHistory,reportHistoryService,reportNotifications}.js`,
+  `OnboardingReportEvent.js`, `/api/client-reports/onboarding`, the shared report/phase/decision
+  dialogs, and scoped updates to client transitions, form persistence, final verification,
+  notifications and read receipts. Existing legacy remarks/manual/verification records are
+  included without inventing missing historical decisions. Mandatory phase tasks start with
+  newly recorded completion events; historical completed clients remain usable. The ledger
+  retains history and returns an explicit capacity error before 2,000 events/4 MiB; automatic
+  archival is not implemented. Details: [docs/onboarding-report-history.md](docs/onboarding-report-history.md).
+- Report-history verification: **121 offline groups** pass (history/workflow 11,
+  phase notifications 11, persistence 24, verification 22, amendments 14, completion 4,
+  existing manual reports 35), including original manager snapshots and atomic cross-client
+  retry-key uniqueness. **27 browser groups** pass (history/decision/phase flows 10,
+  final IM phase-task resolution 1, Records/pagination/gates 12, phase notifications 4),
+  with light desktop/dark mobile coverage, original authors/dates, retry identity, read
+  receipts, report links and final report access. All data/APIs were invented/intercepted;
+  zero runtime errors or unhandled requests. Evidence: `/tmp/cosmosis-onboarding-report-history/`,
+  `/tmp/cosmosis-report-history-records/` and `/tmp/cosmosis-phase-notifications-browser/`.
+  Full-source ESLint has zero warnings/errors; localization (**2,812 phrases × nine languages**),
+  role guide and whitespace checks pass. Twelve verification/Records guide captures were
+  refreshed, including two new report-history images. The isolated dummy-config production
+  build passes with all **1,076 `src/`/`public/` files matching**; only the existing non-fatal
+  `/api/logs` dynamic-render diagnostic remains. Build log:
+  `/tmp/cosmosis-report-history-build-w21g0709/build.log`. The isolated previews were stopped;
+  the user's development server returns `/login` HTTP 200. No live records, storage or
+  deployment were modified.
+
 - **Completed-only client submitted pages:** `ClientOnboardingGate` requires `completed`
   on the client's Submitted Information and Submitted Documents pages. On hold and
   Cancelled reuse Onboarding's centered warning/cross panel and Contact Investment Manager
@@ -2130,12 +2206,20 @@ Class-name prefixes (keep using them): `dsh-` role home dashboards, `dash-` glob
   records review. `complianceRemarks` contains appended officer identity/name, remarks, server date
   and an officer+UUID retry key. Team deletion does not remove assessments.
 - **NotificationRead** — immutable `companyId`, reader `userId`, `profileId`, event kind
-  (`created|submitted|approved`), source `eventDate`, canonical `key` and first `readAt`.
+  (`created|submitted|approved|phase_completed|phase_report_submitted`), source `eventDate`,
+  canonical `key`, phase `eventId` where applicable and first `readAt`.
   Unique `{companyId,userId,key}` index isolates read state; another index supports latest reads.
 - **ClientReport** — immutable tenant/client/author IDs, author/client name snapshots, request UUID,
   server `createdAt`, required remarks, onboarding type, recorded progress and six phase snapshots.
   Unique `{companyId,authorId,requestId}` prevents duplicate saves; tenant/client/date/ID index serves
   newest-first history. No update/delete endpoint.
+- **OnboardingReportEventSchema** — embedded in hidden `ClientProfile.onboardingReportEvents`,
+  with immutable UUID/type, original author ID/name/role, remarks, server date, phase/completion
+  identity, saved revision and manager snapshot. Records initial submission, CO decisions,
+  phase completion and phase report events; final reviews remain in their existing snapshots.
+  `createdByRoleSnapshot` supplements the original creator ID/name. Hidden optional
+  `onboardingReportRequestKeys` atomically claims author/UUID keys through a partial unique
+  company/key index, excluding empty legacy arrays. No report update/delete API.
 - **FilledOnboardingPdf** — immutable version identity, scope/fingerprint/hash/size/page count
   and pinned Google Drive version-file metadata. The optional hidden legacy `bytes` field is
   migration-only; new PDF content is stored in Drive. App reads use the committed snapshot or
@@ -2183,7 +2267,8 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `users` | POST GET PATCH DELETE | Manage Compliance Officers/Investment Managers/users within tenant rules (superadmin→Compliance Officers, Compliance Officer→Investment Managers…). Active Super Admin alone manages/views `documentCompanyIds`; PATCH atomically rejects concurrent role/company/grant changes with 409. |
 | `teams` | GET POST PATCH DELETE | Compliance Officer manages teams; Investment Manager GET is limited to led/member teams; scoped to JWT tenant; create/edit name, leader and members; `?id=` for PATCH/DELETE; safe manager contact projections; duplicate company name409 |
 | `team-assessments` | GET POST PATCH | Active RM/CO only. GET requires teamId and/or memberId, company-scoped; RM sees only own authored assessments. RM POST `{teamId,memberId,rating,remarks,requestId}` requires current leadership/member and saves immutable snapshots. CO PATCH `?id=` with `{remarks,requestId}` appends dated remarks. Both writes are retry-safe; historical reads survive team changes. No edit/delete of original assessments. |
-| `notification-reads` | GET PATCH | Compliance Officer/Investment Manager account+company-scoped receipts. PATCH validates `{profileId,eventType,eventDate}` against the accessible current source event and idempotently records first read time; stale timestamps409. |
+| `notification-reads` | GET PATCH | Compliance Officer/Investment Manager account+company-scoped receipts. Legacy PATCH validates `{profileId,eventType,eventDate}`; phase events also require stable `eventId` and validate it/date/recipient against the scoped ledger. Idempotently records first read time; changed source events409. |
+| `client-reports/onboarding` | GET POST | Staff scoped history/tasks. GET `?profileId=` merges original lifecycle/manual/verification reports; `?tasks=1` returns phase obligations/notifications. Assigned active IM POST `{profileId,completionId,remarks,requestId}` saves a required current phase report with retry/CAS checks. |
 | `client-reports` | GET POST | Engaged clients (ongoing/on_hold/cancelled/im_verification/compliance_verification/completed (legacy awaiting_verification remains readable)): RM assigned/shared, CO company clients. GET list+counts/latest dates, `?profileId=` history and `&latest=true` newest only. Current contact fields: client `assignedToEmail`, report `authorEmail`, RM detail-only `complianceOfficerEmails` (active same-company officers). RM-only POST `{profileId,remarks,requestId}` stores immutable server-derived snapshot with idempotent UUID retry. No-store responses; no edit/delete. |
 | `companies`, `companies/[id]/users` | POST GET PATCH DELETE / GET DELETE | Active Super Admin management; ordinary company GET restricted to persisted membership; safe storage DTOs |
 | `companies/[id]/storage`, `storage/test-connection` | GET POST / POST | Active persisted Super Admin; protected connection lifecycle/draft validation, no credential fields in results |
@@ -2212,16 +2297,17 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 - **`config.js`** sidebar per role:
   - superadmin: dashboard, companies, supervisors, users, logs, reports, profile
   - supervisor: dashboard, clients, onboardingstatus, verification (Compliance Verification), approvals, underreview, submissions, documents, imattachments, rms, teams, reports, records, notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management)
-  - rm: dashboard, clients, registry, scheduled, onboardingstatus, verification (IM Verification), submissions, documents, imattachments (Add Attachments), reports (Report), teams (Team, only when membership is confirmed), records, notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management)
+  - rm: dashboard, clients, registry, scheduled, onboardingstatus, verification (IM Verification), submissions, documents, imattachments (Add Attachments), teams (Team, only when membership is confirmed), reports (Reports), records, notifications, profile (Settings), userguide, help (sidebar groups: onboarding, submissions, management; Reports is top-level)
   - client: **dashboard, onboarding, submissions (Submitted Information), documents (Submitted Documents), profile (Settings), userguide, help**; the two submitted pages form the Submissions group.
 - **Pages** (`dashboardshell/pages/`): `ClientsPage` (create/edit/info/delete clients), `ApprovalsPage` (approve/review/verify), `UnderReviewPage`, `RegistryPage` (awaiting registry: register now / schedule / edit), `ScheduledPage` + `ScheduledDetailsModal`, `OnboardingStatusPage` (expandable rows + timeline), `SubmissionsPage` (accordion, pass key gate), `SubmittedDocumentsPage` (document storage/review/viewer), `SettingsPage` (all-role settings via `ProfilePage`), `HelpPage` (searchable role-specific reference; client content in `clientHelpContent.js`), `UserGuidePage` (step-by-step screenshot tutorials; Compliance Officer content in `userGuideContent.js`, RM content in `rmUserGuideContent.js`, client content in `clientUserGuideContent.js`), `ClientSubmissionsPage`, `ClientDashboard`, `OnboardingPage` (client phase timeline), `RMsPage`, `TeamsPage`, `SupervisorPage`, `UserPage`, `CompaniesPage`, `LogsPage`, `ProfilePage`, `ReportsPage`, role home dashboards (`RMDashboard`, `SupervisorDashboard`, `SuperAdminDashboard`), `GenericTable` + `pagecomponents/` (header, filter, thead/tbody, modal).
 - **Shared logic**: `clientStatusShared.js` — `STATUS_LABELS`, `STATUS_COLORS`, `PHASE_CONFIG` (6 phases → 20/35/50/65/80/100 %), `PHASE_SECTIONS`, `getPhaseConfig`, `actionBtnStyle`, `ClientStatusBadge`, legacy modal style objects. `modalkit/` — see §9a.
 - **Home dashboard UI**: `pages/dashboard/DashboardUI.js`, `dashboard-ui.css` and `data.js` — shared `dsh-` primitives and real client activity/phase aggregations; each role page still owns its API fetches. `NotificationsPage` reuses the activity derivation for Investment Manager and Compliance Officer menus.
 - **Notifications**: Compliance Officers and Investment Managers share the searchable standard table,
   details dialog and persisted per-account read receipts, with 10 events per page. Events come from client
-  creation, application submission and onboarding approval timestamps, not a separate inbox
-  delivery system. Opening details marks that event read after server confirmation. RM events are
-  restricted to assigned/shared clients by the existing API scope.
+  creation/submission/approval timestamps plus persisted phase completions and IM phase reports.
+  Opening details marks the actual source event read after server confirmation. Phase rows open
+  the required IM report form or related history; visible refresh preserves read state. IM actions
+  require current assignment, CO reads its company, and the header loads counts only while open.
 - **Help**: both staff roles and clients share a bounded 30% search/topic control column and 70% scrollable
   information column. Topic clicks and Back to top scroll information only, honoring reduced motion;
   mobile stacks the fixed controls above the scrollable information. The topic list has independent
@@ -2248,6 +2334,16 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 ## 8. Core workflows
 
 ### Client onboarding reports
+Both staff Records pages use **Reports** for the complete chronological onboarding history;
+the main Reports page above Records adds **Onboarding history** for active clients. The reader
+matches Document Viewer dimensions, with report titles/dates on the left and full report plus
+author/designation/date below on the right. These merge the hidden lifecycle
+ledger with existing manual snapshots and current/archived verification remarks, preserving original
+authors/roles/dates. CO Review/Approve require separate remarks; current phase completions require
+assigned-IM reports before final IM verification. Phase notifications connect the IM submission to
+CO review. See [docs/onboarding-report-history.md](docs/onboarding-report-history.md) for permissions,
+retry behaviour, historical data and the ledger capacity limit.
+
 RM Management → Report lists accessible In progress, On hold, Cancelled, IM verification, Compliance verification and Completed clients. Generate report fetches current recorded
 progress/phases and server time; required remarks plus Save create a dated snapshot for that client.
 Save time, actor and completion are derived on the server. Both roles have View reports (newest-first
@@ -2436,6 +2532,27 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 29 Dec 2026 — Wide report reader, standalone Reports and completed-client Records
+- Replace the report history table with a Document Viewer-sized reader: searchable report
+  titles/dates on the left, full report and original author details on the right, with
+  independent scrolling and keyboard selection. Preserve pending tasks and final report access.
+- Move Reports out of Management and directly above Records for both staff roles. Exclude
+  completed clients from Clients/Onboarding Status and remove them on live refresh while
+  keeping their Records and historical/submission access. Update role guidance and fixtures.
+- Verify 35 intercepted browser groups, refresh 14 guide captures and pass full-source ESLint,
+  localization, Investment Manager/client guide and whitespace checks. The isolated production
+  build passes with 1,076 matching source/public files; see the latest handoff for evidence.
+
+### 29 Dec 2026 — Staff report history, required decision/phase remarks and notifications
+- Replace Records' single Report action with Reports history for both roles. Include original
+  creation remarks, CO under-review/approval decisions, phase reports, manual snapshots and
+  both verification stages with original authors, roles, dates and retained prior cycles.
+- Commit lifecycle/phase events atomically, require CO decision remarks and assigned-IM phase
+  reports, and expose actionable IM/CO notifications with durable read receipts and live counts.
+  Final IM verification waits for current phase report obligations while clients may continue.
+- Update scoped APIs, role Help/User Guides, nine-language catalog and intercepted screenshot
+  fixtures. Verification and current limits are recorded in the latest handoff above.
 
 ### 29 Dec 2026 — Restrict client submitted pages to completed onboarding
 - Submitted Information and Submitted Documents reuse Onboarding's On hold/Cancelled
@@ -3836,9 +3953,9 @@ treating historical work as uncommitted.
   `vercel.json`. Higher cleanup volumes need more frequent bounded runs. Google variables are local;
   hosting environment, OAuth publishing policy and deployed large-file behavior need verification.
 - Subsection completion is tracked independently. Before final submission, editing an earlier answer invalidates affected later completion while preserving its saved answers. Final submission seals the form for verification.
-- Completed clients can use submitted information **Edit** to open saved phases. Submitted changes validate all phases and atomically update the PDF before returning to IM verification, which closes both submitted pages until completion again; supporting uploads remain read-only. Automated Investment Manager notification generation remains deferred; Contact Investment Manager opens an email compose window.
+- Completed clients can use submitted information **Edit** to open saved phases. Submitted changes validate all phases and atomically update the PDF before returning to IM verification, which closes both submitted pages until completion again; supporting uploads remain read-only. Recorded phase completions now create IM report tasks and CO notifications. Contact Investment Manager opens an email compose window; automatic external mail/push delivery remains separate.
 - Only `individual` onboarding exists; joint/corporate/trust show "coming soon".
-- The generic row-details modal and Logs filters still use the old look (§9a). Compliance Officer and Investment Manager Notifications now share a recorded-activity table with persisted per-account Read/Unread state; separate message generation, inbox delivery and push notifications are still absent.
+- The generic row-details modal and Logs filters still use the old look (§9a). Compliance Officer and Investment Manager Notifications share recorded activity and phase report events with persisted per-account Read/Unread state. Phase task/report messages are generated from saved events; general inbox delivery, external email and push notifications remain absent.
 - Scheduled emails need the external cron (§8) — without it they are only sent when someone loads the client list. Not deployed yet.
 - `OnboardingStatusPage`: phase capsules use slate `#eceff7` / `#6d7692`; In progress uses green `#e3f8f2` / `#17b89b`. Awaiting-registry and Scheduled share blue.
 - JSON file name typo `homaepagedata.json`. Current full-source lint has zero warnings/errors;
@@ -3847,12 +3964,18 @@ treating historical work as uncommitted.
 
 **User-requested upcoming work (recorded 16 Oct; implement when directed)**
 - Onboarding persistence was completed on 18 Dec 2026; unsupported account types and the remaining notification work remain separate follow-ups.
-- Internal notifications, external email generation and toast triggers.
+- Broader internal notification types, external email generation and toast triggers; phase completion/report notifications are now implemented.
 - Complete the superadmin audit trail for user clicks, including user name, date/time and clicked button title; build on the existing logger.
 - The four role dashboard redesigns were completed on 20 Oct using the supplied images (latest handoff above).
 
 ## 12. How to verify changes (what has worked here)
 
+- Onboarding report history: `node scripts/check-onboarding-report-history.cjs` exercises real
+  lifecycle/phase/history handlers with isolated model/provider doubles; `node scripts/check-phase-notifications.cjs`
+  covers stable receipt identities, authorization, concurrent retries and UI adaptation. Browser:
+  `scripts/check-onboarding-report-history-browser.cjs`, `scripts/check-phase-notifications-browser.cjs`
+  and the updated Records browser suite, using only dummy-config isolated localhost previews and
+  external Playwright `NODE_PATH`. Replay details: `docs/onboarding-report-history.md`.
 - `npx eslint src` (0 errors expected) and a production build **in a temp copy** — never run `next build` inside the repo while `next dev` is running (they share `.next` and the dev server breaks with `_document`/webpack-cache errors; fix = stop dev, `rm -rf .next`, restart).
   `rm -rf /tmp/cosmos-build && mkdir /tmp/cosmos-build && tar --exclude=.next --exclude=node_modules --exclude=.git -cf - . | tar -xf - -C /tmp/cosmos-build && ln -s "$PWD/node_modules" /tmp/cosmos-build/node_modules && (cd /tmp/cosmos-build && npx next build)`
 - Visual checks: copy the repo to `/tmp/cosmos-preview`, delete `src/middleware.js` there, stub `api/me`, `api/clients`, `api/clients/me`, `api/login`, `api/log` with fixed JSON, run `npx next dev -p 3101`, then use the browser tools or headless Chrome (`/opt/google/chrome/chrome --headless=new --window-size=W,H --screenshot=out.png <url>`). Stop only the preview PIDs when done and delete the temp dirs.

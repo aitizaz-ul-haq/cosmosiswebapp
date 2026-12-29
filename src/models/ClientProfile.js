@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { DOCUMENT_CATEGORIES } from "@/lib/storage/documentCategories";
 import { OnboardingVerificationSchema, OnboardingImVerificationSchema } from "./OnboardingVerificationReport";
+import { OnboardingReportEventSchema } from "./OnboardingReportEvent";
 
 /** ------------------------------
  * Reusable embedded schemas
@@ -193,6 +194,7 @@ const ClientProfileSchema = new mongoose.Schema(
       index: true,
     },
     createdByNameSnapshot: { type: String, trim: true, default: "" },
+    createdByRoleSnapshot: { type: String, enum: ["rm", "supervisor", "superadmin", ""], default: "" },
 
     /**
      * ✅ Shared assignment
@@ -276,6 +278,8 @@ const ClientProfileSchema = new mongoose.Schema(
     },
 
     onboardingForms: { type: SavedOnboardingSchema, default: () => ({}), select: false },
+    onboardingReportEvents: { type: [OnboardingReportEventSchema], default: [], select: false },
+    onboardingReportRequestKeys: { type: [{ type: String, maxlength: 64 }], default: undefined, select: false },
     onboardingImVerification: { type: OnboardingImVerificationSchema, default: null, select: false },
     onboardingImVerificationHistory: { type: [OnboardingImVerificationSchema], default: [], select: false },
     onboardingVerification: { type: OnboardingVerificationSchema, default: null, select: false },
@@ -422,6 +426,9 @@ const ClientProfileSchema = new mongoose.Schema(
  * Indexes for dashboards
  * ------------------------------ */
 ClientProfileSchema.index({ companyId: 1, assignedToUserId: 1 });
+ClientProfileSchema.index({ companyId: 1, onboardingReportRequestKeys: 1 }, {
+  unique: true, partialFilterExpression: { onboardingReportRequestKeys: { $type: "string" } },
+});
 ClientProfileSchema.index({ companyId: 1, "onboardingImVerification.authorId": 1, "onboardingImVerification.requestId": 1 }, {
   unique: true, partialFilterExpression: { "onboardingImVerification.requestId": { $type: "string" } },
 });

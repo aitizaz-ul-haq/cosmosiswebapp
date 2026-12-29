@@ -8,9 +8,13 @@ import { useUser } from "@/app/context/UserContext";
 import { getDashboardPageSize } from "@/lib/dashboardPagination";
 import { getRoleLabel } from "@/lib/roles";
 import { notificationEventKey } from "@/lib/notificationReads";
+import { onboardingReportNotificationRows } from "@/lib/onboarding/reportNotifications";
+import { watchVisibleRefresh } from "@/lib/liveRefresh";
 import { useDashboardPageLoading } from "./loading/DashboardPageLoading";
 import GenericTable from "./GenericTable";
 import NotificationDetailsModal from "./NotificationDetailsModal";
+import PhaseReportModal from "./PhaseReportModal";
+import OnboardingReportsModal from "./OnboardingReportsModal";
 import { ModalButton, StatusPill } from "./modalkit/ModalKit";
 import ManagementTablePagination from "./pagecomponents/ManagementTablePagination";
 import { DashboardHero, EmptyState, Icon, Panel } from "./dashboard/DashboardUI";
@@ -21,6 +25,10 @@ import "./styles/notifications.css";
 function StaffNotifications({ user }) {
   const { t: tUi } = useTranslation();
   const [clients, setClients] = useState([]);
+  const [phaseEvents, setPhaseEvents] = useState([]);
+  const [pendingPhaseReports, setPendingPhaseReports] = useState([]);
+  const [phaseTask, setPhaseTask] = useState(null);
+  const [reportClient, setReportClient] = useState(null);
   const [readKeys, setReadKeys] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -48,6 +56,8 @@ function StaffNotifications({ user }) {
     setLoading(true);
     setLoadError("");
     setClients([]);
+    setPhaseEvents([]);
+    setPendingPhaseReports([]);
     setReadKeys(new Set());
     setReadUpdates({});
     setSelected(null);
@@ -59,11 +69,17 @@ function StaffNotifications({ user }) {
           if (!response.ok) throw new Error(data.error || "Unable to load notifications. Please try again.");
           return data;
         };
-        const [clientData, receiptData] = await Promise.all([get("/api/clients"), get("/api/notification-reads")]);
-        if (!Array.isArray(clientData.clients) || !Array.isArray(receiptData.reads)) throw new Error("Unable to load notifications. Please try again.");
+        const [clientData, receiptData, phaseData] = await Promise.all([
+          get("/api/clients"), get("/api/notification-reads"), get("/api/client-reports/onboarding?tasks=1"),
+        ]);
+        if (!Array.isArray(clientData.clients) || !Array.isArray(receiptData.reads)
+          || !Array.isArray(phaseData.notifications) || !Array.isArray(phaseData.pendingPhaseReports)) throw new Error("Unable to load notifications. Please try again.");
         if (active) {
           setClients(clientData.clients);
-          setReadKeys(new Set(receiptData.reads.map((read) => read?.key).filter((key) => typeof key === "string")));
+          setPhaseEvents(phaseData.notifications);
+          setPendingPhaseReports(phaseData.pendingPhaseReports);
+          setReadKeys((previous) => new Set([...previous, ...receiptData.reads.map((read) => read?.key).filter((key) => typeof key === "string")]));
+          setLoadError("");
         }
       } catch (error) {
         if (active && error?.name !== "AbortError") setLoadError(error?.message || "Unable to load notifications. Please try again.");
@@ -71,18 +87,21 @@ function StaffNotifications({ user }) {
         if (active) setLoading(false);
       }
     };
-    load();
+    const stopRefresh = watchVisibleRefresh(load);
     return () => {
       // Let in-flight loads finish; inactive effects ignore their results.
       active = false;
+      stopRefresh();
     };
   }, [loadVersion]);
 
-  const notifications = useMemo(() => clientEvents(clients).flatMap((event) => {
-    const key = notificationEventKey(event.profileId, event.eventType, event.date);
+  const notifications = useMemo(() => [
+    ...clientEvents(clients), ...onboardingReportNotificationRows(phaseEvents, pendingPhaseReports, user.role, tUi),
+  ].flatMap((event) => {
+    const key = event.key || notificationEventKey(event.profileId, event.eventType, event.date);
     if (!key) return [];
     return [{ ...event, key, date: new Date(event.date).toISOString(), dateLabel: formatDate(event.date, true), status: readKeys.has(key) ? "Read" : "Unread" }];
-  }), [clients, readKeys]);
+  }).sort((left, right) => new Date(right.date) - new Date(left.date) || left.key.localeCompare(right.key)), [clients, phaseEvents, pendingPhaseReports, user.role, tUi, readKeys]);
 
   const filtered = useMemo(() => notifications.filter((notification) =>
     statusFilter === "all" || notification.status.toLowerCase() === statusFilter
@@ -100,7 +119,8 @@ function StaffNotifications({ user }) {
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
-        body: JSON.stringify({ profileId: notification.profileId, eventType: notification.eventType, eventDate: notification.date }),
+        body: JSON.stringify({ profileId: notification.profileId, eventType: notification.eventType, eventDate: notification.date,
+          ...(notification.eventId ? { eventId: notification.eventId } : {}) }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data.read?.key !== notification.key) {
@@ -124,6 +144,12 @@ function StaffNotifications({ user }) {
     markRead(notification);
   }, [markRead]);
   const closeNotification = useCallback(() => setSelected(null), []);
+  const openPhaseAction = useCallback((notification) => {
+    markRead(notification);
+    setSelected(null);
+    if (notification.phaseTask) setPhaseTask(notification.phaseTask);
+    else setReportClient({ profileId: notification.profileId, fullName: notification.userName, reportId: notification.reportId });
+  }, [markRead]);
   const selectedUpdate = selected ? readUpdates[selected.key] : null;
   const selectedNotification = selected ? { ...selected, status: readKeys.has(selected.key) ? "Read" : "Unread", recipientName: user.fullName || user.username || getRoleLabel(user.role) } : null;
   const retryRead = () => {
@@ -138,8 +164,11 @@ function StaffNotifications({ user }) {
     { accessorKey: "description", header: "Description", meta: { searchValue: (notification) => [notification.description, notification.userName, notification.username, notification.userEmail].join(" ") }, cell: ({ getValue }) => <span className="notifications-description" title={getValue()}>{getValue()}</span> },
     { accessorKey: "dateLabel", header: "Date", meta: { filterInputType: "search", searchValue: (notification) => `${notification.dateLabel} ${notification.date}` }, cell: ({ row }) => <time className="notifications-date" dateTime={row.original.date}>{row.original.dateLabel}</time> },
     { accessorKey: "status", header: "Status", cell: ({ getValue }) => <span className="notifications-status"><StatusPill tone={getValue() === "Read" ? "green" : "blue"}>{getValue()}</StatusPill></span> },
-    { id: "actions", header: "Open", cell: ({ row }) => <button type="button" className="management-row-action is-info" data-notification-key={row.original.key} data-log-title={`Open notification: ${row.original.title} for ${row.original.userName}`} aria-label={tUi("Open {value0} for {value1}", { value0: row.original.title.toLowerCase(), value1: row.original.userName })} onClick={() => openNotification(row.original)}><UiText text={"Open"} /></button> },
-  ], [openNotification, tUi]);
+    { id: "actions", header: "Open", cell: ({ row }) => <div className="management-row-actions">
+      <button type="button" className="management-row-action is-info" data-notification-key={row.original.key} data-log-title={`Open notification: ${row.original.title} for ${row.original.userName}`} aria-label={tUi("Open {value0} for {value1}", { value0: row.original.title.toLowerCase(), value1: row.original.userName })} onClick={() => openNotification(row.original)}><UiText text={"Open"} /></button>
+      {row.original.eventId && <button type="button" className={`management-row-action ${row.original.phaseTask ? "is-edit" : "is-violet"}`} title={tUi(row.original.phaseTask ? "Submit phase completion report" : "View onboarding reports")} data-log-title={`Open phase report action: ${row.original.key}`} onClick={() => openPhaseAction(row.original)}><UiText text={row.original.phaseTask ? "Submit report" : "Reports"} /></button>}
+    </div> },
+  ], [openNotification, openPhaseAction, tUi]);
 
   return <>
     <GenericTable
@@ -161,7 +190,12 @@ function StaffNotifications({ user }) {
       }
       filtersSlot={loadError && <div className="notifications-load-error"><p role="alert">{loadError}</p><ModalButton icon="clock" onClick={() => setLoadVersion((version) => version + 1)} data-log-title="Retry loading notifications"><UiText text={"Retry"} /></ModalButton></div>}
     />
-    {selectedNotification && <NotificationDetailsModal notification={selectedNotification} onClose={closeNotification} readError={selectedUpdate?.error || ""} markingRead={Boolean(selectedUpdate?.pending)} onRetryRead={retryRead} />}
+    {selectedNotification && <NotificationDetailsModal notification={selectedNotification} onClose={closeNotification} readError={selectedUpdate?.error || ""} markingRead={Boolean(selectedUpdate?.pending)} onRetryRead={retryRead}
+      action={selectedNotification.eventId ? <ModalButton variant="primary" icon="file" onClick={() => openPhaseAction(selectedNotification)}><UiText text={selectedNotification.phaseTask ? "Submit phase completion report" : "View onboarding reports"} /></ModalButton> : null} />}
+    {phaseTask && <PhaseReportModal task={phaseTask} onClose={() => setPhaseTask(null)} onSaved={() => {
+      setPhaseTask(null); setSelected(null);
+    }} />}
+    {reportClient && <OnboardingReportsModal client={reportClient} user={user} initialReportId={reportClient.reportId} onClose={() => setReportClient(null)} />}
   </>;
 }
 

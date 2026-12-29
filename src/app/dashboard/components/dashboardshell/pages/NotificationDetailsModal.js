@@ -15,7 +15,7 @@ function restoreNotificationFocus(trigger, key) {
   if (!target?.closest("[inert]")) target?.focus({ preventScroll: true });
 }
 
-export default function NotificationDetailsModal({ notification, onClose, readError = "", markingRead = false, onRetryRead }) {
+export default function NotificationDetailsModal({ notification, onClose, readError = "", markingRead = false, onRetryRead, action }) {
   const dialogRef = useRef(null);
   const open = Boolean(notification);
   const notificationKey = String(notification?.key || notification?.id || "");
@@ -48,7 +48,7 @@ export default function NotificationDetailsModal({ notification, onClose, readEr
       document.removeEventListener("focusin", keepInside, true);
       if (main) main.inert = previousInert;
       requestAnimationFrame(() => {
-        if (!document.querySelector('.notification-details-overlay [role="dialog"]')) restoreNotificationFocus(trigger, notificationKey);
+        if (!document.querySelector('[role="dialog"]')) restoreNotificationFocus(trigger, notificationKey);
       });
     };
   }, [open, notificationKey]);
@@ -66,7 +66,7 @@ export default function NotificationDetailsModal({ notification, onClose, readEr
       wrapperProps={{ ref: dialogRef, tabIndex: -1 }}
       onClose={onClose}
       closeLogTitle="Close notification details"
-      footer={<ModalButton variant="neutral" icon="x" onClick={onClose} data-log-title="Close notification details"><UiText text={"Close"} /></ModalButton>}
+      footer={<>{action}<ModalButton variant="neutral" icon="x" onClick={onClose} data-log-title="Close notification details"><UiText text={"Close"} /></ModalButton></>}
     >
       <dl className="notification-details-message">
         <div><dt><UiText text={"Title"} /></dt><dd className="notification-details-title">{notification.title || "Untitled notification"}</dd></div>

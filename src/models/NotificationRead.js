@@ -4,9 +4,9 @@ const NotificationReadSchema = new mongoose.Schema({
   companyId: { type: mongoose.Schema.Types.ObjectId, ref: "Company", required: true, immutable: true },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
   profileId: { type: mongoose.Schema.Types.ObjectId, ref: "ClientProfile", required: true, immutable: true },
-  eventType: { type: String, enum: ["created", "submitted", "approved"], required: true, immutable: true },
+  eventType: { type: String, enum: ["created", "submitted", "approved", "phase_completed", "phase_report_submitted"], required: true, immutable: true },
   eventDate: { type: Date, required: true, immutable: true },
-  key: { type: String, required: true, maxlength: 64, immutable: true },
+  key: { type: String, required: true, maxlength: 128, immutable: true },
   readAt: { type: Date, required: true, default: Date.now, immutable: true },
 }, { versionKey: false });
 

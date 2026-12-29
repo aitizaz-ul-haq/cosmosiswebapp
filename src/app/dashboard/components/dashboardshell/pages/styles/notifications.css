@@ -3,7 +3,7 @@
 .notifications-table-page .generic-table th:nth-child(1) { width: 23%; }
 .notifications-table-page .generic-table th:nth-child(3) { width: 190px; }
 .notifications-table-page .generic-table th:nth-child(4) { width: 100px; }
-.notifications-table-page .generic-table th:nth-child(5) { width: 110px; }
+.notifications-table-page .generic-table th:nth-child(5) { width: 220px; }
 .notifications-table-page .generic-table td { white-space: normal; overflow-wrap: anywhere; }
 .notifications-title { display: block; color: var(--notifications-text); font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
 .notifications-title.is-unread { font-weight: 600; }
@@ -11,6 +11,7 @@
 .notifications-date { color: var(--notifications-muted); font-size: 12px; line-height: 1.6; }
 .notifications-status { display: inline-flex; align-items: center; }
 .notifications-table-page .management-row-action { white-space: nowrap; }
+.notifications-table-page .management-row-actions { gap: 8px; }
 .notifications-table-page .management-table-toolbar { flex-wrap: wrap; justify-content: flex-start; gap: 14px; max-width: 840px; }
 .notifications-table-page .management-table-filters { flex: 1; width: auto; }
 .notifications-filters { display: flex; align-items: center; flex: 0 0 170px; min-width: 0; }
@@ -58,6 +59,7 @@ html[data-dashboard-theme="dark"] :is(.notifications-error, .notifications-load-
   .notifications-table-page .generic-table td:last-child { border-bottom: 0; }
   .notifications-table-page .generic-table td.generic-table-empty { display: block; padding: 2rem 0; }
   .notifications-table-page .management-row-action { justify-self: start; }
+  .notifications-table-page .management-row-actions { flex-wrap: wrap; }
   .notifications-description { display: block; overflow: visible; }
 }
 @media (max-width: 760px) {

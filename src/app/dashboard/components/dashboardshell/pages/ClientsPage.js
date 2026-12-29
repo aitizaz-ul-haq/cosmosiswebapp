@@ -2,7 +2,7 @@
 import { UiText, useTranslation } from "@/app/context/LanguageContext";
 
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
 import GenericTable from "./GenericTable";
 import DeleteConfirmModal from "./DeleteConfirmModal";
@@ -224,6 +224,9 @@ export default function ClientsPage() {
   const canAssignRm = user?.role === "supervisor" || user?.role === "superadmin";
   const isRm = user?.role === "rm";
   const isSupervisor = user?.role === "supervisor";
+  const visibleClients = useMemo(() => isRm || isSupervisor
+    ? clients.filter((client) => client.status !== "completed")
+    : clients, [clients, isRm, isSupervisor]);
 
   const STATUS_OPTIONS = [
     { value: "ongoing", label: "In progress" },
@@ -386,10 +389,10 @@ export default function ClientsPage() {
 
   useEffect(() => {
     if (!showInfoModal || !infoClient) return;
-    const current = clients.find((client) => String(client.profileId || client._id) === String(infoClient.profileId || infoClient._id));
+    const current = visibleClients.find((client) => String(client.profileId || client._id) === String(infoClient.profileId || infoClient._id));
     if (current) setInfoClient(current);
     else { setShowInfoModal(false); setInfoClient(null); }
-  }, [clients, showInfoModal, infoClient]);
+  }, [visibleClients, showInfoModal, infoClient]);
 
   useEffect(() => {
     if ((!showAddModal && !showEditModal) || !canAssignRm || !user?.companyId) {
@@ -769,7 +772,7 @@ export default function ClientsPage() {
         className={isSupervisor ? "supervisor-clients-table" : ""}
         title={tableTitle}
         description={tableDescription}
-        data={clients}
+        data={visibleClients}
         columns={columns}
         filterableFields={columns.filter((col) => col.accessorKey).map((col) => col.accessorKey)}
         actions={[]}

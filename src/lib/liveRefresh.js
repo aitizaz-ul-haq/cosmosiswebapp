@@ -14,6 +14,7 @@ export function watchVisibleRefresh(refresh, interval = 3000) {
   const timer = window.setInterval(run, interval);
   window.addEventListener("focus", run);
   window.addEventListener("cosmosis:onboarding-updated", run);
+  window.addEventListener("cosmosis:staff-reports-updated", run);
   document.addEventListener("visibilitychange", run);
   run();
   return () => {
@@ -21,6 +22,7 @@ export function watchVisibleRefresh(refresh, interval = 3000) {
     window.clearInterval(timer);
     window.removeEventListener("focus", run);
     window.removeEventListener("cosmosis:onboarding-updated", run);
+    window.removeEventListener("cosmosis:staff-reports-updated", run);
     document.removeEventListener("visibilitychange", run);
   };
 }

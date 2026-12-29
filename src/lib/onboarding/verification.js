@@ -7,8 +7,9 @@ import { ONBOARDING_PHASES, formsFromProfile, deriveOnboardingState, isFieldAppl
 import { FilledPdfError, commitFilledOnboardingPdf, filledPdfBindingCurrent, prepareFilledOnboardingPdf, synchronizeFilledOnboardingPdfCurrent } from "./pdfDocument";
 import { loadFilledPdfBranding } from "./pdfBranding";
 import { filledFormDocument } from "./filledFormDocument";
+import { pendingPhaseReports } from "./reportHistory";
 
-const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status onboardingType onboarding documents.uploads accountHolders.isJoint +onboardingForms +onboardingVerification +onboardingVerificationHistory +onboardingImVerification +onboardingImVerificationHistory";
+const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status onboardingType onboarding documents.uploads accountHolders.isJoint +onboardingForms +onboardingReportEvents +onboardingVerification +onboardingVerificationHistory +onboardingImVerification +onboardingImVerificationHistory";
 const id = (value) => String(value?._id || value || "");
 const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 const dateString = (value) => value && Number.isFinite(new Date(value).getTime()) ? new Date(value).toISOString() : null;
@@ -153,14 +154,15 @@ export function serializeVerificationClient(profile, actor, people, verified = v
   const manager = people.get(id(profile.assignedToUserId));
   const assignedRm = manager?.role === "rm" && manager.isActive !== false ? { id: id(manager._id), name: manager.fullName || manager.username || "", email: manager.email?.trim() || "" } : null;
   const finalReport = serializeFinalReport(profile), status = verificationStage(profile);
-  const canVerify = !finalReport && (actor.role === "rm" ? assignedRm?.id === actor.id && status === "im_verification"
+  const phaseReports = pendingPhaseReports(profile, actor, person.fullName || person.username || "Client");
+  const canVerify = !finalReport && (actor.role === "rm" ? assignedRm?.id === actor.id && status === "im_verification" && phaseReports.length === 0
     : status === "compliance_verification" && currentImVerification(profile));
   return { profileId: id(profile._id), userId: id(profile.userId), companyId: id(profile.companyId), fullName: person.fullName || person.username || "Client",
     username: person.username || "", email: person.email || "", status, assignedRm,
     onboarding: { ...verified.onboarding, ...(status === "completed" ? { status: "approved", approvedAt: dateString(profile.onboarding?.approvedAt) || finalReport?.createdAt } : {}) },
     revision: profile.onboardingForms?.revision || 0, submittedAt: dateString(verified.snapshot.submittedAt), verifiedAt: finalReport?.createdAt || null,
     canVerify, canComplete: canVerify, imVerification: serializeImVerification(profile.onboardingImVerification || profile.onboardingVerification?.imVerification),
-    phases: verified.phases, documents: reportDocuments(profile, verified.snapshot, verified.documents), finalReport,
+    phases: verified.phases, documents: reportDocuments(profile, verified.snapshot, verified.documents), finalReport, pendingPhaseReports: phaseReports,
     previousReports: (profile.onboardingVerificationHistory || []).map((report) => serializeFinalReport(profile, report)).filter(Boolean),
   };
 }
@@ -213,6 +215,7 @@ export async function completeOnboardingVerification(req, body) {
     catch (error) { if (error instanceof FilledPdfError) fail(error.message, error.status, error.code);throw error; }
     return verificationResult(profile, actor, people);
   }
+  if (imStage && pendingPhaseReports(profile, actor).length) fail("Submit all required phase completion reports before IM verification.", 409, "VERIFICATION_PHASE_REPORTS_REQUIRED");
   const field = imStage ? "onboardingImVerification" : "onboardingVerification";
   const historyField = imStage ? "onboardingImVerificationHistory" : "onboardingVerificationHistory";
   const reused = await ClientProfile.findOne({ companyId: actor.companyId, $or: [
@@ -257,6 +260,7 @@ export async function completeOnboardingVerification(req, body) {
         "onboardingForms.revision": input.revision, "onboardingForms.completedSnapshot": verified.snapshot,
         "documents.uploads": profile.documents?.uploads || [], "onboardingVerification.reportId": { $exists: false },
         onboardingImVerification: profile.onboardingImVerification || null,
+        ...(imStage && profile.onboardingReportEvents ? { onboardingReportEvents: profile.onboardingReportEvents } : {}),
       }, { $set: {
         ...(imStage ? { status: "compliance_verification", onboardingImVerification: review, "onboarding.status": "submitted" }
           : { status: "completed", onboardingVerification: report, "onboarding.status": "approved", "onboarding.approvedAt": now }),

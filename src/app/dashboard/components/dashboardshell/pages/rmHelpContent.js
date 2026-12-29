@@ -24,7 +24,7 @@ export const rmHelpSections = [
     key: "clients", title: "Clients", icon: "user",
     description: "Create and manage the clients assigned to or shared with you.",
     functions: [
-      { title: "Browse, search and paginate Clients", action: tableSearch, data: "Name, phone, status, progress, onboarding type and who assigned the client. Row actions are Info, Edit, Email and Delete." },
+      { title: "Browse, search and paginate Clients", action: tableSearch, data: "Name, phone, status, progress, onboarding type and who assigned the client. Row actions are Info, Edit, Email and Delete.", note: "Completed clients leave Clients and Onboarding Status after final Compliance verification. Find them in Records." },
       { title: "Add Client window", action: "Choose Add Client, complete the fields and choose Save. Cancel or Close dismisses the window without saving.", data: "Full name, email, phone, onboarding type and your remarks. Saving submits the new client to your Compliance Officer for approval." },
       { title: "Edit Client window", action: "Choose Edit, change the client’s account or access details and choose Save Changes. Leave with Cancel or Close to discard the changes.", data: "Username, full name, email, phone and an optional new password. Leave the password blank to keep the current one." },
       { title: "Client Info window", action: "Choose Info for a client that is not scheduled. Scroll inside the window to read all sections. Email opens a message to the client; Close returns to Clients.", data: clientDetailsData },
@@ -60,7 +60,7 @@ export const rmHelpSections = [
       complianceFunction("onboardingstatus", "Details and Onboarding Timeline"),
       complianceFunction("onboardingstatus", "Client Details tab"),
       complianceFunction("onboardingstatus", "Remarks tab"),
-      { title: "Change status and Email Client actions", action: "On a collapsed client row, choose Change status to move the client between In progress, On hold and Cancelled. Expand the client to use Email Client, which opens a message to the client.", data: "The client’s current status and stored email address. Status changes are saved immediately and update the list.", note: "Report Compliance Officer is disabled in this row. Open Report under Management to generate a client report." },
+      { title: "Change status and Email Client actions", action: "On a collapsed client row, choose Change status to move the client between In progress, On hold and Cancelled. Expand the client to use Email Client, which opens a message to the client.", data: "The client’s current status and stored email address. Status changes are saved immediately and update the list.", note: "Reports is a main sidebar page immediately above Records." },
     ],
   },
   {
@@ -68,7 +68,7 @@ export const rmHelpSections = [
     description: "Review submitted information and documents, then add your IM verification remarks.",
     functions: [
       { title: "Verify onboarding", action: "Choose Verify beside a client with IM verification status.", data: "Choose View beside a phase to review its saved information, or View Doc to open a submitted document." },
-      { title: "IM verification remarks", action: "Enter IM verification remarks, then choose Verify to send the client to compliance verification.", data: "Compliance verification", note: "Only the assigned Investment Manager can verify this onboarding." },
+      { title: "IM verification remarks", action: "Enter IM verification remarks, then choose Verify to send the client to compliance verification.", data: "Compliance verification", note: "When a client completes a phase, the assigned Investment Manager must submit a phase completion report from Notifications. Compliance receives the completion and submitted-report notifications. Pending phase reports must be submitted before IM verification." },
     ],
   },
   {
@@ -77,14 +77,14 @@ export const rmHelpSections = [
     functions: [
       { title: "Records", action: tableSearch, data: "Completed" },
       { title: "View information", action: "Choose View information or View docs to open the client's submitted information or documents.", data: "Submitted phases" },
-      { title: "Final Onboarding Report", action: "Choose Report in Records to read the saved verification remarks.", data: "IM verification remarks" },
+      { title: "Reports", action: "Choose Reports in Records or Onboarding history on the Reports page to read dated IM and compliance reports from client creation through final verification.", data: "IM verification remarks", note: "Choose a report on the left to read its complete remarks on the right. The author's name, designation and recorded date and time appear below." },
     ],
   },
   {
-    key: "reports", title: "Report", icon: "file",
+    key: "reports", title: "Reports", icon: "file",
     description: "Client reports for your Compliance Officer.",
     functions: [
-      { title: "Report clients and pagination", action: tableSearch, data: "Report lists your assigned or shared clients who are In progress, On hold or Cancelled. Generate report creates a client report. View reports opens that client's saved history. Latest report opens their newest report directly." },
+      { title: "Report clients and pagination", action: tableSearch, data: "Report lists your assigned or shared clients who are In progress, On hold or Cancelled. Generate report creates a client report. View reports opens that client's saved history. Latest report opens their newest report directly.", note: "Reports is a main sidebar page immediately above Records." },
       { title: "Generate and save a client report", action: "Choose Generate report. Enter Report remarks of up to 10,000 characters, review the recorded progress and phase checklist, then choose Save report.", data: "Date and Time are automatic. Saving records the server time, author, remarks and an immutable progress snapshot in the client's history.", note: "Green ticks mean Completed; red crosses mean Remaining. Non-individual onboarding progress is unavailable. The current phase alone does not prove completion." },
       { title: "Report history and saved details", action: "Choose View reports, search the history and use its page controls. Choose Open to read a saved report. Back to reports returns to history; Close dismisses the window.", data: "Saved report date, Investment Manager, progress, remarks and the six recorded phase states. History shows up to 10 matching reports per page.", note: "Saved reports cannot be edited or deleted. Uploading files and exporting PDFs are not available here." },
       { title: "Contact Compliance Officer", action: "Click Contact Compliance Officer at the bottom right to open your email app.", data: "All active Compliance Officers in your company are addressed, with a client report subject.", note: "Contact is available in report history, saved details and Latest report." },

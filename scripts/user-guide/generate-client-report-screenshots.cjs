@@ -12,8 +12,8 @@ async function generate() {
   const currentRow = () => table.locator("tbody tr").filter({ hasText: "Isabella" }).first();
   const close = async () => { await footerButton(page, "Close").click(); await page.locator(".client-report-overlay").waitFor({ state: "detached" }); };
   try {
-    await sidebarShot(page, "reports-sidebar", manager ? "Report" : "Reports");
-    await menu(page, manager ? "Report" : "Reports");
+    await sidebarShot(page, "reports-sidebar", "Reports");
+    await menu(page, "Reports");
     await table.locator("tbody tr").first().waitFor();
     await shot(page, "reports-page", { highlight: [table.locator("thead"), table.locator("tbody tr").first().locator("td").last()], include: [table.locator(".management-table-heading"), table.locator(".management-table-toolbar"), table.locator("tbody tr").nth(3)], pad: 25, aspect: 1.8 });
     await table.locator("select").selectOption("fullName");
@@ -69,7 +69,7 @@ async function generate() {
     await close();
     state.reportLoadFailure = true;
     if (manager) {
-      await menu(page, "Dashboard"); await menu(page, "Report");
+      await menu(page, "Dashboard"); await menu(page, "Reports");
       await table.getByRole("alert").waitFor();
       await shot(page, "report-load-retry", { highlight: [table.getByRole("button", { name: "Retry", exact: true })], include: [table.locator(".management-table-heading"), table.locator(".client-report-error")], pad: 35, aspect: 2 });
     } else {

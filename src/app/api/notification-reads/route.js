@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
-import { isNotificationObjectId, notificationClientScope, notificationEventKey, notificationSourceDate, validateNotificationReadInput } from "@/lib/notificationReads";
+import { isNotificationObjectId, isOnboardingNotificationType, notificationClientScope, notificationEventKey, notificationSourceDate, validateNotificationReadInput } from "@/lib/notificationReads";
+import { readOnboardingReportTasks, ReportHistoryError } from "@/lib/onboarding/reportHistoryService";
 import ClientProfile from "@/models/ClientProfile";
 import NotificationRead from "@/models/NotificationRead";
 
@@ -32,6 +33,7 @@ export async function GET(req) {
       .select("key readAt -_id").sort({ readAt: -1 }).lean();
     return json({ reads });
   } catch (error) {
+    if (error instanceof ReportHistoryError) return json({ error: error.message, code: error.code }, error.status);
     return unavailable(error);
   }
 }
@@ -43,10 +45,22 @@ export async function PATCH(req) {
   if (!input) return json({ error: "A valid client notification and event date are required." }, 400);
   try {
     await connectToDatabase();
-    const profile = await ClientProfile.findOne(notificationClientScope(auth.user, input.profileId))
-      .select("_id createdAt onboarding.submittedAt onboarding.approvedAt").lean();
-    if (!profile) return json({ error: "This client notification is unavailable." }, 404);
-    const currentKey = notificationEventKey(String(profile._id), input.eventType, notificationSourceDate(profile, input.eventType));
+    let currentKey;
+    if (isOnboardingNotificationType(input.eventType)) {
+      // A phase timestamp is not a unique event identity: several phases may
+      // complete together. Resolve the original ledger event for this recipient.
+      const { notifications } = await readOnboardingReportTasks(auth.user);
+      const source = notifications.find((notification) => notification.key === input.key
+        && notification.profileId === input.profileId && notification.eventType === input.eventType);
+      if (!source) return json({ error: "This client notification is unavailable." }, 404);
+      if (source.eventDate !== input.eventDate) return json({ error: "This notification has changed. Refresh your notifications and try again.", code: "EVENT_CHANGED" }, 409);
+      currentKey = source.key;
+    } else {
+      const profile = await ClientProfile.findOne(notificationClientScope(auth.user, input.profileId))
+        .select("_id createdAt onboarding.submittedAt onboarding.approvedAt").lean();
+      if (!profile) return json({ error: "This client notification is unavailable." }, 404);
+      currentKey = notificationEventKey(String(profile._id), input.eventType, notificationSourceDate(profile, input.eventType));
+    }
     if (currentKey !== input.key) return json({ error: "This notification has changed. Refresh your notifications and try again.", code: "EVENT_CHANGED" }, 409);
     // Build the identity from verified source data and JWT scope, never from a
     // client-supplied receipt, actor, tenant or read timestamp.
@@ -73,6 +87,7 @@ export async function PATCH(req) {
     }
     return json({ read });
   } catch (error) {
+    if (error instanceof ReportHistoryError) return json({ error: error.message, code: error.code }, error.status);
     return unavailable(error);
   }
 }

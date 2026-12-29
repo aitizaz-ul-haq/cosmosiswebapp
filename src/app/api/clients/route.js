@@ -11,6 +11,7 @@ import ClientProfile from "@/models/ClientProfile";
 import { dispatchScheduledOnboardings } from "@/lib/dispatchScheduledOnboardings";
 import { deriveOnboardingState } from "@/lib/onboarding/contract";
 import { effectiveClientStatus } from "@/lib/clientOnboardingAccess";
+import { assertReportHistoryCapacity, createOnboardingReportEvent, reportId, validReportRequestId, validateReportRemarks } from "@/lib/onboarding/reportHistory";
 
 export const dynamic = "force-dynamic";
 
@@ -186,6 +187,7 @@ async function createPendingClient(tokenUser, body) {
   const email = normalizeEmail(body.email);
   const phone = normalizeString(body.phone);
   const rmRemarks = normalizeString(body.rmRemarks);
+  if (rmRemarks && validateReportRemarks(rmRemarks).error) return NextResponse.json({ error: validateReportRemarks(rmRemarks).error }, { status: 400 });
   const onboardingType = ALLOWED_ONBOARDING_TYPES.has(body.onboardingType)
     ? body.onboardingType
     : "individual";
@@ -206,9 +208,12 @@ async function createPendingClient(tokenUser, body) {
   try {
     await connectToDatabase();
 
-    const creatorUser = await User.findById(tokenUser.id).select("fullName username role");
+    const creatorUser = await User.findById(tokenUser.id).select("fullName username role companyId isActive");
     if (!creatorUser) {
       return NextResponse.json({ error: "Creator not found" }, { status: 404 });
+    }
+    if (creatorUser.role !== "rm" || creatorUser.isActive === false || String(creatorUser.companyId) !== String(companyId)) {
+      return NextResponse.json({ error: "Your account is unavailable." }, { status: 403 });
     }
     const company = await Company.findById(companyId).select("name");
     if (!company) {
@@ -246,6 +251,9 @@ async function createPendingClient(tokenUser, body) {
       createdByUserId: tokenUser.id,
       assignedToUserId: tokenUser.id,
       createdByNameSnapshot: creatorUser.fullName || creatorUser.username || "",
+      createdByRoleSnapshot: "rm",
+      onboardingReportEvents: rmRemarks ? [createOnboardingReportEvent({ type: "initial_submission",
+        actor: { id: tokenUser.id, role: "rm", fullName: creatorUser.fullName, username: creatorUser.username }, remarks: rmRemarks })] : [],
       status: "approval_pending",
       rmRemarks,
       onboardingType,
@@ -410,6 +418,7 @@ export async function POST(req) {
       createdByUserId: tokenUser.id,
       assignedToUserId: resolvedAssignedToUserId,
       createdByNameSnapshot: creatorUser.fullName || creatorUser.username || "",
+      createdByRoleSnapshot: tokenUser.role,
       isShared,
       sharedWithUserIds: resolvedSharedIds,
       status,
@@ -503,89 +512,63 @@ export async function DELETE(req) {
   }
 }
 
-async function approveClient(tokenUser, id) {
-  try {
-    await connectToDatabase();
-
-    let profile = await ClientProfile.findById(id);
-    if (!profile) {
-      profile = await ClientProfile.findOne({ userId: id });
-    }
-    if (!profile) {
-      return NextResponse.json({ error: "Client not found" }, { status: 404 });
-    }
-    if (
-      tokenUser.role !== "superadmin" &&
-      String(profile.companyId) !== String(tokenUser.companyId)
-    ) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-    if (!["approval_pending", "under_review"].includes(profile.status)) {
-      return NextResponse.json(
-        { error: "Client is not pending approval" },
-        { status: 409 }
-      );
-    }
-
-    profile.status = "register";
-    profile.approvedAt = new Date();
-    profile.approvedByUserId = tokenUser.id;
-    await profile.save();
-
-    const refreshed = await ClientProfile.findById(profile._id)
-      .select("+onboardingForms")
-      .populate("userId", "username fullName email phone companyId companyName")
-      .populate("assignedToUserId", "username fullName")
-      .populate("createdByUserId", "username fullName role")
-      .populate("sharedWithUserIds", "username fullName")
-      .lean();
-
-    return NextResponse.json({
-      success: true,
-      client: buildClientPayload(
-        refreshed,
-        refreshed.userId,
-        refreshed.assignedToUserId,
-        refreshed.createdByUserId
-      ),
-    });
-  } catch (err) {
-    console.error("Approve client error:", err);
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+async function complianceDecision(tokenUser, id, body) {
+  const remarks = validateReportRemarks(body.remarks);
+  if (Object.keys(body).some((key) => !["action", "remarks", "requestId"].includes(key)) || remarks.error || !validReportRequestId(body.requestId)) {
+    return NextResponse.json({ error: remarks.error || "A valid decision request ID is required." }, { status: 400 });
   }
-}
-
-async function reviewClient(tokenUser, id) {
+  const requestId = body.requestId.toLowerCase(), type = body.action === "review" ? "compliance_under_review" : "compliance_approval";
   try {
     await connectToDatabase();
-
-    let profile = await ClientProfile.findById(id);
-    if (!profile) {
-      profile = await ClientProfile.findOne({ userId: id });
+    const actor = await User.findOne({ _id: tokenUser.id, role: tokenUser.role,
+      ...(tokenUser.role === "supervisor" ? { companyId: tokenUser.companyId } : {}), isActive: { $ne: false } })
+      .select("_id fullName username role").lean();
+    if (!actor) return NextResponse.json({ error: "Your account is unavailable." }, { status: 403 });
+    const scope = tokenUser.role === "superadmin" ? {} : { companyId: tokenUser.companyId };
+    let profile = await ClientProfile.findOne({ _id: id, ...scope }).select("+onboardingReportEvents").lean();
+    if (!profile) profile = await ClientProfile.findOne({ userId: id, ...scope }).select("+onboardingReportEvents").lean();
+    if (!profile) return NextResponse.json({ error: "Client not found" }, { status: 404 });
+    const same = (record) => (record.onboardingReportEvents || []).find((event) => event.requestId === requestId && reportId(event.authorId) === tokenUser.id);
+    const responseFor = async (record) => {
+      const refreshed = await ClientProfile.findById(record._id).select("+onboardingForms")
+        .populate("userId", "username fullName email phone companyId companyName")
+        .populate("assignedToUserId", "username fullName").populate("createdByUserId", "username fullName role")
+        .populate("sharedWithUserIds", "username fullName").lean();
+      return NextResponse.json({ success: true, client: buildClientPayload(refreshed, refreshed.userId, refreshed.assignedToUserId, refreshed.createdByUserId) });
+    };
+    const previous = same(profile);
+    if (previous) {
+      if (previous.type !== type || previous.remarks !== remarks.remarks) return NextResponse.json({ error: "This request ID was already used for a different decision." }, { status: 409 });
+      return responseFor(profile);
     }
-    if (!profile) {
-      return NextResponse.json({ error: "Client not found" }, { status: 404 });
+    if (!(body.action === "review" ? ["approval_pending"] : ["approval_pending", "under_review"]).includes(profile.status)) {
+      return NextResponse.json({ error: "Client is not pending approval" }, { status: 409 });
     }
-    if (
-      tokenUser.role !== "superadmin" &&
-      String(profile.companyId) !== String(tokenUser.companyId)
-    ) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const now = new Date(), event = createOnboardingReportEvent({ type, actor: { id: tokenUser.id, role: tokenUser.role,
+      fullName: actor.fullName, username: actor.username }, remarks: remarks.remarks, requestId }, now);
+    assertReportHistoryCapacity(profile, [event]);
+    await ClientProfile.init();
+    const updated = await ClientProfile.findOneAndUpdate({ _id: profile._id, companyId: profile.companyId, status: profile.status,
+      onboardingReportEvents: { $not: { $elemMatch: { authorId: tokenUser.id, requestId } } },
+    }, { $set: { status: body.action === "review" ? "under_review" : "register",
+      ...(body.action === "approve" ? { approvedAt: now, approvedByUserId: tokenUser.id } : {}),
+      updatedByUserId: tokenUser.id, updatedByNameSnapshot: actor.fullName || actor.username || "" },
+      $push: { onboardingReportEvents: event, onboardingReportRequestKeys: `${tokenUser.id}:${requestId}` } }, { new: true, runValidators: true }).select("+onboardingReportEvents").lean().catch((error) => {
+      if (error.code === 11000) return null;
+      throw error;
+    });
+    if (!updated) {
+      const current = await ClientProfile.findOne({ _id: profile._id, ...scope }).select("+onboardingReportEvents").lean();
+      const prior = current && same(current);
+      if (prior?.type === type && prior.remarks === remarks.remarks) return responseFor(current);
+      return NextResponse.json({ error: "This client changed. Reload before submitting your decision." }, { status: 409 });
     }
-    if (profile.status !== "approval_pending") {
-      return NextResponse.json(
-        { error: "Client is not pending approval" },
-        { status: 409 }
-      );
-    }
-
-    profile.status = "under_review";
-    await profile.save();
-
-    return NextResponse.json({ success: true });
-  } catch (err) {
-    console.error("Review client error:", err);
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+    return responseFor(updated);
+  } catch (error) {
+    if (error.code === 11000) return NextResponse.json({ error: "This request ID was already used for a different decision." }, { status: 409 });
+    if (error.code === "ONBOARDING_REPORT_HISTORY_FULL") return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    console.error("Client compliance decision failed:", error?.name || "Unknown error");
+    return NextResponse.json({ error: "Unable to save your decision. Please try again." }, { status: 500 });
   }
 }
 
@@ -616,13 +599,13 @@ export async function PATCH(req) {
     if (isRm) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    return approveClient(tokenUser, id);
+    return complianceDecision(tokenUser, id, body);
   }
   if (body?.action === "review") {
     if (isRm) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    return reviewClient(tokenUser, id);
+    return complianceDecision(tokenUser, id, body);
   }
   const assignedToUserId = body?.assignedToUserId || null;
 

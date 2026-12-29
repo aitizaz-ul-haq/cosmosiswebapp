@@ -14,8 +14,8 @@ const SECTIONS = {
   scheduled: "Scheduled",
   onboarding: "Onboarding Status",
   verification: "IM Verification",
+  reports: "Reports",
   records: "Records",
-  reports: "Report",
   teams: "Team",
   information: "Client Information",
   documents: "Client Documents",
@@ -36,7 +36,7 @@ const clientSidebar = step("clients-sidebar", "Select Clients in the sidebar.");
 const registrySidebar = step("registry-sidebar", "Select Awaiting Registry in the sidebar.");
 const scheduledSidebar = step("scheduled-sidebar", "Select Scheduled in the sidebar.");
 const onboardingSidebar = step("onb-sidebar", "Select Onboarding Status in the sidebar.");
-const reportsSidebar = step("reports-sidebar", "Select Report in the sidebar.");
+const reportsSidebar = step("reports-sidebar", "Select Reports in the sidebar.");
 const teamSidebar = step("teams-sidebar", "Select Team in the sidebar.");
 const informationSidebar = step("info-sidebar", "Select Client Information in the sidebar.");
 const documentsSidebar = step("docs-sidebar", "Select Client Documents in the sidebar.");
@@ -96,6 +96,7 @@ export const rmUserGuideTopics = [
     steps: [
       step("verification-queue", "Only the assigned Investment Manager can verify this onboarding."),
       step("verification-complete", "Review submitted information and documents, then add your IM verification remarks."),
+      step("verification-complete", "When a client completes a phase, the assigned Investment Manager must submit a phase completion report from Notifications. Compliance receives the completion and submitted-report notifications. Pending phase reports must be submitted before IM verification."),
       step("verification-complete", "Enter IM verification remarks, then choose Verify to send the client to compliance verification."),
       step("records-list", "Open Records to view completed clients and their submitted information and documents."),
     ],
@@ -106,7 +107,9 @@ export const rmUserGuideTopics = [
     steps: [
       step("records-list", "Open Records to view completed clients and their submitted information and documents."),
       step("records-list", "Choose View information or View docs to open the client's submitted information or documents."),
-      step("verification-final", "Choose Report in Records to read the saved verification remarks."),
+      step("records-reports", "Choose Reports in Records or Onboarding history on the Reports page to read dated IM and compliance reports from client creation through final verification."),
+      step("records-reports", "Choose a report on the left to read its complete remarks on the right. The author's name, designation and recorded date and time appear below."),
+      step("records-list", "Completed clients leave Clients and Onboarding Status after final Compliance verification. Find them in Records."),
     ],
   },
   // ---- Dashboard

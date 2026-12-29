@@ -88,7 +88,9 @@ export const userGuideTopics = [
     steps: [
       step("records-list", "Open Records to view completed clients and their submitted information and documents."),
       step("records-list", "Choose View information or View docs to open the client's submitted information or documents."),
-      step("verification-final", "Choose Report in Records to read the saved verification remarks."),
+      step("records-reports", "Choose Reports in Records or Onboarding history on the Reports page to read dated IM and compliance reports from client creation through final verification."),
+      step("records-reports", "Choose a report on the left to read its complete remarks on the right. The author's name, designation and recorded date and time appear below."),
+      step("records-list", "Completed clients leave Clients and Onboarding Status after final Compliance verification. Find them in Records."),
     ],
   },
   // ---- Investment Managers

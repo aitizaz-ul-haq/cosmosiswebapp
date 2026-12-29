@@ -81,6 +81,11 @@ async function open({ width = 1600, height = 900 } = {}) {
       const status = url.searchParams.get("status");
       return json(route, { clients: status ? state.clients.filter((c) => c.status === status) : state.clients });
     }
+    // Legacy guide captures retain their existing activity rows. The staff
+    // notification table and opened header bell also load phase-report tasks.
+    if (path === "/api/client-reports/onboarding" && method === "GET" && url.searchParams.get("tasks") === "1") {
+      return json(route, { pendingPhaseReports: [], notifications: [], serverTime: fx.NOW.toISOString() });
+    }
     if (path === "/api/client-reports") {
       if (method === "POST") {
         if (guideUser.role !== "rm") return json(route, { error: "Forbidden" }, 403);
@@ -135,7 +140,7 @@ async function open({ width = 1600, height = 900 } = {}) {
         : json(route, { reads: [...state.notificationReads.values()] });
       if (state.notificationReadFailure) return json(route, { error: "Unable to mark this notification as read. Please try again." }, 503);
       const body = JSON.parse(route.request().postData() || "{}");
-      const key = `${body.profileId.toLowerCase()}:${body.eventType}:${new Date(body.eventDate).toISOString()}`;
+      const key = body.eventId || `${body.profileId.toLowerCase()}:${body.eventType}:${new Date(body.eventDate).toISOString()}`;
       const read = state.notificationReads.get(key) || { key, readAt: fx.NOW.toISOString() };
       state.notificationReads.set(key, read);
       return json(route, { read });

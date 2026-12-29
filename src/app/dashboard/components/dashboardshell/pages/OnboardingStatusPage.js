@@ -27,7 +27,7 @@ const CLOSE_MS = 800;
 const TIMELINE_PHASES = [{ phase: 0, name: "Prerequisites" }, ...PHASE_CONFIG];
 // Clients actively going through onboarding.
 // Approval pending / Register are set by the approval flow, so they are not selectable.
-const ENGAGED_STATUSES = new Set(["ongoing", "on_hold", "cancelled", "awaiting_verification", "im_verification", "compliance_verification", "completed"]);
+const ENGAGED_STATUSES = new Set(["ongoing", "on_hold", "cancelled", "awaiting_verification", "im_verification", "compliance_verification"]);
 const STATUS_OPTIONS = [
   { value: "ongoing", label: "In progress", dot: "#34d399" },
   { value: "on_hold", label: "On hold", dot: "#fbbf24" },
@@ -414,7 +414,7 @@ function OnboardingToolbar({
       value: statusFilter,
       onChange: setStatusFilter,
       options: [{ value: "all", label: "All Statuses" }, ...STATUS_OPTIONS,
-        ...["im_verification", "compliance_verification", "completed"].map((value) => ({ value, label: STATUS_LABELS[value] }))],
+        ...["im_verification", "compliance_verification"].map((value) => ({ value, label: STATUS_LABELS[value] }))],
     },
     {
       label: "Filter by onboarding phase",
@@ -770,6 +770,13 @@ export default function OnboardingStatusPage({ onNavigate }) {
       (!needle || SEARCH_FIELDS.some((field) => String(row[field] ?? "").toLowerCase().includes(needle)))
     );
   }, [rows, filterValue, statusFilter, phaseFilter]);
+
+  useEffect(() => {
+    if (!openId || rows.some((row) => getRowId(row) === openId)) return;
+    clearTimeout(closeTimer.current);
+    setOpenId(null);
+    setClosing(false);
+  }, [rows, openId]);
 
   useEffect(() => {
     setPageIndex(0);

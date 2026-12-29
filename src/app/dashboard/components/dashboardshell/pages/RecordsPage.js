@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { UiText, useTranslation } from "@/app/context/LanguageContext";
+import { UiText } from "@/app/context/LanguageContext";
 import { useUser } from "@/app/context/UserContext";
 import { watchVisibleRefresh } from "@/lib/liveRefresh";
 import GenericTable from "./GenericTable";
@@ -9,11 +9,10 @@ import { ClientStatusBadge } from "./clientStatusShared";
 import Icon from "./modalkit/Icon";
 import { formatCompletedAt } from "./submissions/PhaseRow";
 import { verificationRequest } from "./verification/requests";
-import FinalOnboardingReportModal from "./verification/FinalOnboardingReportModal";
+import OnboardingReportsModal from "./OnboardingReportsModal";
 import "./styles/verification.css";
 
 function RecordsWorkspace({ onNavigate, user }) {
-  const { t } = useTranslation();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -48,14 +47,14 @@ function RecordsWorkspace({ onNavigate, user }) {
     { id: "actions", header: "Actions", cell: ({ row }) => <div className="management-row-actions">
       <button type="button" className="management-row-action is-info" onClick={() => onNavigate("submissions", row.original.profileId)} data-log-title={`View onboarded client information: ${row.original.profileId}`}><Icon name="eye" size={16} /><UiText text="View information" /></button>
       <button type="button" className="management-row-action is-neutral" onClick={() => onNavigate("documents", row.original.profileId)} data-log-title={`View onboarded client documents: ${row.original.profileId}`}><Icon name="file" size={16} /><UiText text="View docs" /></button>
-      {row.original.finalReport?.id && <button type="button" className="management-row-action is-violet" onClick={() => setViewingReport(row.original)} aria-label={t("Final Onboarding Report")} title={t("Final Onboarding Report")} data-log-title={`View final onboarding report: ${row.original.profileId}`}><Icon name="file" size={16} /><UiText text="Report" /></button>}
+      <button type="button" className="management-row-action is-violet" onClick={() => setViewingReport(row.original)} data-onboarding-report-client={row.original.profileId} data-log-title={`View onboarding reports: ${row.original.profileId}`}><Icon name="file" size={16} /><UiText text="Reports" /></button>
     </div> },
-  ], [onNavigate, t]);
+  ], [onNavigate]);
   return <><GenericTable title="Records" description="Onboarded clients whose IM and compliance verification are complete."
     className="verification-table records-table" data={rows} columns={columns}
     filterableFields={["fullName", "managerName", "completedLabel", "statusLabel"]} loading={loading} disableRowModal
     filtersSlot={error && <div className="verification-load-error"><p role="alert"><UiText text={error} /></p><button type="button" className="management-row-action is-neutral" onClick={() => setAttempt((value) => value + 1)}><UiText text="Retry" /></button></div>} />
-    {viewingReport && <FinalOnboardingReportModal user={user} client={viewingReport} mode="report" onClose={() => setViewingReport(null)} />}
+    {viewingReport && <OnboardingReportsModal user={user} client={viewingReport} onClose={() => setViewingReport(null)} />}
   </>;
 }
 

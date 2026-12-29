@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { UiText, useTranslation } from "@/app/context/LanguageContext";
 import { isReportClientEligible } from "@/lib/clientReports";
 import GenericTable from "./GenericTable";
+import OnboardingReportsModal from "./OnboardingReportsModal";
 import { ClientStatusBadge, STATUS_LABELS } from "./clientStatusShared";
 import { formatDate } from "./dashboard/data";
 import { DetailList, DetailRow, Icon, ModalButton, ModalField, ModalSection, ModalShell, StatusPill } from "./modalkit/ModalKit";
@@ -269,11 +270,13 @@ export default function ClientReportsPage({ user }) {
       {isManager && <button type="button" className="management-row-action is-edit" data-report-client={row.original.profileId} data-report-mode="generate" onClick={() => setModal({ client: row.original, mode: "generate" })} data-log-title={`Generate report for ${row.original.fullName}`}><UiText text="Generate report" /></button>}
       <button type="button" className="management-row-action is-info" data-report-client={row.original.profileId} data-report-mode="history" onClick={() => setModal({ client: row.original, mode: "history" })} data-log-title={`View reports for ${row.original.fullName}`}><UiText text="View reports" /></button>
       <button type="button" className="management-row-action is-violet" data-report-client={row.original.profileId} data-report-mode="latest" onClick={() => setModal({ client: row.original, mode: "latest" })} data-log-title={`Latest report for ${row.original.fullName}`}><UiText text="Latest report" /></button>
+      <button type="button" className="management-row-action is-neutral" data-onboarding-report-client={row.original.profileId} onClick={() => setModal({ client: row.original, mode: "onboarding" })} data-log-title={`View onboarding history for ${row.original.fullName}`}><UiText text="Onboarding history" /></button>
     </div> },
   ], [isManager]);
 
   return <>
-    <GenericTable title={isManager ? "Report" : "Reports"} description={isManager ? "Generate onboarding reports for clients who are In progress, On hold or Cancelled." : "Review onboarding reports for clients who are In progress, On hold or Cancelled."} className="client-reports-table" data={rows} columns={columns} loading={loading} disableRowModal matchAllSearchTerms filtersSlot={loadError && <div className="client-report-error"><p role="alert">{tUi(loadError)}</p><ModalButton icon="clock" onClick={() => setLoadVersion((version) => version + 1)} data-log-title="Retry loading report clients"><UiText text="Retry" /></ModalButton></div>} />
-    {modal && <ClientReportModal client={modal.client} mode={modal.mode} isManager={isManager} onClose={close} onSaved={saved} />}
+    <GenericTable title="Reports" description={isManager ? "Generate onboarding reports for clients who are In progress, On hold or Cancelled." : "Review onboarding reports for clients who are In progress, On hold or Cancelled."} className="client-reports-table" data={rows} columns={columns} loading={loading} disableRowModal matchAllSearchTerms filtersSlot={loadError && <div className="client-report-error"><p role="alert">{tUi(loadError)}</p><ModalButton icon="clock" onClick={() => setLoadVersion((version) => version + 1)} data-log-title="Retry loading report clients"><UiText text="Retry" /></ModalButton></div>} />
+    {modal?.mode === "onboarding" ? <OnboardingReportsModal client={modal.client} user={user} onClose={close} />
+      : modal && <ClientReportModal client={modal.client} mode={modal.mode} isManager={isManager} onClose={close} onSaved={saved} />}
   </>;
 }

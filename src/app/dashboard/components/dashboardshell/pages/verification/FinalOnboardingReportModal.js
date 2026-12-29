@@ -9,6 +9,7 @@ import PhaseRow, { formatCompletedAt } from "../submissions/PhaseRow";
 import SubmissionViewModal from "../submissions/SubmissionViewModal";
 import { DocumentViewerModal } from "../SubmittedDocumentsPage";
 import { ClientStatusBadge } from "../clientStatusShared";
+import PhaseReportModal from "../PhaseReportModal";
 import { verificationRequest } from "./requests";
 import "../styles/clientreports.css";
 import "../styles/verification.css";
@@ -86,6 +87,7 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
   const [savedReport, setSavedReport] = useState(null);
   const [viewingPhase, setViewingPhase] = useState(null);
   const [viewingDocument, setViewingDocument] = useState(null);
+  const [reportingTask, setReportingTask] = useState(null);
   const [serverTime, setServerTime] = useState("");
   const dialogRef = useRef(null);
   const triggerRef = useRef(null);
@@ -108,6 +110,7 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
   const phases = details?.phases || [];
   const documents = view === "report" && report ? report.documents || [] : details?.uploads || [];
   const previousReports = latestClient.previousReports || client.previousReports || [];
+  const pendingPhaseReports = latestClient.pendingPhaseReports || client.pendingPhaseReports || [];
   const selectedPhase = phases.find((phase) => phase.phase === viewingPhase);
   const close = useCallback(() => { if (!savingRef.current) onClose(); }, [onClose]);
 
@@ -128,6 +131,7 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
   }, [profileId, reload]);
 
   useEffect(() => {
+    if (reportingTask) return undefined;
     const dialog = viewingDocument ? document.querySelector(".submitted-documents-viewer-overlay .mk-card") : dialogRef.current;
     if (!dialog) return undefined;
     const main = document.querySelector("main.site-main"), previousInert = main?.inert;
@@ -154,11 +158,11 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
         if (!target?.closest("[inert]")) target?.focus({ preventScroll: true });
       });
     };
-  }, [profileId, mode, viewingPhase, viewingDocument]);
+  }, [profileId, mode, viewingPhase, viewingDocument, reportingTask]);
 
   useEffect(() => {
-    if (!loading && !loadError && isReview && !viewingPhase && !viewingDocument) remarksRef.current?.focus({ preventScroll: true });
-  }, [loading, loadError, isReview, viewingPhase, viewingDocument]);
+    if (!loading && !loadError && isReview && !viewingPhase && !viewingDocument && !reportingTask) remarksRef.current?.focus({ preventScroll: true });
+  }, [loading, loadError, isReview, viewingPhase, viewingDocument, reportingTask]);
 
   const save = async (event) => {
     event.preventDefault();
@@ -182,6 +186,9 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
     finally { savingRef.current = false;if (mounted.current) setSaving(false); }
   };
 
+  if (reportingTask) return <PhaseReportModal task={reportingTask} onClose={() => setReportingTask(null)} onSaved={() => {
+    setReportingTask(null); setReload((value) => value + 1);
+  }} />;
   if (selectedPhase) return createPortal(<div ref={dialogRef} data-verification-dialog tabIndex={-1}>
     <SubmissionViewModal clientName={clientName} submission={selectedPhase} onClose={() => setViewingPhase(null)} />
   </div>, document.body);
@@ -211,10 +218,20 @@ export default function FinalOnboardingReportModal({ client, user, mode, onClose
           {phases.map((phase) => <PhaseRow key={phase.phase} submission={phase} variant="staff" logLabel={clientName} onView={viewPhase} />)}
         </div></ModalSection>
         <ModalSection icon="file" title="Submitted Documents"><DocumentRows documents={documents} onView={setViewingDocument} /></ModalSection>
+        {isReview && isManager && pendingPhaseReports.length > 0 && <ModalSection icon="listCheck" title="Phase reports awaiting submission">
+          <p className="client-report-muted"><UiText text="Submit the required phase reports before IM verification." /></p>
+          <ul className="onboarding-report-tasks">{pendingPhaseReports.map((task) => <li key={task.completionId || task.id}>
+            <div className="onboarding-report-task-copy"><strong><UiText text="Phase {value0}" values={{ value0: task.phase }} /> · <UiText text={task.phaseName} /></strong>
+              <time dateTime={task.completedAt}>{formatCompletedAt(task.completedAt)}</time>
+            </div>
+            {task.canSubmit && <ModalButton variant="primary" icon="pencil" onClick={() => setReportingTask({ ...task, profileId, clientName })}
+              data-log-title={`Open required phase report from verification: ${task.completionId || task.id}`}><UiText text="Submit phase report" /></ModalButton>}
+          </li>)}</ul>
+        </ModalSection>}
         {isReview && !isManager && imVerification?.remarks && <VerificationRemarks title="IM verification remarks" remarks={imVerification.remarks} review={imVerification} />}
         {isReview ? <ModalSection icon="pencil" title={remarksTitle}><ModalField label={remarksTitle} required htmlFor={remarksId} hint="Record your review of the submitted information and documents.">
           <textarea id={remarksId} ref={remarksRef} rows={5} required maxLength={10000} disabled={saving || !canVerify} value={remarks} onChange={(event) => setRemarks(event.target.value)} />
-        </ModalField>{!canVerify && <p className="client-report-error" role="status"><UiText text={isManager ? "Only the assigned Investment Manager can verify this onboarding." : "This client must complete IM verification before compliance verification."} /></p>}</ModalSection>
+        </ModalField>{!canVerify && <p className="client-report-error" role="status"><UiText text={isManager ? pendingPhaseReports.some((task) => task.canSubmit) ? "Submit the required phase reports before IM verification." : "Only the assigned Investment Manager can verify this onboarding." : "This client must complete IM verification before compliance verification."} /></p>}</ModalSection>
           : report ? <SavedVerificationRemarks report={report} /> : null}
         {view === "report" && !report && <p className="client-report-empty"><UiText text="No final onboarding report is available." /></p>}
         <PreviousReports reports={previousReports} onViewDocument={setViewingDocument} />

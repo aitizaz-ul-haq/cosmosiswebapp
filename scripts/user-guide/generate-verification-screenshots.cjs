@@ -6,6 +6,7 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright-core");
 const { harness, samplePdf, IM_REMARKS, FINAL_REMARKS } = require("../check-onboarding-verification-browser.cjs");
+const { attachReportFixture } = require("../check-onboarding-report-history-browser.cjs");
 
 const root = path.resolve(__dirname, "../..");
 const evidence = process.env.CAPTURE_EVIDENCE || "/tmp/cosmosis-verification-stages/guide-captures";
@@ -32,6 +33,7 @@ async function capture(target, directory, name) {
   try {
     for (const kind of ["manager", "officer"]) {
       const h = await harness(browser, pdf, kind);
+      await attachReportFixture(h);
       try {
         const directory = path.join(root, "public/images/user-guide", kind === "manager" ? "rm" : "");
         fs.mkdirSync(directory, { recursive: true });
@@ -50,10 +52,17 @@ async function capture(target, directory, name) {
         await capture(modal, directory, "verification-complete");
         await modal.locator(".mk-footer").getByRole("button", { name: "Close", exact: true }).click();
         h.state.complete({ requestId: "10000000-0000-4000-8000-000000000011", revision, remarks: FINAL_REMARKS });
+        await h.go("reports");
+        await h.page.locator("#dashboard-sidebar").getByRole("button", { name: "Reports", exact: true }).waitFor();
+        await capture(h.page.locator("#dashboard-sidebar"), directory, "reports-sidebar");
         await h.go("records");
-        await h.page.locator(".records-table tbody").getByRole("button", { name: "Final Onboarding Report", exact: true }).waitFor();
+        await h.page.locator(".records-table tbody").getByRole("button", { name: "Reports", exact: true }).waitFor();
         await capture(h.page.locator(".records-table"), directory, "records-list");
-        await h.page.locator(".records-table tbody").getByRole("button", { name: "Final Onboarding Report", exact: true }).click();
+        await h.page.locator(".records-table tbody").getByRole("button", { name: "Reports", exact: true }).click();
+        const history = h.page.locator(".onboarding-reports-history-overlay .mk-card");
+        await history.locator(".onboarding-report-reader-list [data-report-id]").first().waitFor();
+        await capture(history, directory, "records-reports");
+        await history.locator(".mk-footer").getByRole("button", { name: "Final Onboarding Report", exact: true }).click();
         await modal.locator(".verification-phase-list .sub-phase").nth(5).waitFor();
         await modal.locator(".mk-body").evaluate(element => { element.scrollTop = element.scrollHeight; });
         await capture(modal, directory, "verification-final");

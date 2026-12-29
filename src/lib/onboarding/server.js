@@ -5,6 +5,7 @@ import { FilledPdfError, commitFilledOnboardingPdf, prepareFilledOnboardingPdf, 
 import { FilledPdfBrandingError } from "./pdfBranding";
 import { filledFormDocument } from "./filledFormDocument";
 import { verificationSnapshot } from "./verification";
+import { phaseCompletionEvents } from "./reportHistory";
 import ClientProfile from "@/models/ClientProfile";
 import User from "@/models/User";
 import { getDocumentProvider } from "@/lib/storage/documentProvider";
@@ -254,7 +255,7 @@ async function verifyFinalDocuments(profile) {
 }
 export async function saveOnboarding(req, body) {
   const actor = await onboardingAccount(req, ["client"]), input = validateOnboardingInput(body);
-  const profile = await ClientProfile.findOne(onboardingScope(actor)).select("+onboardingForms +onboardingVerification +onboardingImVerification -storagePlacement").lean();
+  const profile = await ClientProfile.findOne(onboardingScope(actor)).select("+onboardingForms +onboardingVerification +onboardingImVerification +onboardingReportEvents -storagePlacement").lean();
   if (!profile) fail("Client profile not found.", 404, "ONBOARDING_NOT_FOUND");
   let prepared;
   try { prepared = prepareOnboardingUpdate(profile, input); }
@@ -287,15 +288,28 @@ export async function saveOnboarding(req, body) {
     filter.onboardingVerification = profile.onboardingVerification || null;
     filter.onboardingImVerification = profile.onboardingImVerification || null;
   }
+  let phaseEvents;
+  try { phaseEvents = phaseCompletionEvents(profile, prepared, actor); }
+  catch (error) {
+    if (error.code === "ONBOARDING_REPORT_HISTORY_FULL") fail(error.message, error.status, error.code);
+    throw error;
+  }
+  if (phaseEvents.length) {
+    const completionManager = profile.assignedToUserId ? await User.findOne({ _id: profile.assignedToUserId, companyId: profile.companyId, role: "rm" }).select("fullName username").lean() : null;
+    for (const event of phaseEvents) event.managerName = completionManager?.fullName || completionManager?.username || "";
+    filter.assignedToUserId = profile.assignedToUserId;
+  }
+  const historyPush = {
+    ...(phaseEvents.length ? { onboardingReportEvents: { $each: phaseEvents } } : {}),
+    ...(prepared.amendment && profile.onboardingVerification?.reportId ? { onboardingVerificationHistory: profile.onboardingVerification } : {}),
+    ...(prepared.amendment && profile.onboardingImVerification ? { onboardingImVerificationHistory: profile.onboardingImVerification } : {}),
+  };
   const write = () => ClientProfile.findOneAndUpdate(filter, { $set: {
     onboardingForms: prepared.record, ...Object.fromEntries(Object.entries(prepared.onboarding).map(([key, value]) => [`onboarding.${key}`, value])),
     ...(finalSubmission ? { status: "im_verification" } : {}),
     ...(prepared.amendment ? { onboardingVerification: null, onboardingImVerification: null, "onboarding.approvedAt": null } : {}),
     ...canonicalFormUpdates(prepared.forms), updatedByUserId: actor.id, updatedByNameSnapshot: actor.fullName || actor.username || "",
-  }, ...(prepared.amendment && (profile.onboardingVerification?.reportId || profile.onboardingImVerification) ? { $push: {
-    ...(profile.onboardingVerification?.reportId ? { onboardingVerificationHistory: profile.onboardingVerification } : {}),
-    ...(profile.onboardingImVerification ? { onboardingImVerificationHistory: profile.onboardingImVerification } : {}),
-  } } : {}) }, { new: true, runValidators: true }).select("+onboardingForms -storagePlacement").lean();
+  }, ...(Object.keys(historyPush).length ? { $push: historyPush } : {}) }, { new: true, runValidators: true }).select("+onboardingForms -storagePlacement").lean();
   let updated;
   try {
     updated = finalSubmission ? await commitFilledOnboardingPdf({ profile, document: prepared.record.completedSnapshot.filledFormDocument,
