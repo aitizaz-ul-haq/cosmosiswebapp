@@ -465,8 +465,8 @@ html[data-dashboard-theme="dark"] .onbs-detail .onbs-empty {
 }
 
 /* Legacy capsules receive inline STATUS_COLORS values; match only their known paint. */
-html[data-dashboard-theme="dark"] :is(.sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="#E3F8F2" i],
-html[data-dashboard-theme="dark"] :is(.sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="227, 248, 242"] {
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="#E3F8F2" i],
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="227, 248, 242"] {
   color: var(--dm-teal) !important;
   background-color: var(--dm-green-bg) !important;
   border-color: var(--dm-green-bg) !important;
@@ -493,11 +493,40 @@ html[data-dashboard-theme="dark"] :is(.sub-acc-status, .onbs-status-capsule, .ge
   border-color: var(--dm-amber-bg) !important;
 }
 
-html[data-dashboard-theme="dark"] :is(.sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="#FDE8E8" i],
-html[data-dashboard-theme="dark"] :is(.sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="253, 232, 232"] {
-  color: #ff94aa !important;
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="#FDE8E8" i],
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="253, 232, 232"] {
+  color: #ff91a1 !important;
   background-color: var(--dm-red-bg) !important;
   border-color: var(--dm-red-bg) !important;
+}
+
+/* Match the six requested lifecycle colours to their ModalKit dark tones. */
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="#FFF0E5" i],
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="255, 240, 229"] {
+  color: #ffae79 !important;
+  background-color: #422b20 !important;
+  border-color: #422b20 !important;
+}
+
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="#FCE7F3" i],
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="252, 231, 243"] {
+  color: #f7a1cf !important;
+  background-color: #41233c !important;
+  border-color: #41233c !important;
+}
+
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="#DCF3E2" i],
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="220, 243, 226"] {
+  color: #8cdda6 !important;
+  background-color: #193b2a !important;
+  border-color: #193b2a !important;
+}
+
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="#FFF6CC" i],
+html[data-dashboard-theme="dark"] :is(.client-status-badge, .sub-acc-status, .onbs-status-capsule, .generic-table span)[style*="255, 246, 204"] {
+  color: #ebd47e !important;
+  background-color: #3e371c !important;
+  border-color: #3e371c !important;
 }
 
 html[data-dashboard-theme="dark"] .generic-table span[style*="#ECEFF7" i],

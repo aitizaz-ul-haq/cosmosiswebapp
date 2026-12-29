@@ -4,14 +4,71 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-23. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-29. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 23 Dec 2026
+## Latest handoff for GitHub Copilot — 29 Dec 2026
+
+- **Completed-only client submitted pages:** `ClientOnboardingGate` requires `completed`
+  on the client's Submitted Information and Submitted Documents pages. On hold and
+  Cancelled reuse Onboarding's centered warning/cross panel and Contact Investment Manager
+  action. IM/Compliance verification reuse their review panels; other incomplete states
+  explain that submitted records become available after completion. The background is
+  a safe progress outline with the current page title, never mounted private page content.
+  Status loading/errors remain closed. Live status refresh unmounts private child pages
+  and their open viewers; the sidebar stays usable. Staff pages retain their access.
+- Normal Onboarding drafts, Phase 6 uploads and submitted-answer amendments keep their
+  existing API permissions because these flows share the saved-form/document endpoints.
+  A completed client's saved amendment returns to IM verification and closes both submitted
+  pages until completion again. Existing hold/cancel API sealing remains in place.
+  Relevant files: `ClientOnboardingGate.js`, `ClientOnboardingStatus.js`, `dashboard/page.js`,
+  client Help/User Guide/translations and `docs/onboarding-verification.md`. The client guide
+  screenshot generator uses a validated completed fixture for the two submitted pages.
+- Completed-only change verification: full-source ESLint passes with zero errors/warnings,
+  localization passes (**2,770 phrases × nine languages**), client documentation checks pass
+  (**7 sections, 36 topics, 131 steps, 71 existing screenshots**), and screenshot generator
+  syntax/completed-persona validation passes. The final isolated dummy-config production
+  build passes with matching `src/`/`public/` files; only the existing non-fatal `/api/logs`
+  dynamic-render diagnostic remains. Build log:
+  `/tmp/cosmosis-completed-access-build-oz_nabf6/build.log`.
+  **23 client browser groups pass**: 11 focused submitted-access groups plus 12 existing
+  verification/amendment/PDF/mobile groups. Covers matching hold/cancel panels/contact in
+  light desktop and dark mobile, all noncompleted pages closed without private reads,
+  completed six-phase/supporting-document access, live removal of open viewers and refresh
+  subscriptions, delayed/failed status checks and missing contacts. Every API request used
+  invented intercepted data; zero runtime errors, unhandled requests or rejections.
+  Evidence: `/tmp/cosmosis-client-submission-access/results.json` (eight screenshots) and
+  `/tmp/cosmosis-client-submission-access-existing/results.json`.
+  Whitespace checks pass; the isolated preview was stopped and the user's development
+  server remains healthy. No live client records, uploads or storage were modified.
+
+- **Finish interrupted dark-mode status colours:** In progress, Cancelled, On hold,
+  Completed, Under review and Approval pending now use dark tinted fills and readable
+  same-hue text across Clients, shared table badges, Submitted Information and Onboarding
+  Status. They match the existing ModalKit dark tones: teal, red, yellow, emerald, rose
+  and orange respectively. Light-mode colours and all other lifecycle colours are unchanged.
+- The four new light palette values had no legacy dark paint match. Added their exact
+  hex/browser-RGB matches in `styles/dashboard-dark-tables.css`, aligned Cancelled text
+  with ModalKit, and added `client-status-badge` in `pages/clientStatusShared.js` so the
+  six requested overrides also cover shared badges outside tables, including dialogs.
+  No lifecycle, data, layout or modal-size changes.
+- Full-source ESLint passes with zero warnings/errors; the isolated dummy-config
+  production build passes. The existing non-fatal `/api/logs` dynamic-render diagnostic
+  remains. Build log: `/tmp/cosmosis-dark-status-build-qaoxawf1/build.log`.
+  Browser verification passes **144 colour/dimension comparisons** across both staff roles
+  in light/dark desktop views and Investment Manager light/dark mobile views. Covers all
+  six requested table/modal colours, standalone shared badges, Submitted Information and
+  Onboarding Status (including status dots), unchanged pill dimensions and original light
+  colours. Every API request used invented intercepted data; no runtime errors or
+  unhandled requests/rejections. Evidence and six screenshots:
+  `/tmp/cosmosis-status-colours/results.json`, `/tmp/cosmosis-status-colours/`.
+  Whitespace checks pass. The user's development server still returns `/login` HTTP 200.
+
+## Previous handoff — 23 Dec 2026
 
 - **Two-stage onboarding verification and Records:** final submission and saved answer amendments
   now enter `im_verification` (display **IM verification**); legacy `awaiting_verification` and
@@ -2248,7 +2305,7 @@ Client sidebar → **Onboarding** (`OnboardingPage`): a timeline of Phase 0–6.
 
 ### Submissions (saved form records)
 `SubmissionsPage` (Investment Manager + Compliance Officer): pass key gate (`PassKeyGate` with `section="information"` → `/api/me/passkeys/verify`, 4-digit keypad, Pass Key 1, default `0000` must be changed first, asked on every open; **client-side gate only**) → paginated accordion of engaged clients (ongoing/on_hold/cancelled/im_verification/compliance_verification/completed (legacy awaiting_verification remains readable)) → per-phase rows (`PhaseRow`) → `SubmissionViewModal`.
-`ClientSubmissionsPage` shows only the client's own saved phases (no staff accordion or pass key gate), with All Fields / Phase number / Phase name / Status search. `useSavedOnboarding` refreshes protected summaries/details; `buildSavedSubmissions` includes saved drafts, exact applicable values and recorded dates, with individual subsection completion states. Blank or legacy seeded profiles have no invented rows. Client **Edit** opens the matching saved form before or after final submission via `?menu=onboarding&phase=&section=`. The unfinished Notify action was removed; automatic notifications remain deferred. On-hold/cancelled status seals both submitted sections and onboarding, with Contact Investment Manager opening the system email app.
+`ClientSubmissionsPage` shows only the completed client's own saved phases (no staff accordion or pass key gate), with All Fields / Phase number / Phase name / Status search. The shared client gate mounts this page and its viewers only at lifecycle `completed`; On hold/Cancelled show the same centered status panel as Onboarding, verification stages show review notices and other incomplete states show the completion-required notice. All blocked backgrounds contain only safe progress summaries. `useSavedOnboarding` refreshes protected summaries/details; `buildSavedSubmissions` includes saved drafts, exact applicable values and recorded dates, with individual subsection completion states. Blank or legacy seeded profiles have no invented rows. A completed client's **Edit** opens the matching saved form via `?menu=onboarding&phase=&section=`. Saving returns to IM verification and closes both submitted pages until completion again. Normal draft forms remain in Onboarding. The unfinished Notify action was removed; automatic notifications remain deferred. Contact Investment Manager opens the system email app.
 
 All six phase data views share a 1200px maximum width, capped to the content stage, and have
 Search data before Use Magnifier and the close cross. Search matches saved labels/values and
@@ -2286,7 +2343,8 @@ name, MIME type, bytes and uploaded time. Safe images, private PDFs and plain te
 Open Document in New Tab handles other supported links/types. Viewer Close returns to the selection;
 Review Close returns to the table. These review views have no upload/edit/delete actions.
 Both roles can change Pass Key 1 and Pass Key 2 in Settings → Change Pass Key. RM default keys show the keypad with a setup notice; Compliance Officer default keys retain their standalone setup warning.
-Client sidebar → Submissions → Submitted Documents keeps the heading/description/search/filter but
+Client sidebar → Submissions → Submitted Documents is mounted only at lifecycle `completed`
+through the same live status gate as Submitted Information. It keeps the heading/description/search/filter but
 shows document choices and count/storage summary directly on the page, without a client table or
 Review modal/pass key. Name, Type, Size and Upload Date filters operate on those choices. Clicking
 an available document opens the shared viewer; Back/Close returns to the page with search,
@@ -2294,7 +2352,7 @@ selection and focus retained. It loads only `/api/client-documents/mine` for the
 with clear empty/unavailable/error/retry states; it never requests the staff list. Rendered
 choices, errors and dialogs are tied to the current role/company/account identity, and inactive
 loads cannot replace a later account’s results. Client uploads remain available in Phase 6,
-alongside the saved form fields above. Client read/list/HEAD/range/download access permits ongoing,
+alongside the saved form fields above. The shared form/upload API read/list/HEAD/range/download access permits ongoing,
 IM verification, Compliance verification and completed onboarding; upload changes require an ongoing, unsubmitted form. Submitted answers use the protected amendment flow.
 Staff authorized reads retain their scoped access.
 
@@ -2336,6 +2394,11 @@ In Progress stays teal and Under Review stays rose across roles and pages. `tone
 the fallback for non-status labels; teal/mint map to green, purple to violet, orange to
 amber and gray to slate. Keep phase labels/percentages slate; do not add role-specific
 badge color overrides.
+The six requested dark-mode lifecycle pills (In progress, Cancelled, On hold, Completed,
+Under review and Approval pending) share ModalKit's dark fills/text through the exact
+paint overrides in `dashboard-dark-tables.css`. Keep `client-status-badge` on the shared
+inline badge so the same colours work when rendered outside a table. The overrides are
+scoped to `html[data-dashboard-theme="dark"]`; light-mode paint remains unchanged.
 
 ### 9a. Modal kit (`dashboardshell/pages/modalkit/`)
 `ModalKit.js` (read its header comment for the design rules), `modalkit.css`, `Icon.js` (stroke icon set — add icons here). Components: `ModalShell` (props `icon|avatar, title, badges, subtitle, onClose, footer, size sm|md|lg, as/wrapperProps` for forms, `iconTone`, `headerActions`, `overlayClassName`), `ModalSection`, `ModalGrid`, `DetailList/DetailRow`, `Stat`, `StatusPill` + `STATUS_TONES`, `ModalButton`, `ModalField/ModalInput/ModalSelect/ModalTextarea/ModalPasswordInput` (these now forward `required` to the native element), `CopyButton`, `initialsOf`. Escape closes, body scroll is locked, backdrop is blurred.
@@ -2373,6 +2436,22 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 29 Dec 2026 — Restrict client submitted pages to completed onboarding
+- Submitted Information and Submitted Documents reuse Onboarding's On hold/Cancelled
+  status panels and remain closed throughout IM/Compliance review and other incomplete
+  states. Private child views are never mounted while closed; live status updates remove
+  open viewers. Completed clients retain the existing information/document screens.
+- Preserve normal Onboarding/Phase 6 and staff access. Update Help/User Guide/translations,
+  completed screenshot fixtures and browser regression coverage. Verification is recorded
+  in the latest handoff above.
+
+### 29 Dec 2026 — Finish six dark-mode status pill colours
+- Match table/accordion status fills and text to the existing dark ModalKit tones for
+  In progress, Cancelled, On hold, Completed, Under review and Approval pending. Extend
+  these overrides to standalone shared badges through `client-status-badge`.
+- Preserve light colours, other statuses, pill sizing and layout. Full-source ESLint
+  and an isolated production build pass; browser verification is recorded above.
 
 ### 23 Dec 2026 — IM/compliance verification stages, Records and client status panels
 
@@ -3757,7 +3836,7 @@ treating historical work as uncommitted.
   `vercel.json`. Higher cleanup volumes need more frequent bounded runs. Google variables are local;
   hosting environment, OAuth publishing policy and deployed large-file behavior need verification.
 - Subsection completion is tracked independently. Before final submission, editing an earlier answer invalidates affected later completion while preserving its saved answers. Final submission seals the form for verification.
-- Client submission **Edit** opens saved phases before/after final submission. Submitted changes validate all phases and atomically update the PDF before returning to Awaiting verification; supporting uploads remain read-only. Automated Investment Manager notification generation remains deferred; Contact Investment Manager opens an email compose window.
+- Completed clients can use submitted information **Edit** to open saved phases. Submitted changes validate all phases and atomically update the PDF before returning to IM verification, which closes both submitted pages until completion again; supporting uploads remain read-only. Automated Investment Manager notification generation remains deferred; Contact Investment Manager opens an email compose window.
 - Only `individual` onboarding exists; joint/corporate/trust show "coming soon".
 - The generic row-details modal and Logs filters still use the old look (§9a). Compliance Officer and Investment Manager Notifications now share a recorded-activity table with persisted per-account Read/Unread state; separate message generation, inbox delivery and push notifications are still absent.
 - Scheduled emails need the external cron (§8) — without it they are only sent when someone loads the client list. Not deployed yet.
@@ -3792,7 +3871,15 @@ treating historical work as uncommitted.
   Playwright/sharp `NODE_PATH`, then `node scripts/user-guide/generate-client-screenshots.cjs`.
   Client fixtures intercept all API requests, including document tabs; generated client images are
   served from `OUT` so guide screenshots can include earlier captures before copying to the preview.
+  Onboarding/upload captures retain their draft persona; the two submitted-page captures use a
+  validated completed persona so they pass the current lifecycle gate.
   Run `node scripts/check-client-user-guide.cjs` and `node scripts/check-localization.cjs` afterward.
+- Client submitted-page access: isolated localhost preview `BASE` (never port 3000), external
+  Playwright `NODE_PATH`, then `node scripts/check-client-submission-access-browser.cjs`.
+  It checks blocked notices, direct URLs, completed information/documents, live viewer removal
+  and initial status loading with invented, strictly intercepted data. The existing
+  `BROWSER_SCOPE=client node scripts/check-onboarding-verification-browser.cjs` also covers
+  form amendments, PDF retries/history, re-verification and mobile modal/status layouts.
 - Report-only screenshots: `ROLE=rm` or `ROLE=supervisor`, preview `BASE` and dummy
   `GUIDE_JWT_SECRET`, then run `node scripts/user-guide/generate-client-report-screenshots.cjs`
   with external Playwright/sharp `NODE_PATH`. Report endpoint regression checks:

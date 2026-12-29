@@ -175,16 +175,16 @@
     "Välj Redigera i ett fasfönster för att uppdatera sparade svar. Kontakta investeringsförvaltare öppnar e-postprogrammet.",
     "Kaydedilmiş yanıtları güncellemek için aşama penceresinde Düzenle seçeneğini seçin. Yatırım Yöneticisiyle İletişime Geç e-posta uygulamanızı açar."
   ],
-  "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to IM verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.": [
-    "Nach der endgültigen Einreichung bleiben Uploads schreibgeschützt und eingereichte Unterlagen lesbar. Sie können Antworten bearbeiten; gespeicherte Änderungen setzen den Status auf IM-Prüfung zurück, während frühere Abschlussberichte erhalten bleiben. Pausiert oder Storniert sperrt den Zugriff; wenden Sie sich an Ihren Investmentmanager.",
-    "Après l’envoi final, les fichiers restent en lecture seule et les informations soumises consultables. Vous pouvez modifier les réponses ; les changements enregistrés rétablissent Vérification du gestionnaire d’investissement et les rapports finaux précédents sont conservés. En attente ou Annulé bloque l’accès ; contactez votre gestionnaire d’investissement.",
-    "Tras el envío final, los archivos siguen siendo de solo lectura y los registros enviados pueden consultarse. Puede editar las respuestas; los cambios guardados devuelven el estado a Verificación del gestor de inversiones y conservan los informes finales anteriores. En espera o Cancelado bloquea el acceso; contacte con su gestor de inversiones.",
-    "Dopo l’invio finale, i file restano di sola lettura e i dati inviati consultabili. Puoi modificare le risposte; le modifiche salvate ripristinano Verifica del gestore degli investimenti, conservando i precedenti rapporti finali. In sospeso o Annullato blocca l’accesso; contatta il gestore degli investimenti per assistenza.",
-    "Po ostatecznym przesłaniu pliki pozostają tylko do odczytu, a przesłane dane można przeglądać. Możesz edytować odpowiedzi; zapisane zmiany przywracają status Weryfikacja zarządzającego inwestycjami, zachowując poprzednie raporty końcowe. Wstrzymane lub Anulowane blokuje dostęp; poproś zarządzającego inwestycjami o pomoc.",
-    "Na de definitieve indiening blijven uploads alleen-lezen en ingediende gegevens zichtbaar. U kunt antwoorden bewerken; opgeslagen wijzigingen herstellen Verificatie door de beleggingsbeheerder en eerdere definitieve rapporten blijven bewaard. In de wacht of Geannuleerd blokkeert de toegang; vraag uw beleggingsbeheerder om hulp.",
-    "Após a submissão final, os ficheiros permanecem apenas de leitura e os registos submetidos podem ser consultados. Pode editar respostas; as alterações guardadas repõem Verificação pelo gestor de investimentos e os relatórios finais anteriores são preservados. Em espera ou Cancelado bloqueia o acesso; contacte o gestor de investimentos.",
-    "Efter slutlig inlämning är uppladdningar skrivskyddade och inskickade uppgifter kan läsas. Du kan redigera svar; sparade ändringar återställer Verifiering av investeringsförvaltaren och tidigare slutrapporter bevaras. Pausad eller Avbruten blockerar åtkomsten; kontakta din investeringsförvaltare för hjälp.",
-    "Son gönderimden sonra yüklemeler salt okunur kalır ve gönderilmiş kayıtlar görüntülenebilir. Yanıtları düzenleyebilirsiniz; kaydedilen değişiklikler durumu Yatırım yöneticisi doğrulaması olarak değiştirir ve önceki nihai raporlar korunur. Beklemede veya İptal edildi erişimi engeller; yatırım yöneticinizden yardım isteyin."
+  "Only Completed clients can open Submitted Information and Submitted Documents. On hold and Cancelled show the same notice as Onboarding; IM and Compliance verification show review notices. Saving edited answers returns onboarding to IM verification and closes both pages until onboarding is complete again. Previous final reports remain saved; uploads remain read-only.": [
+    "Nur Kunden mit dem Status Abgeschlossen können Eingereichte Informationen und Eingereichte Dokumente öffnen. Pausiert und Storniert zeigen denselben Hinweis wie Onboarding; IM-Prüfung und Compliance-Prüfung zeigen Prüfungshinweise. Das Speichern geänderter Antworten setzt das Onboarding auf IM-Prüfung zurück und sperrt beide Seiten bis zum erneuten Abschluss. Frühere Abschlussberichte bleiben gespeichert; Uploads bleiben schreibgeschützt.",
+    "Seuls les clients au statut Terminé peuvent ouvrir Informations soumises et Documents soumis. En attente et Annulé affichent le même message que l’intégration ; les vérifications du gestionnaire d’investissement et de la conformité affichent des avis d’examen. Enregistrer des réponses modifiées relance la vérification du gestionnaire et ferme les deux pages jusqu’à la fin de l’intégration. Les rapports finaux précédents sont conservés ; les fichiers restent en lecture seule.",
+    "Solo los clientes con estado Completado pueden abrir Información enviada y Documentos enviados. En espera y Cancelado muestran el mismo aviso que Incorporación; las verificaciones del gestor de inversiones y de cumplimiento muestran avisos de revisión. Guardar respuestas modificadas devuelve la incorporación a la verificación del gestor y cierra ambas páginas hasta que vuelva a completarse. Los informes finales anteriores se conservan; los archivos siguen siendo de solo lectura.",
+    "Solo i clienti con stato Completato possono aprire Informazioni inviate e Documenti inviati. In sospeso e Annullato mostrano lo stesso avviso di Onboarding; le verifiche del gestore degli investimenti e della conformità mostrano avvisi di revisione. Salvare risposte modificate riporta l’onboarding alla verifica del gestore e chiude entrambe le pagine fino al nuovo completamento. I rapporti finali precedenti restano salvati; i file rimangono di sola lettura.",
+    "Tylko klienci ze statusem Ukończone mogą otworzyć Przesłane informacje i Przesłane dokumenty. Wstrzymane i Anulowane wyświetlają to samo powiadomienie co Wdrożenie; weryfikacja przez zarządzającego inwestycjami i weryfikacja zgodności wyświetlają powiadomienia o przeglądzie. Zapisanie zmienionych odpowiedzi przywraca weryfikację przez zarządzającego i zamyka obie strony do ponownego ukończenia wdrożenia. Poprzednie raporty końcowe pozostają zapisane; pliki są tylko do odczytu.",
+    "Alleen klanten met de status Voltooid kunnen Ingediende informatie en Ingediende documenten openen. In de wacht en Geannuleerd tonen dezelfde melding als Onboarding; verificatie door de beleggingsbeheerder en complianceverificatie tonen beoordelingsmeldingen. Gewijzigde antwoorden opslaan zet onboarding terug naar verificatie door de beleggingsbeheerder en sluit beide pagina’s totdat onboarding opnieuw is voltooid. Eerdere eindrapporten blijven bewaard; uploads blijven alleen-lezen.",
+    "Apenas clientes com o estado Concluído podem abrir Informações submetidas e Documentos submetidos. Em espera e Cancelado mostram o mesmo aviso da Integração; as verificações do gestor de investimentos e de conformidade mostram avisos de análise. Guardar respostas alteradas devolve a integração à verificação pelo gestor e fecha ambas as páginas até a integração estar novamente concluída. Os relatórios finais anteriores são preservados; os ficheiros permanecem apenas de leitura.",
+    "Endast kunder med status Slutförd kan öppna Inskickade uppgifter och Inskickade dokument. Pausad och Avbruten visar samma meddelande som Onboarding; verifiering av investeringsförvaltaren och regelefterlevnad visar granskningsmeddelanden. Att spara ändrade svar återställer onboarding till förvaltarverifiering och stänger båda sidorna tills onboarding är slutförd igen. Tidigare slutrapporter bevaras; uppladdningar förblir skrivskyddade.",
+    "Yalnızca Tamamlandı durumundaki müşteriler Gönderilen Bilgiler ve Gönderilen Belgeler sayfalarını açabilir. Beklemede ve İptal edildi, Müşteri Kabulü ile aynı bildirimi gösterir; yatırım yöneticisi ve uyum doğrulaması inceleme bildirimlerini gösterir. Değiştirilen yanıtları kaydetmek müşteri kabulünü yatırım yöneticisi doğrulamasına döndürür ve işlem yeniden tamamlanana kadar iki sayfayı da kapatır. Önceki nihai raporlar korunur; yüklemeler salt okunur kalır."
   ],
   "Save Changes updates your form and PDF together. Moving to another subsection also saves your changes. Saved changes return your onboarding to IM verification. Cancel discards unsaved changes.": [
     "Änderungen speichern aktualisiert Ihr Formular und PDF zusammen. Der Wechsel zu einem anderen Unterabschnitt speichert Ihre Änderungen ebenfalls. Gespeicherte Änderungen setzen Ihr Onboarding auf IM-Prüfung zurück. Abbrechen verwirft ungespeicherte Änderungen.",
@@ -207,5 +207,38 @@
     "A sua integração está concluída.",
     "Din onboarding är slutförd.",
     "Müşteri kabulünüz tamamlandı."
+  ],
+  "Submitted Information becomes available after onboarding is complete. Continue saving and completing draft answers in Onboarding; Phase 6 uploads remain available while onboarding is in progress.": [
+    "Eingereichte Informationen werden nach Abschluss des Onboardings verfügbar. Speichern und vervollständigen Sie Ihre Antwortentwürfe weiterhin unter Onboarding; Uploads in Phase 6 bleiben während des laufenden Onboardings verfügbar.",
+    "Informations soumises devient accessible une fois l’intégration terminée. Continuez à enregistrer et compléter vos réponses provisoires dans Intégration ; les téléversements de la phase 6 restent disponibles pendant l’intégration.",
+    "Información enviada estará disponible cuando se complete la incorporación. Continúe guardando y completando las respuestas en borrador en Incorporación; los archivos de la fase 6 pueden seguir cargándose mientras la incorporación esté en curso.",
+    "Informazioni inviate diventa disponibile al completamento dell’onboarding. Continua a salvare e completare le risposte in bozza in Onboarding; i caricamenti della fase 6 restano disponibili durante l’onboarding.",
+    "Przesłane informacje są dostępne po ukończeniu wdrożenia. Nadal zapisuj i uzupełniaj wersje robocze odpowiedzi w sekcji Wdrożenie; przesyłanie plików w etapie 6 pozostaje dostępne podczas wdrożenia.",
+    "Ingediende informatie wordt beschikbaar zodra onboarding is voltooid. Blijf conceptantwoorden opslaan en afronden in Onboarding; uploads in fase 6 blijven beschikbaar zolang onboarding bezig is.",
+    "Informações submetidas fica disponível após a conclusão da integração. Continue a guardar e completar rascunhos de respostas em Integração; os carregamentos da fase 6 permanecem disponíveis enquanto a integração estiver em curso.",
+    "Inskickade uppgifter blir tillgängliga när onboarding är slutförd. Fortsätt spara och fylla i utkast till svar i Onboarding; uppladdningar i fas 6 förblir tillgängliga medan onboarding pågår.",
+    "Gönderilen Bilgiler, müşteri kabulü tamamlandığında kullanılabilir. Müşteri Kabulü bölümünde taslak yanıtları kaydetmeye ve tamamlamaya devam edin; müşteri kabulü devam ederken 6. aşamada dosya yükleyebilirsiniz."
+  ],
+  "Onboarding not complete": [
+    "Onboarding noch nicht abgeschlossen",
+    "Intégration non terminée",
+    "Incorporación no completada",
+    "Onboarding non completato",
+    "Wdrożenie nie zostało ukończone",
+    "Onboarding nog niet voltooid",
+    "Integração não concluída",
+    "Onboarding inte slutförd",
+    "Müşteri kabulü tamamlanmadı"
+  ],
+  "Your submitted information and documents will be available once your onboarding is complete.": [
+    "Ihre eingereichten Informationen und Dokumente sind verfügbar, sobald Ihr Onboarding abgeschlossen ist.",
+    "Vos informations et documents soumis seront disponibles une fois votre intégration terminée.",
+    "Su información y documentos enviados estarán disponibles cuando se complete su incorporación.",
+    "Le informazioni e i documenti inviati saranno disponibili al completamento dell’onboarding.",
+    "Twoje przesłane informacje i dokumenty będą dostępne po ukończeniu wdrożenia.",
+    "Uw ingediende informatie en documenten zijn beschikbaar zodra uw onboarding is voltooid.",
+    "As suas informações e documentos submetidos estarão disponíveis quando a sua integração estiver concluída.",
+    "Dina inskickade uppgifter och dokument blir tillgängliga när din onboarding är slutförd.",
+    "Gönderdiğiniz bilgiler ve belgeler, müşteri kabulünüz tamamlandığında kullanılabilir olacak."
   ]
 }

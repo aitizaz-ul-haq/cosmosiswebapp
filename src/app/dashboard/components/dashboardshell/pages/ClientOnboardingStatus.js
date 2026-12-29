@@ -27,6 +27,11 @@ const STATUS_CONTENT = {
   },
 };
 
+const COMPLETION_REQUIRED_CONTENT = {
+  tone: "im", icon: "hourglass", title: "Onboarding not complete",
+  message: "Your submitted information and documents will be available once your onboarding is complete.",
+};
+
 export const hasOnboardingStatusPanel = (status) => Boolean(STATUS_CONTENT[status === "awaiting_verification" ? "im_verification" : status]);
 
 function StatusIcon({ name }) {
@@ -40,10 +45,10 @@ function StatusIcon({ name }) {
 }
 
 // Blocked clients receive only a progress outline, never their form answers or uploads.
-function ProgressPreview({ onboarding }) {
+function ProgressPreview({ onboarding, title }) {
   const completed = new Set((onboarding?.completedSteps || []).map(Number));
   return <div className="client-onboarding-status-preview">
-    <h1><UiText text="Client Onboarding" /></h1>
+    <h1><UiText text={title} /></h1>
     <div className="client-onboarding-status-preview-card">
       <h2><UiText text="Onboarding Progress" /></h2>
       <div className="client-onboarding-status-preview-phases">
@@ -56,8 +61,9 @@ function ProgressPreview({ onboarding }) {
   </div>;
 }
 
-export default function ClientOnboardingStatus({ status, assignedRm, onboarding, children }) {
-  const content = STATUS_CONTENT[status === "awaiting_verification" ? "im_verification" : status];
+export default function ClientOnboardingStatus({ status, assignedRm, onboarding, children, pageTitle = "Client Onboarding", completionRequired = false }) {
+  const content = STATUS_CONTENT[status === "awaiting_verification" ? "im_verification" : status]
+    || (completionRequired ? COMPLETION_REQUIRED_CONTENT : null);
   if (!content) return children || null;
   const email = assignedRm?.email?.trim();
   const contact = email && /^[^\s@]+@[^\s@]+$/.test(email)
@@ -65,7 +71,7 @@ export default function ClientOnboardingStatus({ status, assignedRm, onboarding,
 
   return <section className={`client-onboarding-status client-onboarding-status--${content.tone}`}>
     <div className="client-onboarding-status-background" aria-hidden="true" inert="">
-      {children || <ProgressPreview onboarding={onboarding} />}
+      {children || <ProgressPreview onboarding={onboarding} title={pageTitle} />}
     </div>
     <div className="client-onboarding-status-foreground">
       <div className="client-onboarding-status-panel" role="status" aria-live="polite" aria-atomic="true">

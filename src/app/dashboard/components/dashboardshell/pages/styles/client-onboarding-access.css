@@ -6,7 +6,7 @@
 .client-onboarding-access-actions a { text-decoration: none; }
 html[data-dashboard-theme="dark"] .client-onboarding-access-card { background: var(--dm-surface); border-color: var(--dm-border); color: var(--dm-text); }
 
-/* The status notice covers only the onboarding page; dashboard navigation stays available. */
+/* Status notices cover the current client page; dashboard navigation stays available. */
 .client-onboarding-status {
   --onboarding-status-accent: #16865d;
   --onboarding-status-soft: #e8f7ef;

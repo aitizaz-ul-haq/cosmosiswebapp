@@ -149,13 +149,13 @@ export const clientUserGuideTopics = [
     steps: [...phaseOpen(1), step("phase-navigation", phaseLimit),
       step("documents-uploaded", "Your saved answers, subsection completion and phase progress are shared with your Investment Manager and Compliance Officer."),
       step("docs-list", "Complete onboarding submits all six phases and creates Filled Onboarding Form.pdf in Submitted Documents."),
-      step("submissions-list", "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to IM verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.")],
+      step("submissions-list", "Only Completed clients can open Submitted Information and Submitted Documents. On hold and Cancelled show the same notice as Onboarding; IM and Compliance verification show review notices. Saving edited answers returns onboarding to IM verification and closes both pages until onboarding is complete again. Previous final reports remain saved; uploads remain read-only.")],
   },
   {
     id: "submissions-view", title: "How to view your phase submissions", section: SECTIONS.submissions, tone: "blue", featured: true, tag: "View Submissions",
     keywords: ["view", "phase", "completed", "date", "progress", "details", "submitted"],
     steps: [...submissions, step("submissions-list", "The list shows phase number, name, completion date when present, progress and View. No staff pass key is required for your own Submitted Information."),
-      step("submission-view", "Only saved subsections appear here, including drafts. Completion dates appear only after validation and completion; blank forms do not create submission rows.")],
+      step("submission-view", "Submitted Information becomes available after onboarding is complete. Continue saving and completing draft answers in Onboarding; Phase 6 uploads remain available while onboarding is in progress.")],
   },
   {
     id: "submissions-search", title: "How to search your phase submissions", section: SECTIONS.submissions, tone: "blue",
@@ -167,7 +167,7 @@ export const clientUserGuideTopics = [
     keywords: ["edit", "notify", "send", "manager", "button", "not working", "sample"],
     steps: [...submissions, step("submission-actions", "Choose Edit in a phase window to update saved answers. Contact Investment Manager opens your email app."),
       step("contact-manager", "Save Changes updates your form and PDF together. Moving to another subsection also saves your changes. Saved changes return your onboarding to IM verification. Cancel discards unsaved changes."),
-      step("submissions-list", "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to IM verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.")],
+      step("submissions-list", "Only Completed clients can open Submitted Information and Submitted Documents. On hold and Cancelled show the same notice as Onboarding; IM and Compliance verification show review notices. Saving edited answers returns onboarding to IM verification and closes both pages until onboarding is complete again. Previous final reports remain saved; uploads remain read-only.")],
   },
   {
     id: "documents-storage", title: "How to review your document storage", section: SECTIONS.documents, tone: "blue",

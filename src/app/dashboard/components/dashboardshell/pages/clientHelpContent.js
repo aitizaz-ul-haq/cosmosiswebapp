@@ -107,13 +107,13 @@ export const clientHelpSections = [
         title: "Search your phase submissions",
         action: "Use All Fields, Phase number, Phase name or Status in the search dropdown. Type a phase number, name or status to narrow the list; clear the search text to restore it.",
         data: "Your phase number and name, completion time when shown, subsection progress and View action. Status search accepts Completed or In progress.",
-        note: "Only saved subsections appear here, including drafts. Completion dates appear only after validation and completion; blank forms do not create submission rows.",
+        note: "Submitted Information becomes available after onboarding is complete. Continue saving and completing draft answers in Onboarding; Phase 6 uploads remain available while onboarding is in progress.",
       },
       {
         title: "View phase information window",
         action: "Choose View next to a phase to read its available subsections. Choose Close, the X or Escape to return to Submitted Information.",
         data: "Your name, phase number, phase name, exact saved answers and each subsection's save time and completion status.",
-        note: "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to IM verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.",
+        note: "Only Completed clients can open Submitted Information and Submitted Documents. On hold and Cancelled show the same notice as Onboarding; IM and Compliance verification show review notices. Saving edited answers returns onboarding to IM verification and closes both pages until onboarding is complete again. Previous final reports remain saved; uploads remain read-only.",
       },
       {
         title: "Edit saved answers and contact your manager",
@@ -130,7 +130,7 @@ export const clientHelpSections = [
         title: "Browse your document storage",
         action: "Expand Submissions in the sidebar and choose Submitted Documents. Search the document choices by Name, Type, Size or Upload Date. Clear the search to restore all choices. If loading fails, choose Retry.",
         data: "Your saved uploads and Filled Onboarding Form.pdf appear here with their document count and storage usage. The PDF is created after final submission.",
-        note: "After final submission, uploads remain read-only and submitted records stay viewable. You can edit answers; saved changes return onboarding to IM verification, while previous final reports remain saved. On hold or Cancelled status blocks access; contact your Investment Manager for help.",
+        note: "Only Completed clients can open Submitted Information and Submitted Documents. On hold and Cancelled show the same notice as Onboarding; IM and Compliance verification show review notices. Saving edited answers returns onboarding to IM verification and closes both pages until onboarding is complete again. Previous final reports remain saved; uploads remain read-only.",
       },
       {
         title: "Review Documents on the page",

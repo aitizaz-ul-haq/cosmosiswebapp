@@ -6,12 +6,15 @@ import { blockedOnboardingResponse, clientOnboardingBlocked } from "@/lib/client
 import ClientOnboardingStatus, { hasOnboardingStatusPanel } from "./ClientOnboardingStatus";
 import "./styles/client-onboarding-access.css";
 
-export default function ClientOnboardingGate({ enabled, title, children, requireEditable = false, onboardingPage = false }) {
+export default function ClientOnboardingGate({ enabled, title, children, requireEditable = false, requireCompleted = false, onboardingPage = false }) {
   const { loading, status, assignedRm, onboarding, error, refresh } = useClientOnboardingAccess();
+  if (enabled && requireCompleted && status && status !== "completed") return <ClientOnboardingStatus
+    status={status} assignedRm={assignedRm} onboarding={onboarding} pageTitle={title} completionRequired
+  />;
   if (enabled && onboardingPage && hasOnboardingStatusPanel(status)) return <ClientOnboardingStatus status={status} assignedRm={assignedRm} onboarding={onboarding}>
     {!clientOnboardingBlocked(status) ? children : null}
   </ClientOnboardingStatus>;
-  if (!enabled || (!clientOnboardingBlocked(status) && (!requireEditable || status === "ongoing"))) return children;
+  if (!enabled || (!clientOnboardingBlocked(status) && (!requireEditable || status === "ongoing") && (!requireCompleted || status === "completed"))) return children;
   const email = assignedRm?.email;
   const contact = typeof email === "string" && email.includes("@") && !/[\r\n]/.test(email)
     ? `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Onboarding status enquiry")}` : null;
@@ -20,7 +23,7 @@ export default function ClientOnboardingGate({ enabled, title, children, require
     <div className="client-onboarding-access-card" role="status" aria-live="polite">
       <p><UiText text={loading ? "Checking your onboarding status…" : !status && error ? error : blockedOnboardingResponse(status).error} /></p>
       {!loading && <div className="client-onboarding-access-actions">
-        {["awaiting_verification", "im_verification", "compliance_verification", "completed"].includes(status) && <>
+        {status === "completed" && <>
           <a href="/dashboard?menu=submissions" className="dash-action-btn dash-btn-neutral"><UiText text="View submitted information" /></a>
           <a href="/dashboard?menu=documents" className="dash-action-btn dash-btn-neutral"><UiText text="View submitted documents" /></a>
         </>}

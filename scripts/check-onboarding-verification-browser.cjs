@@ -183,7 +183,11 @@ async function harness(browser, pdf, kind = "manager", { theme = "light", mobile
     if (method === "GET" && /^\/api\/client-documents\/file\/[a-f\d]{24}$/.test(pathname)) return route.fulfill({ status: 200, contentType: "text/plain", body: "Invented supporting document contents for verification review." });
     if (method === "GET" && pathname === "/api/clients/me") return json(route, { ...state.details(), profile: { ...state.profile, onboardingForms: undefined } });
     if (method === "GET" && pathname === "/api/client-documents/mine") {
-      const documents = state.details().uploads;
+      // The own-documents API includes an explicit safe preview type; onboarding
+      // form upload descriptors omit it, so add it to the reused text fixtures.
+      const documents = state.details().uploads.map(document => ({ ...document,
+        previewType: document.mimeType === "text/plain" ? "text" : document.previewType,
+      }));
       return json(route, { success: true, documents, documentCount: documents.length, knownSizeBytes: 1044, totalSizeBytes: 1044, unknownSizeCount: 0, canUpload: false });
     }
     state.unexpected.push(`${method} ${pathname}`);
@@ -474,7 +478,7 @@ async function clientChecks(browser, pdf) {
   const currentBinding = () => clone(state.profile.onboardingForms.completedSnapshot.filledFormDocument);
   const savedNotes = () => state.details().forms["6"].answers["docs.notes"];
   const marker = "BROWSER_SAVED_PDF_NOTES_20261221";
-  let beforeFailedSave, beforeBinding, beforeRevision;
+  let beforeFailedSave, beforeBinding, beforeRevision, beforeCompletedPreview;
   try {
     await check("Submitted client sees centered IM verification, a green hourglass and a usable contact link above a blurred inert page", async () => {
       await go("onboarding");
@@ -494,7 +498,9 @@ async function clientChecks(browser, pdf) {
       assert.equal(await form().locator('input[type="file"]:not([disabled])').count(), 0);
       await form().getByRole("button", { name: "Cancel", exact: true }).click();
     });
-    await check("Submitted client retains six phase viewers and Edit returns to the matching saved form", async () => {
+    await check("Completed client retains six phase viewers and Edit returns to the matching saved form", async () => {
+      beforeCompletedPreview = clone(state.profile);
+      state.complete({ requestId: "10000000-0000-4000-8000-000000000006", revision: state.profile.onboardingForms.revision, remarks: FINAL_REMARKS });
       await go("submissions"); await page.locator(".sub-list .sub-phase").nth(5).waitFor();
       assert.equal(await page.locator(".sub-list .sub-phase").count(), 6);
       await page.locator(".sub-list .sub-phase").nth(5).getByRole("button", { name: "View", exact: true }).click();
@@ -502,7 +508,7 @@ async function clientChecks(browser, pdf) {
       await notes().waitFor();assert.equal(await notes().inputValue(), savedNotes());
       await form().getByRole("button", { name: "Cancel", exact: true }).click();
     });
-    await check("Submitted client lists own documents and opens the private filled onboarding PDF", async () => {
+    await check("Completed client lists own documents and opens the private filled onboarding PDF", async () => {
       await go("documents");
       await page.locator(".submitted-documents-option").filter({ hasText: "Filled Onboarding Form.pdf" }).waitFor();
       await page.locator(".submitted-documents-option").filter({ hasText: "Filled Onboarding Form.pdf" }).click();
@@ -510,6 +516,7 @@ async function clientChecks(browser, pdf) {
       assert.equal(await docModal(page).getByRole("link", { name: "Open Document in New Tab" }).getAttribute("href"), `/api/client-onboarding/pdf?profileId=${ids.profile}`);
       await page.keyboard.press("Escape");
       assert.equal(state.requests.filter(request => /^(POST|PATCH|PUT|DELETE) \/api\/(client-onboarding|client-documents)/.test(request)).length, 0);
+      state.profile = beforeCompletedPreview;
     });
     await check("Editing submitted Phase 6 Notes does not autosave and Cancel discards the unsaved draft", async () => {
       await openNotes();const original = savedNotes(), binding = currentBinding(), revision = state.profile.onboardingForms.revision;
@@ -542,10 +549,16 @@ async function clientChecks(browser, pdf) {
       assert.equal(createHash("sha256").update(generated).digest("hex"), binding.sha256);
       const extracted = execFileSync("pdftotext", ["-", "-"], { input: generated, encoding: "utf8" });
       assert(extracted.replace(/\s/g, "").includes(marker), "Saved PDF must contain the newly committed Notes value, including wrapped text");
+      await go("documents");
+      await page.locator(".client-onboarding-status-panel").getByRole("heading", { name: "IM verification", exact: true }).waitFor();
+      assert.equal(await page.locator(".submitted-documents-option").count(), 0, "Amended documents wait for fresh verification");
+      const awaitingReview = clone(state.profile);
+      state.complete({ requestId: "10000000-0000-4000-8000-000000000007", revision: state.profile.onboardingForms.revision, remarks: FINAL_REMARKS });
       await go("documents");await page.locator(".submitted-documents-option").filter({ hasText: "Filled Onboarding Form.pdf" }).click();
       await docModal(page).locator("iframe").waitFor();
       await eventually(() => state.pdfReads.some(read => read.pdfId === binding.id), "The current document viewer must read the newly bound PDF");
       await page.keyboard.press("Escape");
+      state.profile = awaitingReview;
     });
     await check("Completed client amendments return to IM verification while retaining the original final report and PDF", async () => {
       state.complete({ requestId: "10000000-0000-4000-8000-000000000001", revision: state.profile.onboardingForms.revision, remarks: FINAL_REMARKS });
@@ -559,7 +572,13 @@ async function clientChecks(browser, pdf) {
       assert.notEqual(currentBinding().id, originalPdf.id);assert(state.pdfs.has(originalPdf.id));
       await page.locator(".client-onboarding-status-panel").getByRole("heading", { name: "IM verification", exact: true }).waitFor();
     });
-    await check("Amended client information stays viewable and submitted document uploads remain sealed", async () => {
+    await check("Amended clients wait for fresh verification before submitted data becomes viewable again", async () => {
+      for (const menu of ["submissions", "documents"]) {
+        await go(menu);
+        await page.locator(".client-onboarding-status-panel").getByRole("heading", { name: "IM verification", exact: true }).waitFor();
+        assert.equal(await page.locator(".sub-list, .submitted-documents-option").count(), 0);
+      }
+      state.complete({ requestId: "10000000-0000-4000-8000-000000000008", revision: state.profile.onboardingForms.revision, remarks: FINAL_REMARKS });
       await go("submissions"); await page.locator(".sub-list .sub-phase").nth(5).waitFor();
       assert.equal(await page.locator(".sub-list .sub-phase").count(), 6);
       await page.locator(".sub-list .sub-phase").nth(5).getByRole("button", { name: "View", exact: true }).click();

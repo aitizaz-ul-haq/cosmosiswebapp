@@ -260,7 +260,7 @@ function Dashboard() {
     >
       {/* 🔒 Tracks every button/menu interaction in the dashboard for the audit log */}
       <ActionLogger context="dashboard" />
-      <ClientOnboardingGate onboardingPage={visibleMenu === "onboarding"} enabled={user.role === "client" && ["onboarding", "submissions", "documents"].includes(visibleMenu)} title={visibleMenu === "onboarding" ? "Client Onboarding" : visibleMenu === "documents" ? "Submitted Documents" : "Submitted Information"}>
+      <ClientOnboardingGate onboardingPage={visibleMenu === "onboarding"} requireCompleted={["submissions", "documents"].includes(visibleMenu)} enabled={user.role === "client" && ["onboarding", "submissions", "documents"].includes(visibleMenu)} title={visibleMenu === "onboarding" ? "Client Onboarding" : visibleMenu === "documents" ? "Submitted Documents" : "Submitted Information"}>
         {awaitingTeamLink ? <p><UiText text="Loading..." /></p> : getPageMap(user.role, navigate, teams, selectedProfileId)[visibleMenu] || <div><UiText text="Welcome" /> {getRoleLabel(user.role)}!</div>}
       </ClientOnboardingGate>
     </DashboardShell>

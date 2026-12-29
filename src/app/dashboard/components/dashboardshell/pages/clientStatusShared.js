@@ -99,6 +99,7 @@ export function ClientStatusBadge({ status }) {
   const c = STATUS_COLORS[value] || STATUS_COLORS.ongoing;
   return (
     <span
+      className="client-status-badge"
       style={{
         display: "inline-block",
         textAlign: "center",

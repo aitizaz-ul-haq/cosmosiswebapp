@@ -240,6 +240,18 @@ async function generate() {
     }
     }
 
+    // The submitted pages open only after both reviews are complete. Keep the
+    // normal in-progress persona above for onboarding and Phase 6 upload shots.
+    if (wanted("submissions") || wanted("documents")) {
+      state.documents = structuredClone(fx.reviewDocuments);
+      state.profile = fx.profileAtPhase(7, state.documents);
+      state.profile.status = "completed";
+      state.profile.onboarding.status = "approved";
+      state.profile.onboarding.approvedAt = fx.NOW.toISOString();
+      state.canUpload = false;
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    }
+
     if (wanted("submissions")) {
     await menu(page, "Dashboard");
     await menu(page, "Submissions");
