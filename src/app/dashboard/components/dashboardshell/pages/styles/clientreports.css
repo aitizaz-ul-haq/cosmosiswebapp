@@ -16,8 +16,8 @@
 .client-report-muted, .client-report-empty { color: #6d7692; font-size: 13px; line-height: 1.65; }
 .client-report-error { color: #c13737; font-size: 13px; line-height: 1.65; }
 .client-report-saved { display: flex; align-items: center; gap: 8px; color: #14896c; }
-.client-report-history .management-table-heading h1 { font-size: 22px; }
-.client-report-history .management-table-heading { margin-bottom: 16px; }
+.client-report-reader-summary { color: var(--mk-slate); font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
+.client-report-history .client-report-reader-title { margin: 0 0 22px; }
 html[data-dashboard-theme="dark"] .client-report-phases li.is-complete { color: #6ce4bb; background: rgba(44, 170, 133, .16); }
 html[data-dashboard-theme="dark"] .client-report-phases li.is-remaining { color: #ffadad; background: rgba(216, 83, 94, .17); }
 html[data-dashboard-theme="dark"] .client-report-muted,

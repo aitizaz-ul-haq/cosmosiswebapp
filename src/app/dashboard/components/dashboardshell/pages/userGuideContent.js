@@ -98,10 +98,12 @@ export const userGuideTopics = [
     keywords: ["records", "completed", "onboarded", "information", "documents", "final report"],
     steps: [
       step("records-list", "Open Records to view completed clients and their submitted information and documents."),
-      step("records-list", "Choose View information or View docs to open the client's submitted information or documents."),
-      step("records-reports", "Choose Reports in Records or Onboarding history on the Reports page to read dated IM and compliance reports from client creation through final verification."),
+      step("records-information", "In Records, choose View information or View docs to open that section in Portfolio, then enter its pass key."),
+      step("records-documents", "Information and Documents keep separate pass-key checks and respect your current data and download permissions."),
+      step("records-list", "Choose Portfolio beside a completed client to open Information, Documents and Reports in one reader."),
+      step("records-reports", "Select Reports in Portfolio to read dated IM and compliance reports from client creation through final verification."),
       step("records-reports", "Choose a report on the left to read its complete remarks on the right. The author's name, designation and recorded date and time appear below."),
-      step("records-list", "Completed clients leave Clients and Onboarding Status after final Compliance verification. Find them in Records."),
+      step("records-list", "Completed clients appear only in the Records client table after final Compliance verification."),
     ],
   },
   // ---- Investment Managers
@@ -625,10 +627,9 @@ export const userGuideTopics = [
     steps: [
       reportsSidebar,
       step("report-view", "Click View reports on the client's row."),
-      step("report-history", "Search the history by an available field to find a saved report."),
-      step("report-history", "Read the report date, Investment Manager and recorded progress."),
-      step("report-history", "Use the page controls to browse up to 10 matching reports at a time."),
-      step("report-open", "Click Open beside the report you want to read."),
+      step("report-history", "The newest report is selected first. Each title shows the saved date, Investment Manager and recorded progress."),
+      step("report-history", "Search the report list, then select a report on the left to read its saved details on the right."),
+      step("report-open", "Use Arrow Up, Arrow Down, Home or End to select another report. The list and report details scroll independently."),
     ],
   },
   {
@@ -640,11 +641,11 @@ export const userGuideTopics = [
     steps: [
       reportsSidebar,
       step("report-view", "Click View reports on the client's row."),
-      step("report-open", "Click Open beside the report you want to read."),
-      step("report-details", "Read the saved date, author, remarks, progress and phase checklist."),
-      step("report-details", "The snapshot preserves the client's recorded state when the report was saved."),
-      step("report-close", "Click Back to reports to return to history, or Close to return to the client list."),
-      step("report-details", "Saved reports cannot be edited or deleted. Uploading files and exporting PDFs are not available here."),
+      step("report-open", "Search the report list, then select a report on the left to read its saved details on the right."),
+      step("report-open", "Read the saved date, author, remarks, progress and phase checklist."),
+      step("report-open", "The snapshot preserves the client's recorded state when the report was saved."),
+      step("report-close", "Click Close to go back to the list."),
+      step("report-open", "Saved reports cannot be edited or deleted. Uploading files and exporting PDFs are not available here."),
     ],
   },
   {
@@ -657,7 +658,7 @@ export const userGuideTopics = [
       reportsSidebar,
       step("report-view", "Click View reports on the client's row."),
       step("report-contact", "Click Contact Investment Manager at the bottom right to open your email app."),
-      step("report-contact", "History contacts the assigned manager; report details contact the report's author. The client report subject is filled in."),
+      step("report-contact", "Contact Investment Manager addresses the selected report's author, or the assigned manager when no reports are saved. The client report subject is filled in."),
       step("report-contact", "Contact is available in report history, saved details and Latest report."),
       step("report-contact", "Write and send the email in your email app; it is not sent automatically. No email on file means the contact button is disabled."),
     ],
@@ -671,7 +672,7 @@ export const userGuideTopics = [
     steps: [
       reportsSidebar,
       step("report-view", "Click View reports on the client's row."),
-      step("report-open", "Click Open beside the report you want to read."),
+      step("report-open", "Search the report list, then select a report on the left to read its saved details on the right."),
       step("report-phases", "Green ticks mean Completed; red crosses mean Remaining."),
       step("report-phases", "The current phase alone does not prove completion. Non-individual onboarding progress is unavailable."),
     ],
@@ -735,9 +736,10 @@ export const userGuideTopics = [
     keywords: ["read", "mark as read", "view", "details", "alerts", "bell", "inbox", "new client", "application submitted"],
     steps: [
       notificationsSidebar,
-      step("notif-open-button", "Click Open on the notification you want to read."),
-      step("notif-modal", "Read the title, description, date and client. Opening a notification marks it as read."),
-      step("notif-close", "Click Close to go back to the list."),
+      step("notif-open-button", "Select a notification title in the left sidebar to read its complete message and recorded details on the right."),
+      step("notif-modal", "Read the title, full message, date and affected client or account. Selecting a notification saves its Read status for your account."),
+      step("notif-close", "Choose another title to continue reading."),
+      step("notif-alerts", "New notifications appear across dashboard pages as up to six translucent green and purple title alerts. Dismiss an alert with its close button; selecting its title opens that notification in the reader."),
     ],
   },
 
@@ -846,11 +848,11 @@ export const userGuideTopics = [
     steps: [
       ...keypadSteps("docs", documentsSidebar),
       step("docs-review-button", "Click Review on the client's row."),
-      step("docs-select", "Select the document you want to open."),
-      step("docs-view-doc", "Click View Doc to open the Document Viewer."),
+      step("docs-select", "Choose a document title in the left sidebar to show its preview on the right. File type, size and upload date appear below each title."),
+      step("docs-view-doc", "The viewer lists document titles and file details on the left, with the selected document preview on the right."),
       step("docs-viewer", "Look at the document in the viewer."),
-      step("docs-viewer-open", "Click Open Document to open it in a new browser tab."),
-      step("docs-viewer-back", "Click Back to Documents to return to the client's document list."),
+      step("docs-viewer-open", "Click Open Document in New Tab to open the full file in a new browser tab."),
+      step("docs-viewer-back", "Back to Documents or the viewer’s Close control returns to the client document table."),
     ],
   },
 
@@ -1060,7 +1062,7 @@ export const userGuideTopics = [
     tone: TONES.info,
     keywords: ["header", "bell", "notifications", "theme", "dark mode", "language", "flag", "settings", "gear", "buttons"],
     steps: [
-      step("header-bell", "The bell opens Notifications. A dot means you have unread ones."),
+      step("header-bell", "Click a notification preview in the bell menu to open it in Notifications."),
       step("header-theme", "The sun icon switches between light and dark mode."),
       step("header-flag", "The flag lets you choose the language."),
       step("header-gear", "The gear opens Settings."),

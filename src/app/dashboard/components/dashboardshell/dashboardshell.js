@@ -11,6 +11,8 @@ import DashboardDetailsSection from "./subcomps/dashboarddetailssection";
 import useDashboardTheme, { DashboardThemeContext } from "./useDashboardTheme";
 import { SettingsNavigationContext } from "@/app/context/SettingsNavigationContext";
 import { useTranslation } from "@/app/context/LanguageContext";
+import { DashboardNotificationsProvider } from "@/app/context/DashboardNotificationsContext";
+import { DashboardNotificationToasts } from "./DashboardNotificationAlerts";
 
 export default function DashboardShell({ config, onLogout, user, activeMenu, setActiveMenu, children }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -36,11 +38,14 @@ export default function DashboardShell({ config, onLogout, user, activeMenu, set
   return (
     <DashboardThemeContext.Provider value={themeControls}>
     <SettingsNavigationContext.Provider value={{ request: settingsRequest, openSection: openSettingsSection }}>
+    <DashboardNotificationsProvider user={user}>
     <div className={`dashboard-container${collapsed ? " sidebar-is-collapsed" : ""}`} data-role={user?.role}>
       {mobileOpen && <button type="button" className="dashboard-sidebar-backdrop" data-log-title="Close navigation" onClick={() => setMobileOpen(false)} aria-label={t("Close navigation")} />}
       <DashboardSideBarSection config={config} user={user} activeMenu={activeMenu} setActiveMenu={navigate} onLogout={onLogout} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
       <DashboardDetailsSection onLogout={onLogout} user={user} config={config} activeMenu={activeMenu} setActiveMenu={navigate} mobileOpen={mobileOpen} onOpenMobile={() => setMobileOpen(true)} theme={theme}>{children}</DashboardDetailsSection>
     </div>
+    <DashboardNotificationToasts onNavigate={navigate} />
+    </DashboardNotificationsProvider>
     </SettingsNavigationContext.Provider>
     </DashboardThemeContext.Provider>
   );

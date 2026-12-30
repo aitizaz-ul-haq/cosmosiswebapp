@@ -5,6 +5,7 @@ import { documentFilename, documentMime, validDocumentSize } from "@/lib/documen
 import { DOCUMENT_UPLOAD_HELP, MAX_DOCUMENT_BYTES } from "@/lib/documentUploadRules";
 import { normalizeClientDocuments } from "@/lib/clientDocuments";
 import { clientOnboardingEditable } from "@/lib/clientOnboardingAccess";
+import { assertInternalNotificationCapacity, createInternalNotificationEvent } from "@/lib/internalNotificationEvents";
 import { normalizeDocumentCategory } from "@/lib/storage/documentCategories";
 import { getDriveStorage, StorageError } from "@/lib/storage/googleDriveStorage";
 import { resolveDocumentPlacement, synchronizeClientDocumentPlacement } from "@/lib/storage/documentPlacement";
@@ -22,7 +23,7 @@ const UUID = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 const SHA256 = /^[a-f\d]{64}$/i;
 const MIME_BY_EXTENSION = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", txt: "text/plain" };
-const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status documents.uploads documents.history documents.driveLayoutPending onboardingForms.completedSnapshot.submittedAt";
+const PROFILE_FIELDS = "_id userId companyId companyName assignedToUserId sharedWithUserIds status documents.uploads documents.history documents.driveLayoutPending onboardingForms.completedSnapshot.submittedAt +internalNotificationEvents";
 
 export class DocumentUploadError extends Error {
   constructor(message, status = 400, code = "UPLOAD_INVALID", retryable = false, details = {}) {
@@ -322,7 +323,25 @@ async function finalizeSession(user, session) {
     mimeType: verified.mimeType, sizeBytes: session.sizeBytes, uploadedAt: new Date(), uploadId: session.uploadId,
     sha256: verified.sha256, companyId: session.companyId, clientId: session.userId, category: session.category,
     uploadedBy: session.userId, status: "uploaded", version: replacement ? version(replacement) + 1 : 1 };
-  const query = { _id: session.profileId, userId: user.id, companyId: user.companyId, status: "ongoing", "onboardingForms.completedSnapshot.submittedAt": null, "documents.uploads.uploadId": { $ne: session.uploadId } };
+  const account = await User.findOne({ _id: session.userId, companyId: session.companyId, role: "client" }).select("_id fullName username").lean();
+  const activity = createInternalNotificationEvent({ type: "document_uploaded",
+    actor: { id: String(session.userId), role: "client", fullName: account?.fullName, username: account?.username },
+    recipientId: profile.assignedToUserId, clientName: account?.fullName || account?.username || "",
+    details: { documentName: session.name, category: session.category, storageId: String(session.storageId), uploadId: session.uploadId },
+  }, upload.uploadedAt);
+  try { assertInternalNotificationCapacity(profile.internalNotificationEvents || [], [activity]); }
+  catch (error) {
+    const recovered = await cleanupFile(user, session, "failed", error.code);
+    if (recovered) return recovered;
+    fail(error.message, error.status, error.code);
+  }
+  const query = { _id: session.profileId, userId: user.id, companyId: user.companyId, status: "ongoing", "onboardingForms.completedSnapshot.submittedAt": null, "documents.uploads.uploadId": { $ne: session.uploadId },
+    assignedToUserId: profile.assignedToUserId || null };
+  // All activity writers append immutable events. Match the observed count so
+  // a concurrent append cannot exceed the capacity checked above.
+  if (activity) query.$and = [(profile.internalNotificationEvents || []).length
+    ? { internalNotificationEvents: { $size: profile.internalNotificationEvents.length } }
+    : { $or: [{ internalNotificationEvents: null }, { internalNotificationEvents: { $size: 0 } }] }];
   let update = { $push: { "documents.uploads": upload }, $set: { "documents.driveLayoutPending": true } };
   if (replacement) {
     query["documents.uploads"] = { $elemMatch: { storageId: session.replaceStorageId,
@@ -331,6 +350,7 @@ async function finalizeSession(user, session) {
     await setSession(session, { replacedDriveFileId: replacement.storageProvider === "google-drive" ? replacement.driveFileId || "" : "",
       replacedStorageConnectionId: replacement.storageProvider === "google-drive" ? replacement.storageConnectionId : null });
   }
+  if (activity) update.$push.internalNotificationEvents = activity;
   try {
     const updated = await ClientProfile.findOneAndUpdate(query, update, { new: true, runValidators: true }).select(PROFILE_FIELDS).lean();
     if (!updated) {

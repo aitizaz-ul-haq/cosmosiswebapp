@@ -45,7 +45,6 @@ async function generate() {
       state.reportSaveFailure = false;
       await footerButton(page, "Retry").click(); await modal(page).locator(".client-report-saved").waitFor();
       await shot(page, "report-details", { highlight: [modal(page).locator(".mk-body")], include: [modal(page)], pad: 16, aspect: 1.1 });
-      await shot(page, "report-close", { highlight: [footerButton(page, "Back to reports"), footerButton(page, "Close")], include: [modal(page).locator(".mk-footer")], pad: 45, aspect: 2.8 });
       await footerButton(page, "Back to reports").click();
     } else {
       const latest = currentRow().getByRole("button", { name: "Latest report", exact: true });
@@ -53,20 +52,30 @@ async function generate() {
       await view.click(); await modal(page).locator(".client-report-history").waitFor();
     }
     const history = modal(page).locator(".client-report-history");
-    await history.waitFor();
-    await shot(page, "report-history", { highlight: [history.locator(".management-table-toolbar"), history.locator("tbody tr").first()], include: [modal(page).locator(".mk-header"), history], pad: 20, aspect: 1.05 });
+    const sidebar = history.locator(".onboarding-report-reader-sidebar");
+    const detail = history.locator(".onboarding-report-reader-detail");
+    const reportButtons = sidebar.locator("button[data-report-id]");
+    await reportButtons.first().waitFor();
+    await detail.locator(".client-report-remarks").waitFor();
+    await shot(page, "report-history", { highlight: [sidebar.locator('input[type="search"]'), reportButtons.first()], include: [modal(page).locator(".mk-header"), history], pad: 20, aspect: 1.4 });
     const contact = footerButton(page, manager ? "Contact Compliance Officer" : "Contact Investment Manager");
-    await shot(page, "report-contact", { highlight: [contact], include: [modal(page)], pad: 16, aspect: 1.1 });
-    const open = history.getByRole("button", { name: /^Open report from/ }).first();
-    await shot(page, "report-open", { highlight: [open], include: [history.locator("thead"), history.locator("tbody tr").first()], pad: 25, aspect: 2 });
-    await open.click(); await modal(page).locator(".client-report-remarks").waitFor();
+    await shot(page, "report-contact", { highlight: [contact], include: [modal(page)], pad: 16, aspect: 1.4 });
+    const open = reportButtons.nth((await reportButtons.count()) > 1 ? 1 : 0);
+    await open.scrollIntoViewIfNeeded();
+    await open.click(); await detail.locator(".client-report-remarks").waitFor();
+    await shot(page, "report-open", { highlight: [open, detail], include: [sidebar, detail], pad: 20, aspect: 1.5 });
     if (!manager) {
-      await shot(page, "report-details", { highlight: [modal(page).locator(".mk-body")], include: [modal(page)], pad: 16, aspect: 1.1 });
-      const phases = modal(page).locator(".client-report-phases"); await phases.scrollIntoViewIfNeeded();
+      const phases = detail.locator(".client-report-phases"); await phases.scrollIntoViewIfNeeded();
       await shot(page, "report-phases", { highlight: [phases], include: [phases.locator("..").locator(".client-report-progress"), phases], pad: 25, aspect: 1.8 });
-      await shot(page, "report-close", { highlight: [footerButton(page, "Back to reports"), footerButton(page, "Close")], include: [modal(page).locator(".mk-footer")], pad: 45, aspect: 2.8 });
     }
+    await shot(page, "report-close", { highlight: [footerButton(page, "Close")], include: [modal(page).locator(".mk-footer")], pad: 45, aspect: 2.8 });
     await close();
+    if (!manager) {
+      await currentRow().getByRole("button", { name: "Latest report", exact: true }).click();
+      await modal(page).locator(".client-report-remarks").waitFor();
+      await shot(page, "report-details", { highlight: [modal(page).locator(".mk-body")], include: [modal(page)], pad: 16, aspect: 1.1 });
+      await close();
+    }
     state.reportLoadFailure = true;
     if (manager) {
       await menu(page, "Dashboard"); await menu(page, "Reports");

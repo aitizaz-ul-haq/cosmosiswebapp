@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { FONT_SIZE_STEPS, LANGUAGE_CODES, THEME_MODES } from "@/lib/userPreferences";
+import { InternalNotificationEventSchema } from "@/lib/internalNotificationEvents";
 
 const UserSchema = new mongoose.Schema(
   {
@@ -47,6 +48,7 @@ const UserSchema = new mongoose.Schema(
       addClients: { type: Boolean, default: true },
     },
     imAccessRevision: { type: Number, default: 0, min: 0, select: false },
+    internalNotificationEvents: { type: [InternalNotificationEventSchema], default: [], select: false },
     preferences: {
       language: { type: String, enum: LANGUAGE_CODES, default: "en" },
       theme: { type: String, enum: THEME_MODES, default: "light" },

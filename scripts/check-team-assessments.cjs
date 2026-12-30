@@ -24,6 +24,7 @@ function matches(record, query = {}) {
   return Object.entries(query).every(([key, expected]) => {
     if (key === "$or") return expected.some((item) => matches(record, item));
     const actual = valuesAt(record, key.split("."));
+    if (expected === null) return actual.some((item) => item == null);
     if (expected && typeof expected === "object" && !Array.isArray(expected)) {
       if (expected.$in) return actual.some((item) => expected.$in.some((candidate) => scalar(item) === scalar(candidate)));
       if (expected.$ne !== undefined) return !actual.some((item) => scalar(item) === scalar(expected.$ne));
@@ -264,6 +265,14 @@ async function main() {
     assert.deepEqual((await post()).body.assessment, first);
     assert.equal((await post(valid({ requestId: uuid(2) }))).status, 403);
     officer(); assert.deepEqual((await get(`?memberId=${ids.member}`)).body.assessments, [first]);
+  });
+  await check("soft-deleted teams reject new assessments while preserving history and retry identity", async () => {
+    const first = (await post()).body.assessment;
+    state.teams[0].deletedAt = new Date();
+    assert.deepEqual((await get()).body.assessments, [first]);
+    assert.deepEqual((await post()).body.assessment, first);
+    assert.equal((await post(valid({ requestId: uuid(3) }))).status, 403);
+    assert.equal(state.writes, 1);
   });
   await check("PATCH validates IDs, exact fields, required text and UUID before DB access", async () => {
     officer();

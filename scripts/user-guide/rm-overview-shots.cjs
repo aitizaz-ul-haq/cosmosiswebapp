@@ -46,7 +46,7 @@ module.exports = async (h) => {
       await shot(page, name, { highlight: [target], include: [...icons, account], pad: 50, aspect: 2.4 });
     }
     await bell.click(); await page.waitForTimeout(300);
-    await shot(page, "top-notifications-open", { highlight: [page.locator(".dashboard-notifications-link")], include: [bell, page.locator("#dashboard-notifications-popover")], pad: 55 });
+    await shot(page, "top-notifications-open", { highlight: [page.locator("[data-notification-preview]").first()], include: [bell, page.locator("#dashboard-notifications-popover")], pad: 55 });
     await page.keyboard.press("Escape");
     await shot(page, "account-menu", { highlight: [account], include: [...icons, account], pad: 60, aspect: 2.4 });
     await account.click(); await page.waitForTimeout(500);
@@ -153,43 +153,7 @@ module.exports = async (h) => {
     await goHome();
     await sidebarShot(page, "notif-sidebar", "Notifications");
     await menu(page, "Notifications");
-    const table = page.locator(".notifications-table-page");
-    const toolbar = table.locator(".management-table-toolbar");
-    const readFilter = page.getByRole("combobox", { name: "Filter notifications by read status", exact: true });
-    const fieldFilter = page.getByRole("combobox", { name: "Filter notifications by field", exact: true });
-    const notificationSearch = page.getByRole("searchbox", { name: "Search notifications", exact: true });
-    await shot(page, "notif-list", { highlight: [table.locator("thead")], include: [table.locator(".management-table-heading"), toolbar, table.locator("tbody tr").first(), table.locator("tbody tr").nth(3)], pad: 25, aspect: 2.2 });
-    await shotPagination("notif-pagination");
-    await toolbar.scrollIntoViewIfNeeded();
-    await readFilter.selectOption("unread"); await page.waitForTimeout(400);
-    await shot(page, "notif-read-filter", { highlight: [readFilter], include: [toolbar], pad: 35, aspect: 2.2 });
-    await readFilter.selectOption("all");
-    await fieldFilter.selectOption("description");
-    await notificationSearch.fill("Isabella"); await page.waitForTimeout(400);
-    await shot(page, "notif-search", { highlight: [fieldFilter, notificationSearch], include: [toolbar, table.locator("tbody tr").first()], pad: 35, aspect: 2.2 });
-    await notificationSearch.fill(""); await fieldFilter.selectOption("all"); await page.waitForTimeout(400);
-    const open = table.locator("[data-notification-key]").first();
-    await shot(page, "notif-open", { highlight: [open], include: [table.locator("tbody tr").first(), table.locator("thead")], pad: 30, aspect: 2.4 });
-    await open.click(); await page.waitForTimeout(600);
-    await shot(page, "notif-modal", { include: [modal(page)], pad: 12 });
-    await shot(page, "notif-close", { highlight: [footerButton(page, /^Close$/)], include: [modal(page)], pad: 12 });
-    await closeModal();
-    state.notificationReadFailure = true;
-    const unread = table.locator("tbody tr").filter({ has: page.locator(".notifications-title.is-unread") }).first().locator("[data-notification-key]");
-    await unread.click();
-    const retryRead = modal(page).getByRole("button", { name: "Retry", exact: true });
-    await retryRead.waitFor();
-    await shot(page, "notif-read-retry", { highlight: [retryRead, modal(page).getByRole("alert")], include: [modal(page)], pad: 15 });
-    state.notificationReadFailure = false;
-    await retryRead.click(); await page.waitForTimeout(400);
-    await closeModal();
-    await goHome(); state.notificationLoadFailure = true;
-    await menu(page, "Notifications");
-    const retryLoad = page.getByRole("button", { name: "Retry", exact: true });
-    await retryLoad.waitFor();
-    await shot(page, "notif-load-retry", { highlight: [retryLoad], include: [table.locator(".management-table-heading"), toolbar, table.locator(".notifications-load-error")], pad: 25, aspect: 2.2 });
-    state.notificationLoadFailure = false;
-    await retryLoad.click(); await page.waitForTimeout(1500);
+    await require("./notification-reader-shots.cjs")({ page, state, shot, menu, retries: true });
   });
 
 

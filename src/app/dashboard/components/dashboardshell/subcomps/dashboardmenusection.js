@@ -5,8 +5,8 @@ import { dashboardConfigs } from "../../../config";
 
 export default function DashboardMenuSection({ activeMenu, userRole, children }) {
   const { t: tUi } = useTranslation();
-  const tableMenus = ["companies", "supervisors", "users", "clients", "rms", "imaccess", "teams", "registry", "scheduled", "approvals", "underreview", "onboardingstatus", "verification", "submissions", "documents", "imattachments", "reports", "logs", "demo users", "requesteddemonstration"];
-  const managementPage = tableMenus.includes(activeMenu) || (["superadmin", "supervisor"].includes(userRole) && activeMenu === "notifications");
+  const tableMenus = ["companies", "supervisors", "users", "clients", "rms", "imaccess", "teams", "registry", "scheduled", "approvals", "underreview", "onboardingstatus", "verification", "submissions", "documents", "imattachments", "reports", "records", "logs", "demo users", "requesteddemonstration"];
+  const managementPage = tableMenus.includes(activeMenu) || (["superadmin", "supervisor", "rm"].includes(userRole) && activeMenu === "notifications");
   const sharedPageBackground = managementPage || ["help", "userguide"].includes(activeMenu) || (userRole === "client" && activeMenu === "onboarding");
   const brandedPage = !managementPage && !["dashboard", "profile", "help", "userguide", "onboarding", "notifications"].includes(activeMenu);
   const pageLabel = dashboardConfigs[userRole]?.sidebar.menu.find((menu) => menu.key === activeMenu)?.label || activeMenu || "dashboard";

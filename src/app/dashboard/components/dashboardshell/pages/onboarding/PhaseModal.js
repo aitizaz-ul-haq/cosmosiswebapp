@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { getPhaseDefinition, getSectionDefinition, isFieldApplicable, isJointAnswers, sectionValidation } from "@/lib/onboarding/contract";
 import { FormAnswerProvider } from "./FormAnswerContext";
 import { randomSectionAnswers } from "./randomAnswers";
-import { announceOnboardingUpdate, onboardingRequest } from "./onboardingRequests";
+import { announceOnboardingUpdate, onboardingRequest, recordOnboardingActivity } from "./onboardingRequests";
 import HelpMagnifier from "../HelpMagnifier";
 
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
@@ -31,6 +31,7 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
   const answersRef = useRef(answers), dirtyRef = useRef({}), revisionRef = useRef(snapshot?.revision || 0);
   const requestRef = useRef(null), mounted = useRef(true), sectionRef = useRef(section);
   const navigationPending = useRef(false);
+  const reportedPhase = useRef(null);
   const callbacks = useRef({ onSaved, onCompleted, onBlocked });
   callbacks.current = { onSaved, onCompleted, onBlocked };
   answersRef.current = answers; sectionRef.current = section;
@@ -49,6 +50,14 @@ export default function PhaseModal({ id, name, totalPhases, onClose, onCompleted
   const lastSection = section === definition.sections.length - 1;
   const isLast = id >= totalPhases;
   const amendment = snapshot?.isSubmitted === true;
+  const notifyPhaseStart = !amendment && snapshot?.canEditAnswers !== false;
+
+  useEffect(() => {
+    if (notifyPhaseStart && reportedPhase.current !== id) {
+      reportedPhase.current = id;
+      recordOnboardingActivity({ type: "phase_started", phase: id });
+    }
+  }, [id, notifyPhaseStart]);
 
   useEffect(() => {
     mounted.current = true;

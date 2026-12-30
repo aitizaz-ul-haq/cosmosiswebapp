@@ -19,7 +19,7 @@ async function open({ width = 1600, height = 900 } = {}) {
   if (guideToken) await context.addCookies([{ name: "token", value: guideToken, url: BASE, httpOnly: true, sameSite: "Lax" }]);
   const page = await context.newPage();
   if (!process.env.NOCLOCK) await page.clock.setFixedTime(fx.NOW);
-  const state = { clients: fx.clients.map((c) => ({ ...c })), defaultKeys: { information: false, documents: false }, previewFailure: false, documentsFailure: false, teams: fx.teams, notificationReads: new Map(), notificationReadFailure: false, notificationLoadFailure: false };
+  const state = { clients: fx.clients.map((c) => ({ ...c })), defaultKeys: { information: false, documents: false }, previewFailure: false, documentsFailure: false, teams: fx.teams, notificationReads: new Map(), notificationReadFailure: false, notificationLoadFailure: false, notificationEvents: [] };
   if (process.env.TEAM_ASSESSMENT_GUIDE && guideUser.role === "rm") state.teams = assessmentGuideTeams(state.teams, fx.managers, guideUser);
   state.assessments = initialTeamAssessments(state.teams, fx.NOW);
   state.assessmentRequests = new Map();
@@ -77,6 +77,9 @@ async function open({ width = 1600, height = 900 } = {}) {
       }
       return json(route, { error: "Forbidden" }, 403);
     }
+    if (path === "/api/notifications") return state.notificationLoadFailure
+      ? json(route, { error: "Unable to load notifications. Please try again." }, 503)
+      : json(route, { clients: state.clients, notifications: state.notificationEvents, pendingPhaseReports: [], reads: [...state.notificationReads.values()], serverTime: fx.NOW.toISOString() });
     if (path === "/api/clients") {
       const status = url.searchParams.get("status");
       return json(route, { clients: status ? state.clients.filter((c) => c.status === status) : state.clients });
@@ -91,7 +94,7 @@ async function open({ width = 1600, height = 900 } = {}) {
         if (guideUser.role !== "rm") return json(route, { error: "Forbidden" }, 403);
         if (state.reportSaveFailure) return json(route, { error: "Unable to save the report. Please try again." }, 503);
         const body = JSON.parse(route.request().postData() || "{}");
-        if (!reportClients(state.clients, state.reports).some((client) => client.profileId === body.profileId)) return json(route, { error: "This client is unavailable." }, 404);
+        if (!reportClients(state.clients, state.reports, { includeCompleted: true }).some((client) => client.profileId === body.profileId)) return json(route, { error: "This client is unavailable." }, 404);
         let report = state.reportRequests.get(body.requestId);
         if (!report) {
           const client = state.clients.find((item) => item.profileId === body.profileId);
@@ -103,11 +106,11 @@ async function open({ width = 1600, height = 900 } = {}) {
         return json(route, { report, serverTime: fx.NOW.toISOString() });
       }
       if (state.reportLoadFailure) return json(route, { error: "Unable to load client reports. Please try again." }, 503);
-      const clients = reportClients(state.clients, state.reports).map((client) => ({
+      const profileId = url.searchParams.get("profileId");
+      const clients = reportClients(state.clients, state.reports, { includeCompleted: Boolean(profileId) }).map((client) => ({
         ...client,
         assignedToEmail: fx.managers.find((manager) => manager.id === client.assignedToUserId)?.email || "",
       }));
-      const profileId = url.searchParams.get("profileId");
       if (!profileId) return json(route, { clients, serverTime: fx.NOW.toISOString() });
       const client = clients.find((item) => item.profileId === profileId);
       if (!client) return json(route, { error: "This client is unavailable." }, 404);

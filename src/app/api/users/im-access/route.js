@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { IM_PERMISSION_KEYS, normalizeImPermissions } from "@/lib/imAccess";
+import { assertInternalNotificationCapacity, createInternalNotificationEvent } from "@/lib/internalNotificationEvents";
 import User from "@/models/User";
 import Log from "@/models/Log";
 
@@ -64,17 +65,32 @@ export async function PATCH(req) {
       return json({ error: "Permissions must contain only supported on or off values." }, 400);
     }
     const { actor } = access, scope = { _id: body.id, role: "rm", companyId: actor.companyId };
-    const before = await User.findOne(scope).select(selection).lean();
+    const before = await User.findOne(scope).select(`${selection} +internalNotificationEvents`).lean();
     if (!before) return json({ error: "Investment Manager not found." }, 404);
+    const conflict = () => json({ error: "Permissions changed. Reload the latest permissions and try again.", code: "IM_ACCESS_CONFLICT" }, 409);
+    if ((before.imAccessRevision || 0) !== body.revision) return conflict();
     const changes = {};
-    if (Object.hasOwn(body, "isActive")) changes.isActive = body.isActive;
-    for (const [key, value] of Object.entries(body.imPermissions || {})) changes[`imPermissions.${key}`] = value;
+    const notificationChanges = [];
+    if (Object.hasOwn(body, "isActive") && body.isActive !== (before.isActive !== false)) {
+      changes.isActive = body.isActive;
+      notificationChanges.push({ permission: "isActive", before: before.isActive !== false, enabled: body.isActive });
+    }
+    const previousPermissions = normalizeImPermissions(before.imPermissions);
+    for (const [key, value] of Object.entries(body.imPermissions || {})) {
+      if (previousPermissions[key] === value) continue;
+      changes[`imPermissions.${key}`] = value;
+      notificationChanges.push({ permission: key, before: previousPermissions[key], enabled: value });
+    }
+    if (!notificationChanges.length) return json({ success: true, user: dto(before) });
+    const event = createInternalNotificationEvent({ type: "im_access_changed", actor, recipientId: before._id,
+      details: { changes: notificationChanges } });
+    assertInternalNotificationCapacity(before.internalNotificationEvents, [event]);
     const revisionMatch = body.revision === 0
       ? { $or: [{ imAccessRevision: 0 }, { imAccessRevision: { $exists: false } }] }
       : { imAccessRevision: body.revision };
     const user = await User.findOneAndUpdate({ ...scope, ...revisionMatch },
-      { $set: changes, $inc: { imAccessRevision: 1 } }, { new: true, runValidators: true }).select(selection).lean();
-    if (!user) return json({ error: "Permissions changed. Reload the latest permissions and try again.", code: "IM_ACCESS_CONFLICT" }, 409);
+      { $set: changes, $inc: { imAccessRevision: 1 }, $push: { internalNotificationEvents: event } }, { new: true, runValidators: true }).select(selection).lean();
+    if (!user) return conflict();
     await Log.create({ userId: actor.id, role: actor.role, name: actor.fullName || actor.username,
       username: actor.username, companyId: actor.companyId, companyName: actor.companyName || null,
       action: "im_access_updated", actionTitle: "Update Investment Manager Access",
@@ -84,6 +100,7 @@ export async function PATCH(req) {
     }).catch(() => console.error("IM access audit failed"));
     return json({ success: true, user: dto(user) });
   } catch (error) {
+    if (error?.code === "INTERNAL_NOTIFICATION_HISTORY_FULL") return json({ error: error.message, code: error.code }, error.status);
     console.error("IM access update failed:", error?.name || "Error");
     return json({ error: "Unable to save IM access. Please try again." }, 500);
   }

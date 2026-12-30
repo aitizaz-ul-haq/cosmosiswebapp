@@ -167,6 +167,21 @@ async function main() {
   const bodyIds = (response) => response.body.clients.map((client) => client.profileId);
   const own = oid(104), shared = oid(120), unrelated = oid(121), otherTenant = oid(122);
 
+  await check("operational report eligibility excludes completed clients without closing history access", async () => {
+    for (const status of ["ongoing", "on_hold", "cancelled", "awaiting_verification", "im_verification", "compliance_verification"]) {
+      assert.equal(library.isReportClientEligible({ status }), true, status);
+      assert.equal(library.isReportClientListed({ status }), true, status);
+    }
+    assert.equal(library.isReportClientEligible({ status: "completed" }), true);
+    assert.equal(library.isReportClientListed({ status: "completed" }), false);
+    for (const client of [null, {}, { status: "approval_pending" }, { status: "under_review" }, { status: "register" }, { status: "scheduled" }]) {
+      assert.equal(library.isReportClientListed(client), false);
+    }
+    const fixture = require("./user-guide/client-report-fixtures.cjs");
+    const clients = [{ profileId: own, status: "ongoing" }, { profileId: shared, status: "completed" }];
+    assert.deepEqual(fixture.reportClients(clients, []).map((client) => client.profileId), [own]);
+    assert.deepEqual(fixture.reportClients(clients, [], { includeCompleted: true }).map((client) => client.profileId), [own, shared]);
+  });
   await check("missing sessions are denied before database access", async () => {
     session = null;
     assert.equal((await get()).status, 401);
@@ -291,23 +306,29 @@ async function main() {
     }
     assert.equal(state.writes, 3);
   });
-  await check("awaiting/completed clients retain report list history and creation with six saved phases", async () => {
+  await check("completed clients leave report lists while scoped history, latest and retry-safe creation remain available", async () => {
     const full = completeProfile(); const profile = state.profiles.find((item) => item._id === own);
     Object.assign(profile, { onboardingForms: full.onboardingForms, documents: full.documents, accountHolders: full.accountHolders });
-    for (const [index, status] of ["awaiting_verification", "completed"].entries()) {
+    for (const [index, status] of ["awaiting_verification", "im_verification", "compliance_verification", "completed"].entries()) {
       profile.status = status; profile.onboarding = { ...full.onboarding, ...(status === "completed" ? { approvedAt: "2026-12-18T10:00:00.000Z" } : {}) };
       const list = await get(); assert.equal(list.status, 200); const summary = list.body.clients.find((client) => client.profileId === own);
-      assert.equal(summary.status, status); assert.equal(summary.progress, 100); assert(summary.phases.every((phase) => phase.completed));
-      const created = await post(valid({ requestId: uuid(400 + index) })); assert.equal(created.status, 201);
+      if (status === "completed") assert.equal(summary, undefined);
+      else { assert.equal(summary.status, status); assert.equal(summary.progress, 100); assert(summary.phases.every((phase) => phase.completed)); }
+      const input = valid({ requestId: uuid(400 + index) });
+      const created = await post(input); assert.equal(created.status, 201);
       assert.equal(created.body.report.progress, 100); assert(created.body.report.phases.every((phase) => phase.completed));
+      const retried = await post(input); assert.equal(retried.status, 200); assert.equal(retried.body.report.id, created.body.report.id);
       for (const role of ["rm", "supervisor"]) {
         session = actor(role, role === "supervisor" ? { id: ids.officer } : {});
+        const visible = await get(); assert.equal(bodyIds(visible).includes(own), status !== "completed");
         const history = await get(`?profileId=${own}`); assert.equal(history.status, 200); assert.equal(history.body.client.status, status);
         assert.equal(history.body.reports.length, index + 1);
+        const latest = await get(`?profileId=${own}&latest=true`); assert.equal(latest.status, 200);
+        assert.equal(latest.body.reports.length, 1); assert.equal(latest.body.reports[0].id, created.body.report.id);
       }
       session = actor();
     }
-    assert.equal(state.writes, 2);
+    assert.equal(state.writes, 4);
   });
   await check("detail access enforces assigned/shared and tenant boundaries", async () => {
     for (const profileId of [own, shared]) assert.equal((await get(`?profileId=${profileId}`)).status, 200);

@@ -2,6 +2,8 @@
 
 Compliance Officer → **Management → IM Access Control** lists all Investment Managers in the officer's own company, including inactive accounts. **Permissions** opens the latest saved settings for that IM. Edit the switches and choose **Save Changes**; **Cancel** discards the draft.
 
+The table shows separate Submitted information access, Submitted documents access, Download submitted data and Add clients columns. A tick means the saved permission is enabled; a dash means disabled, with accessible Enabled/Disabled labels. Profile activation retains its Active/Inactive badge. Permission ticks show the configured settings independently of activation, so inactive accounts can still have enabled permission flags. The columns support the existing search/filter controls and update after confirmed saves or visible refresh. Narrow screens scroll within the table.
+
 | Control | Effect when switched off |
 | --- | --- |
 | Profile activation | Blocks IM login and authenticated API requests from existing IM sessions. |
@@ -25,5 +27,8 @@ Verification uses isolated in-memory API tests, strictly intercepted localhost b
 ```sh
 node scripts/check-im-access-core.cjs
 node scripts/check-im-data-access.cjs
-NODE_PATH=/tmp/cosmosis-status-tools/node_modules BASE=http://localhost:3101 node scripts/check-im-access-browser.cjs
+NODE_PATH=/tmp/cosmosis-im-access-tools/node_modules BASE=http://localhost:3101 node scripts/check-im-access-control-browser.cjs
+NODE_PATH=/tmp/cosmosis-im-access-tools/node_modules BASE=http://localhost:3101 node scripts/check-im-access-browser.cjs
 ```
+
+Use an isolated localhost preview with the browser fixture's dummy JWT secret; install `playwright-core` outside the repository and set `NODE_PATH` to that installation. The Compliance suite checks the table, five switches, persistence, cancel, retries and stale-edit recovery in light desktop and dark mobile views. Set `CAPTURE_GUIDE=1` on that suite to refresh `public/images/user-guide/im-access-list.webp` and `im-access-permissions.webp`. The IM suite checks permission enforcement and live revocation in the affected pages and viewers.

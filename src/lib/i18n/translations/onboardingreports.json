@@ -515,5 +515,16 @@
     "Relatórios é uma página principal da barra lateral, imediatamente acima de Registos.",
     "Rapporter är en huvudsida i sidofältet direkt ovanför Register.",
     "Raporlar, ana kenar çubuğunda Kayıtlar bölümünün hemen üzerinde yer alan bir sayfadır."
+  ],
+  "Completed clients appear only in the Records client table after final Compliance verification.": [
+    "Kunden mit abgeschlossenem Onboarding erscheinen nach der abschließenden Compliance-Prüfung nur in der Kundentabelle unter Kundenakten.",
+    "Après la vérification finale de conformité, les clients ayant terminé apparaissent uniquement dans le tableau des clients de Dossiers.",
+    "Tras la verificación final de cumplimiento, los clientes completados solo aparecen en la tabla de clientes de Registros.",
+    "Dopo la verifica finale di conformità, i clienti completati compaiono solo nella tabella clienti di Registri.",
+    "Po końcowej weryfikacji zgodności klienci z zakończonym wdrożeniem pojawiają się tylko w tabeli klientów w Rejestrach.",
+    "Na de definitieve Compliance-verificatie verschijnen afgeronde cliënten alleen in de cliëntentabel onder Dossiers.",
+    "Após a verificação final de conformidade, os clientes concluídos aparecem apenas na tabela de clientes de Registos.",
+    "Efter den slutliga Compliance-verifieringen visas kunder med slutförd onboarding endast i kundtabellen under Register.",
+    "Nihai uyum doğrulamasından sonra tamamlanan müşteriler yalnızca Kayıtlar bölümündeki müşteri tablosunda görünür."
   ]
 }

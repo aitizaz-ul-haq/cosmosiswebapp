@@ -44,7 +44,9 @@ export default function RMDashboard() {
 
   const navigate = (menu) => router.push(`/dashboard?menu=${menu}`);
   const events = useMemo(() => clientEvents(clients), [clients]);
-  const submissions = useMemo(() => submissionRows(clients), [clients]);
+  const tableClients = useMemo(() => clients.filter((client) => client.status !== "completed"), [clients]);
+  const activityRows = useMemo(() => clientEvents(tableClients), [tableClients]);
+  const submissions = useMemo(() => submissionRows(tableClients), [tableClients]);
   const upcoming = useMemo(() => clients.filter((client) => client.status === "scheduled" && validDate(client.scheduledRegistrationAt)?.getTime() >= Date.now()).sort((a, b) => new Date(a.scheduledRegistrationAt) - new Date(b.scheduledRegistrationAt)), [clients]);
   const completed = clients.filter(clientCompleted);
   const inProgress = clients.filter(clientInProgress);
@@ -84,7 +86,7 @@ export default function RMDashboard() {
 
       <div className="dsh-row-bottom dsh-grid dsh-grid--rm-bottom">
         <Panel title="Recent Client Activity" icon="clock" action={viewAll("clients", "View all activity")}>
-          <ActivityTable columns={[{ key: "date", label: "Date & Time", render: (date) => formatDate(date, true) }, { key: "name", label: "Client" }, { key: "activity", label: "Activity" }, { key: "details", label: "Details" }, { key: "status", label: "Status", render: (status, row) => <Badge tone={row.tone}>{status}</Badge> }]} rows={events.slice(0, 5)} emptyMessage={loading ? "Loading client activity…" : "No recent client activity."} />
+          <ActivityTable columns={[{ key: "date", label: "Date & Time", render: (date) => formatDate(date, true) }, { key: "name", label: "Client" }, { key: "activity", label: "Activity" }, { key: "details", label: "Details" }, { key: "status", label: "Status", render: (status, row) => <Badge tone={row.tone}>{status}</Badge> }]} rows={activityRows.slice(0, 5)} emptyMessage={loading ? "Loading client activity…" : "No recent client activity."} />
         </Panel>
         <Panel title="Latest Submissions" icon="file" action={viewAll("submissions")}>
           {submissions.length ? <ul className="dsh-list dsh-submission-list">{submissions.slice(0, 4).map((submission) => <li className="dsh-list-row" key={submission.id}><span className={`dsh-list-icon dsh-tone--${submission.tone}`}><Icon name="file" size={18} /></span><div className="dsh-list-copy"><strong>{submission.name}</strong><span>{submission.title}</span></div><span className="dsh-list-meta">{formatDate(submission.date)}</span><Badge tone={submission.tone}>{submission.status}</Badge><button type="button" className="dsh-chevron" data-log-title={`Dashboard: View submission from ${submission.name}`} onClick={() => navigate("submissions")} aria-label={tUi("View submission from {value0}", { value0: submission.name })}><Icon name="chevronRight" size={18} /></button></li>)}</ul> : <EmptyState>{loading ? <UiText text={"Loading submissions…"} /> : <UiText text={"No applications have been submitted yet."} />}</EmptyState>}

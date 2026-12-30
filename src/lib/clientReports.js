@@ -13,6 +13,8 @@ export const CLIENT_REPORT_PHASES = Object.freeze([
 export const CLIENT_REPORT_REMARKS_LIMIT = 10000;
 export const CLIENT_REPORT_STATUSES = Object.freeze(["ongoing", "on_hold", "cancelled", "awaiting_verification", "im_verification", "compliance_verification", "completed"]);
 export const isReportClientEligible = (client) => CLIENT_REPORT_STATUSES.includes(client?.status);
+export const isReportClientListed = (client) => isReportClientEligible(client) && client.status !== "completed";
+const CLIENT_REPORT_LIST_STATUSES = CLIENT_REPORT_STATUSES.filter((status) => status !== "completed");
 export const isClientReportObjectId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 const isRequestId = (value) => typeof value === "string"
   && /^[a-f\d]{8}-[a-f\d]{4}-[1-8][a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(value);
@@ -33,7 +35,7 @@ export function validateClientReportInput(body) {
 export function clientReportScope(user, profileId) {
   return {
     companyId: user.companyId,
-    status: { $in: [...CLIENT_REPORT_STATUSES] },
+    status: { $in: [...(profileId ? CLIENT_REPORT_STATUSES : CLIENT_REPORT_LIST_STATUSES)] },
     ...(profileId ? { _id: profileId } : {}),
     ...(user.role === "rm" ? { $or: [{ assignedToUserId: user.id }, { sharedWithUserIds: user.id }] } : {}),
   };

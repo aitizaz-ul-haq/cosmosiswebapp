@@ -13,7 +13,7 @@ const SECTION_TITLES = { information: "Submitted Information", documents: "Submi
 
 // Each protected section mounts a fresh gate; verification is never cached.
 // Default keys still require a change; RM pages keep the keypad visible alongside that notice.
-export default function PassKeyGate({ section = "information", onVerified, onCancel, sectionLabel = "this section", showKeypadOnDefault = false }) {
+export default function PassKeyGate({ section = "information", onVerified, onCancel, sectionLabel = "this section", showKeypadOnDefault = false, embedded = false }) {
   const { t } = useTranslation();
   const settings = useSettingsNavigation();
   const descriptionId = useId();
@@ -46,15 +46,15 @@ export default function PassKeyGate({ section = "information", onVerified, onCan
   }, [section]);
 
   useEffect(() => {
-    if (!portalTarget || status === "loading") return undefined;
+    if ((!portalTarget && !embedded) || status === "loading") return undefined;
     const dialog = dialogRef.current;
     const previousFocus = returnFocus.current;
     // This dialog belongs to the content page; sidebar/header navigation stays available.
-    if (dialog && !dialog.closest("[inert]")) dialog.querySelector("[data-passkey-pad]")?.focus({ preventScroll: true });
+    if (dialog && !dialog.closest("[inert]")) (dialog.querySelector("[data-passkey-pad]") || dialog).focus({ preventScroll: true });
     return () => {
       if (previousFocus?.isConnected && !previousFocus.closest("[inert]")) previousFocus.focus({ preventScroll: true });
     };
-  }, [portalTarget, status]);
+  }, [portalTarget, status, embedded]);
 
   const handleCancel = () => {
     setPassKey("");
@@ -108,6 +108,25 @@ export default function PassKeyGate({ section = "information", onVerified, onCan
 
   const passKeyName = PASS_KEY_NAMES[section] || PASS_KEY_NAMES.information;
   const defaultKeypad = status === "default" && showKeypadOnDefault;
+
+  if (embedded) return <section className="portfolio-passkey" ref={dialogRef} tabIndex={-1} aria-describedby={descriptionId} aria-busy={submitting}>
+    {status === "loading" ? <p role="status"><UiText text="Loading..." /></p> : <>
+      <h3><UiText text={status === "default" && !showKeypadOnDefault ? "Change your pass key" : t("Enter {passKey}", { passKey: t(passKeyName) })} /></h3>
+      <p id={descriptionId}><UiText text={SECTION_TITLES[section] || SECTION_TITLES.information} /></p>
+      {status === "default" && <div className="pk-default-notice" role="status">
+        <p className="pk-default-message">{t("Your {passKey} is still the default (0000). Change it in Settings before you can open this section.", { passKey: t(passKeyName) })}</p>
+        <ModalButton variant="primary" icon="key" onClick={goToSettings} data-log-title="Go to Settings to change default pass key"><UiText text="Go to Settings" /></ModalButton>
+      </div>}
+      {status === "default" && !showKeypadOnDefault && <div className="portfolio-passkey-actions"><ModalButton variant="neutral" onClick={handleCancel} data-log-title="Cancel portfolio pass key"><UiText text="Cancel" /></ModalButton></div>}
+      {(status === "ready" || defaultKeypad) && <form onSubmit={handleSubmit}>
+        <PassKeyPad value={passKey} onChange={(next) => { setPassKey(next); if (error) setError(""); }} onSubmit={handleSubmit} disabled={submitting} error={error} label={t(passKeyName)} />
+        <div className="portfolio-passkey-actions">
+          <ModalButton variant="neutral" onClick={handleCancel} data-log-title="Cancel portfolio pass key"><UiText text="Cancel" /></ModalButton>
+          <ModalButton type="submit" variant="primary" disabled={submitting} data-log-title="Verify portfolio pass key"><UiText text={submitting ? "Verifying…" : "Enter"} /></ModalButton>
+        </div>
+      </form>}
+    </>}
+  </section>;
 
   return <>
     <span ref={anchorRef} hidden />

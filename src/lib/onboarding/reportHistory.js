@@ -110,12 +110,16 @@ export function onboardingPhaseNotifications(profile, actor, clientName = "", ma
   const obligations = new Map(pendingPhaseReports(profile, actor, clientName).map((entry) => [entry.id, entry]));
   const events = (profile.onboardingReportEvents || []).filter((event) => event.type === "phase_completed"
     || (actor.role === "supervisor" && event.type === "phase_report"));
-  return events.filter((event) => actor.role === "supervisor" || reportId(profile.assignedToUserId) === actor.id).map((event) => {
+  const notifications = events.filter((event) => actor.role === "supervisor" || reportId(profile.assignedToUserId) === actor.id).map((event) => {
     const type = event.type === "phase_completed" ? "phase_completed" : "phase_report_submitted";
     const key = `onboarding:${type}:${event.id}`;
     return { id: key, key, type, eventType: type, profileId: reportId(profile._id), clientName, phase: event.phase, phaseName: event.phaseName,
+      actorName: event.authorName || "", actorRole: event.authorRole || "",
       eventDate: reportDate(event.createdAt), managerName: event.managerName || (!event.managerId || reportId(event.managerId) === reportId(profile.assignedToUserId) ? managerName : ""),
       completionId: event.completionId || event.id, reportId: event.type === "phase_report" ? event.id : null,
       canSubmit: obligations.get(event.id)?.canSubmit === true, remarks: event.type === "phase_report" ? event.remarks : "" };
   }).filter((event) => event.eventDate);
+  return actor.role === "rm" ? notifications.flatMap((event) => event.eventType === "phase_completed"
+    ? [event, { ...event, id: `onboarding:phase_report_required:${event.completionId}`,
+      key: `onboarding:phase_report_required:${event.completionId}`, type: "phase_report_required", eventType: "phase_report_required" }] : [event]) : notifications;
 }

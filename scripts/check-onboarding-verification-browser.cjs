@@ -138,6 +138,7 @@ async function harness(browser, pdf, kind = "manager", { theme = "light", mobile
     const request = route.request(), url = new URL(request.url()), pathname = url.pathname, method = request.method();
     state.requests.push(`${method} ${pathname}`);
     if (method === "GET" && pathname === "/api/me") return json(route, { success: true, user: state.actor });
+    if (method === "GET" && pathname === "/api/notifications") return json(route, { clients: [], notifications: [], pendingPhaseReports: [], reads: [] });
     if (method === "GET" && pathname === "/api/teams") return json(route, { teams: [] });
     if (method === "POST" && ["/api/log", "/api/log/batch"].includes(pathname)) return json(route, { success: true });
     if (method === "GET" && pathname === "/api/onboarding-verification") {
@@ -165,6 +166,10 @@ async function harness(browser, pdf, kind = "manager", { theme = "light", mobile
       return json(route, kind === "manager" ? state.verifyIm(body) : state.complete(body), 201);
     }
     if (method === "GET" && pathname === "/api/client-onboarding") return json(route, state.details());
+    if (method === "POST" && pathname === "/api/client-onboarding/activity") {
+      (state.activityPosts ||= []).push(request.postDataJSON());
+      return json(route, { success: true, recorded: true });
+    }
     if (method === "PATCH" && pathname === "/api/client-onboarding") {
       if (kind !== "client") { state.unexpected.push("Unauthorized form amendment request");return json(route, { error: "Forbidden" }, 403); }
       const body = request.postDataJSON();state.patches.push(body);

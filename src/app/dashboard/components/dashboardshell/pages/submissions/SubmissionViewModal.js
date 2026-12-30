@@ -28,7 +28,7 @@ const FIELD_GROUPS = {
   ],
 };
 
-function groupFields(phase, section) {
+export function groupSubmissionFields(phase, section) {
   const definitions = FIELD_GROUPS[`${phase}:${section.index}`];
   if (!definitions) return [{ id: "fields", fields: section.fields }];
   const groups = definitions.map(({ prefix, title }) => ({
@@ -66,7 +66,7 @@ function SubmissionViewContent({ clientName, submission, onClose, clientActions 
   const needle = normalizeSearch(query);
   const sections = useMemo(() => submission.sections.map((section, sectionIndex) => ({
     ...section,
-    groups: groupFields(submission.phase, section).map((group) => ({
+    groups: groupSubmissionFields(submission.phase, section).map((group) => ({
       ...group,
       fields: group.fields.map((field, index) => ({ ...field, rowId: `${sectionIndex}:${group.id}:${field.key || index}` })),
     })),

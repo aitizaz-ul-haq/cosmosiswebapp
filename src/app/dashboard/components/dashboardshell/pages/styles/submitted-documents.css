@@ -53,8 +53,8 @@
 .submitted-documents-image-preview { display: flex; align-items: flex-start; justify-content: center; }
 .submitted-documents-image-preview img { display: block; width: auto; max-width: 100%; height: auto; max-height: 100%; object-fit: contain; }
 .submitted-documents-text-preview { max-height: min(58vh, 640px); margin: 0; padding: 18px; overflow: auto; border: 1px solid var(--mk-card-line); border-radius: 10px; background: var(--mk-soft); color: var(--mk-ink); font-family: inherit; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* The viewer reserves the viewport for the document; review/entry dialogs keep
-   their existing sizes. File details live in the compact title description. */
+/* Match the Reports reader: document titles and metadata on the left,
+   with a separately scrolling preview on the right. */
 .submitted-documents-viewer-overlay { padding: 12px; }
 .submitted-documents-viewer-overlay .mk-card {
   max-width: 1440px;
@@ -66,17 +66,43 @@
 }
 .submitted-documents-viewer-overlay .mk-header { flex-shrink: 0; gap: 12px; padding: 12px 20px; }
 .submitted-documents-viewer-overlay .mk-subtitle { margin-top: 3px; }
-.submitted-documents-viewer-identity { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.submitted-documents-viewer-details { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 3px; font-size: 12px; line-height: 1.5; }
-.submitted-documents-viewer-details > span { min-width: 0; }
 .submitted-documents-viewer-overlay .mk-body { display: flex; flex: 1 1 0%; flex-direction: column; gap: 8px; min-height: 0; padding: 8px 16px 10px; overflow: hidden; }
 .submitted-documents-viewer-overlay .submitted-documents-preview { flex: 1 1 auto; height: auto; min-height: 0; max-height: none; }
 .submitted-documents-viewer-overlay .submitted-documents-text-preview { flex: 1 1 auto; min-height: 0; max-height: none; }
 .submitted-documents-viewer-overlay .submitted-documents-preview-message { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; margin: 0; min-height: 0; overflow: auto; }
 .submitted-documents-viewer-overlay .mk-footer { flex-shrink: 0; gap: 8px; padding: 10px 16px; }
 .submitted-documents-viewer-overlay .mk-footer .mk-btn { padding-top: .5rem; padding-bottom: .5rem; }
+.submitted-documents-reader { display: grid; grid-template-columns: minmax(240px, 28%) minmax(0, 1fr); flex: 1 1 0%; min-width: 0; min-height: 0; border: 1px solid var(--mk-card-line); border-radius: 12px; overflow: hidden; }
+.submitted-documents-reader-sidebar { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--mk-soft); border-right: 1px solid var(--mk-card-line); }
+.submitted-documents-reader-sidebar-header { flex: 0 0 auto; padding: 20px 16px 14px; border-bottom: 1px solid var(--mk-card-line); }
+.submitted-documents-reader-list-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.submitted-documents-reader-list-heading h3 { margin: 0; color: var(--mk-ink); font-size: 15px; font-weight: 600; }
+.submitted-documents-reader-list-heading > span { color: var(--mk-slate); font-size: 12px; }
+.submitted-documents-reader-search { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 9px 10px; border: 1px solid var(--mk-card-line); border-radius: 9px; background: #fff; color: var(--mk-slate); }
+.submitted-documents-reader-search:focus-within { border-color: var(--mk-green-deep); box-shadow: 0 0 0 2px var(--mk-green-tint); }
+.submitted-documents-reader-search > svg { flex: 0 0 auto; }
+.submitted-documents-reader-search input { flex: 1; min-width: 0; width: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--mk-ink); font: inherit; font-size: 12px; }
+.submitted-documents-reader-search input::placeholder { color: var(--mk-slate); }
+.submitted-documents-reader-list { flex: 1 1 0%; min-height: 0; margin: 0; padding: 8px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.submitted-documents-reader-list li + li { margin-top: 5px; }
+.submitted-documents-reader-document { display: grid; gap: 5px; width: 100%; padding: 14px 12px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--mk-ink); text-align: left; font: inherit; cursor: pointer; }
+.submitted-documents-reader-document strong { font-size: 13px; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
+.submitted-documents-reader-document > span { color: var(--mk-slate); font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
+.submitted-documents-reader-document:hover { border-color: var(--mk-card-line); background: #fff; }
+.submitted-documents-reader-document.is-selected { border-color: var(--mk-green-deep); background: var(--mk-green-tint); }
+.submitted-documents-reader-document.is-selected strong { color: var(--mk-green-deep); font-weight: 600; }
+.submitted-documents-reader-document:focus-visible { outline: 2px solid var(--mk-green-deep); outline-offset: -2px; }
+.submitted-documents-reader-empty { padding: 16px 10px; color: var(--mk-slate); font-size: 12px; line-height: 1.7; }
+.submitted-documents-reader-detail { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 16px; overflow: hidden; background: #fff; }
+.submitted-documents-reader-title { flex: 0 0 auto; max-height: 80px; margin: 0; overflow: auto; color: var(--mk-ink); font-size: 16px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.submitted-documents-reader-detail > .submitted-documents-notice { flex: 0 0 auto; margin: 0; padding: 9px 12px; font-size: 12px; }
+.submitted-documents-reader-detail .submitted-documents-preview-message h4,
+.submitted-documents-reader-detail .submitted-documents-preview-message p { margin: 6px 0; }
 .submitted-documents-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 html[data-dashboard-theme="dark"] .submitted-documents-load-error { background: var(--dm-red-bg); border-color: var(--dm-border); color: #ff91a1; }
+html[data-dashboard-theme="dark"] .submitted-documents-reader-sidebar { background: var(--dm-input); }
+html[data-dashboard-theme="dark"] :is(.submitted-documents-reader-detail, .submitted-documents-reader-search, .submitted-documents-reader-document:hover) { background: var(--dm-surface); }
+html[data-dashboard-theme="dark"] .submitted-documents-reader-document.is-selected { background: var(--dm-green-bg); }
 html[data-dashboard-theme="dark"] .submitted-documents-inline-review {
   --mk-ink: var(--dm-text);
   --mk-slate: var(--dm-muted);
@@ -100,6 +126,8 @@ html[data-dashboard-theme="dark"] .submitted-documents-inline-review {
 }
 
 @media (max-width: 900px) {
+  .submitted-documents-reader { grid-template-columns: minmax(210px, 31%) minmax(0, 1fr); }
+  .submitted-documents-reader-detail { padding: 12px; }
   .submitted-documents-page .generic-table { display: block; }
   .submitted-documents-page .generic-table thead { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); }
   .submitted-documents-page .generic-table tbody { display: block; }
@@ -116,6 +144,17 @@ html[data-dashboard-theme="dark"] .submitted-documents-inline-review {
   .submitted-documents-cell { white-space: normal; overflow-wrap: anywhere; }
   html[data-dashboard-theme="dark"] .submitted-documents-page .generic-table tbody tr { border-color: var(--dm-border); }
   html[data-dashboard-theme="dark"] .submitted-documents-page .generic-table td::before { color: var(--dm-muted); }
+}
+
+@media (max-width: 640px) {
+  .submitted-documents-reader { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(150px, 30%) minmax(0, 1fr); }
+  .submitted-documents-reader-sidebar { border-right: 0; border-bottom: 1px solid var(--mk-card-line); }
+  .submitted-documents-reader-sidebar-header { padding: 10px 12px; }
+  .submitted-documents-reader-list-heading { margin-bottom: 8px; }
+  .submitted-documents-reader-document { gap: 2px; padding: 9px 10px; }
+  .submitted-documents-reader-document strong { font-size: 12px; }
+  .submitted-documents-reader-detail { gap: 7px; padding: 10px; }
+  .submitted-documents-reader-title { max-height: 54px; font-size: 14px; }
 }
 
 @media (max-width: 600px) {

@@ -1109,5 +1109,49 @@
     "Relatório lista os clientes atribuídos a si ou partilhados consigo com o estado Em curso, Em espera ou Cancelado. Gerar relatório cria um relatório de cliente. Ver relatórios abre o histórico guardado desse cliente. Último relatório abre diretamente o seu relatório mais recente.",
     "Rapport visar dina tilldelade eller delade kunder med status Pågår, Pausad eller Avbrutet. Skapa rapport skapar en kundrapport. Visa rapporter öppnar kundens sparade historik. Senaste rapport öppnar kundens nyaste rapport direkt.",
     "Rapor, durumu Devam ediyor, Beklemede veya İptal edildi olan size atanmış ya da sizinle paylaşılan müşterileri listeler. Rapor oluştur bir müşteri raporu oluşturur. Raporları görüntüle, müşterinin kayıtlı geçmişini açar. En son rapor, en yeni raporunu doğrudan açar."
+  ],
+  "Search the report list, then select a report on the left to read its saved details on the right.": [
+    "Durchsuchen Sie die Berichtsliste und wählen Sie links einen Bericht aus, um rechts seine gespeicherten Details zu lesen.",
+    "Recherchez dans la liste des rapports, puis sélectionnez un rapport à gauche pour lire ses détails enregistrés à droite.",
+    "Busque en la lista de informes y seleccione uno a la izquierda para leer sus detalles guardados a la derecha.",
+    "Cerca nell’elenco dei rapporti, poi seleziona un rapporto a sinistra per leggerne i dettagli salvati a destra.",
+    "Przeszukaj listę raportów, a następnie wybierz raport po lewej stronie, aby przeczytać jego zapisane szczegóły po prawej.",
+    "Doorzoek de rapportlijst en selecteer links een rapport om rechts de opgeslagen details te lezen.",
+    "Pesquise na lista de relatórios e selecione um relatório à esquerda para ler os detalhes guardados à direita.",
+    "Sök i rapportlistan och välj sedan en rapport till vänster för att läsa dess sparade uppgifter till höger.",
+    "Rapor listesinde arama yapın, ardından kayıtlı ayrıntılarını sağda okumak için soldan bir rapor seçin."
+  ],
+  "The newest report is selected first. Each title shows the saved date, Investment Manager and recorded progress.": [
+    "Der neueste Bericht ist zuerst ausgewählt. Jeder Titel zeigt das Speicherdatum, den Investment Manager und den erfassten Fortschritt.",
+    "Le rapport le plus récent est sélectionné en premier. Chaque titre indique la date enregistrée, le gestionnaire d’investissement et la progression enregistrée.",
+    "El informe más reciente se selecciona primero. Cada título muestra la fecha guardada, el gestor de inversiones y el progreso registrado.",
+    "Il rapporto più recente viene selezionato per primo. Ogni titolo mostra la data salvata, il gestore degli investimenti e l’avanzamento registrato.",
+    "Najnowszy raport jest wybierany jako pierwszy. Każdy tytuł pokazuje zapisaną datę, menedżera inwestycyjnego i zarejestrowany postęp.",
+    "Het nieuwste rapport wordt als eerste geselecteerd. Elke titel toont de opgeslagen datum, de beleggingsbeheerder en de vastgelegde voortgang.",
+    "O relatório mais recente é selecionado primeiro. Cada título mostra a data guardada, o gestor de investimentos e o progresso registado.",
+    "Den senaste rapporten väljs först. Varje titel visar sparat datum, investeringsansvarig och registrerade framsteg.",
+    "Önce en yeni rapor seçilir. Her başlık kayıt tarihini, Yatırım Yöneticisini ve kaydedilen ilerlemeyi gösterir."
+  ],
+  "Use Arrow Up, Arrow Down, Home or End to select another report. The list and report details scroll independently.": [
+    "Wählen Sie mit Pfeil nach oben, Pfeil nach unten, Pos1 oder Ende einen anderen Bericht aus. Liste und Berichtsdetails lassen sich unabhängig voneinander scrollen.",
+    "Utilisez Flèche haut, Flèche bas, Début ou Fin pour sélectionner un autre rapport. La liste et les détails du rapport défilent indépendamment.",
+    "Use Flecha arriba, Flecha abajo, Inicio o Fin para seleccionar otro informe. La lista y los detalles del informe se desplazan de forma independiente.",
+    "Usa Freccia su, Freccia giù, Home o Fine per selezionare un altro rapporto. L’elenco e i dettagli del rapporto scorrono in modo indipendente.",
+    "Użyj klawiszy Strzałka w górę, Strzałka w dół, Home lub End, aby wybrać inny raport. Lista i szczegóły raportu przewijają się niezależnie.",
+    "Gebruik Pijl omhoog, Pijl omlaag, Home of End om een ander rapport te selecteren. De lijst en de rapportdetails scrollen onafhankelijk.",
+    "Use Seta para cima, Seta para baixo, Home ou End para selecionar outro relatório. A lista e os detalhes do relatório deslocam-se de forma independente.",
+    "Använd Uppåtpil, Nedåtpil, Home eller End för att välja en annan rapport. Listan och rapportuppgifterna rullar oberoende av varandra.",
+    "Başka bir rapor seçmek için Yukarı Ok, Aşağı Ok, Home veya End tuşunu kullanın. Liste ve rapor ayrıntıları birbirinden bağımsız kaydırılır."
+  ],
+  "Contact Investment Manager addresses the selected report's author, or the assigned manager when no reports are saved. The client report subject is filled in.": [
+    "Investment Manager kontaktieren adressiert den Verfasser des ausgewählten Berichts oder den zugewiesenen Manager, wenn keine Berichte gespeichert sind. Der Betreff zum Kundenbericht ist vorausgefüllt.",
+    "Contacter le gestionnaire d’investissement s’adresse à l’auteur du rapport sélectionné, ou au gestionnaire affecté si aucun rapport n’est enregistré. L’objet du rapport client est prérempli.",
+    "Contactar con el gestor de inversiones se dirige al autor del informe seleccionado, o al gestor asignado si no hay informes guardados. El asunto del informe del cliente se rellena automáticamente.",
+    "Contatta il gestore degli investimenti indirizza il messaggio all’autore del rapporto selezionato, oppure al gestore assegnato se non ci sono rapporti salvati. L’oggetto del rapporto cliente è già compilato.",
+    "Kontakt z menedżerem inwestycyjnym kieruje wiadomość do autora wybranego raportu lub przypisanego menedżera, jeśli nie zapisano raportów. Temat raportu klienta jest wypełniony.",
+    "Contact opnemen met beleggingsbeheerder adresseert de auteur van het geselecteerde rapport, of de toegewezen beheerder als er geen rapporten zijn opgeslagen. Het onderwerp van het cliëntrapport is ingevuld.",
+    "Contactar o gestor de investimentos dirige a mensagem ao autor do relatório selecionado, ou ao gestor atribuído quando não há relatórios guardados. O assunto do relatório do cliente está preenchido.",
+    "Kontakta investeringsansvarig adresserar den valda rapportens författare, eller den tilldelade förvaltaren om inga rapporter är sparade. Kundrapportens ämne är ifyllt.",
+    "Yatırım Yöneticisiyle İletişime Geç, seçilen raporun yazarını veya kayıtlı rapor yoksa atanmış yöneticiyi alıcı olarak belirler. Müşteri raporu konusu doldurulur."
   ]
 }

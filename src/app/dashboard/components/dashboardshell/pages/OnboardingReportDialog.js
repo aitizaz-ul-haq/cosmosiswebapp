@@ -21,12 +21,13 @@ export function reportDate(value) {
 }
 
 // Portaled staff dialogs share focus containment and release the page on unmount.
-export default function OnboardingReportDialog({ children, onSubmit, className = "", initialFocus, ...props }) {
+export default function OnboardingReportDialog({ children, onSubmit, className = "", initialFocus, returnFocusSelector, ...props }) {
   const dialogRef = useRef(null);
+  const triggerRef = useRef(typeof document !== "undefined" ? document.activeElement : null);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
-    const trigger = document.activeElement;
+    const trigger = triggerRef.current;
     const main = document.querySelector("main.site-main"), previousInert = main?.inert;
     if (main) main.inert = true;
     const focusables = () => [...dialog.querySelectorAll('button, input, select, textarea, a[href], [tabindex]')]
@@ -51,10 +52,12 @@ export default function OnboardingReportDialog({ children, onSubmit, className =
       if (main) main.inert = previousInert;
       requestAnimationFrame(() => {
         if (document.querySelector(".onboarding-report-overlay")) return;
-        if (trigger?.isConnected && !trigger.closest("[inert]")) trigger.focus({ preventScroll: true });
+        const fallback = returnFocusSelector?.split(",").map((selector) => document.querySelector(selector.trim())).find(Boolean);
+        const target = trigger?.isConnected ? trigger : fallback;
+        if (target && !target.closest("[inert]")) target.focus({ preventScroll: true });
       });
     };
-  }, [initialFocus]);
+  }, [initialFocus, returnFocusSelector]);
   return createPortal(<ModalShell icon="file" size="lg" {...props}
     overlayClassName={`client-report-overlay onboarding-report-overlay ${className}`.trim()}
     as={onSubmit ? "form" : "div"} wrapperProps={{ ref: dialogRef, tabIndex: -1, onSubmit }}>

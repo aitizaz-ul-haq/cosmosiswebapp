@@ -139,13 +139,13 @@ export const clientHelpSections = [
       },
       {
         title: "Document Viewer: PDF, image and text previews",
-        action: "Choosing a document opens a read-only preview. PDF, supported images and plain text can be previewed. Use Retry Preview when a PDF or text load fails, or Open Document in New Tab to open the full file.",
-        data: "The viewer shows your name, document name, type, size, upload time and preview. Text previews show up to 200,000 characters and identify shortened content. Open Document in New Tab provides the full file.",
+        action: "PDF, supported images and plain text can be previewed. Use Retry Preview when loading fails, or Open Document in New Tab to open the full file when permitted.",
+        data: "The viewer lists document titles and file details on the left, with the selected document preview on the right.",
         note: "Some file types and external PDF links have no inline preview. Use Open Document in New Tab when the preview message recommends it. Missing or invalid links cannot be opened.",
       },
       {
         title: "Back to Documents and Close viewer",
-        action: "Back to Documents or Close returns to the document choices on the page. Your search and selected document are retained.",
+        action: "Back to Documents or Close returns to your document choices with search and selection retained.",
         data: "The current client’s uploaded files and selected document. This section provides document review; it has no upload, edit or delete document action.",
       },
     ],

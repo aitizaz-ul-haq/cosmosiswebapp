@@ -46,7 +46,7 @@ export async function PATCH(req) {
   try {
     await connectToDatabase();
     let currentKey;
-    if (isOnboardingNotificationType(input.eventType)) {
+    if (isOnboardingNotificationType(input.eventType) || input.eventType === "internal") {
       // A phase timestamp is not a unique event identity: several phases may
       // complete together. Resolve the original ledger event for this recipient.
       const { notifications } = await readOnboardingReportTasks(auth.user);

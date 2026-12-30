@@ -12,7 +12,7 @@ import OnboardingTimeline from "./onboarding/OnboardingTimeline";
 import PhaseDetails from "./onboarding/PhaseDetails";
 import PhaseModal from "./onboarding/PhaseModal";
 import PrerequisitesModal from "./onboarding/PrerequisitesModal";
-import { onboardingRequest } from "./onboarding/onboardingRequests";
+import { onboardingRequest, recordOnboardingActivity } from "./onboarding/onboardingRequests";
 import Phase1PersonalDetails from "./onboarding/phases/Phase1PersonalDetails";
 import Phase2SourceOfWealth from "./onboarding/phases/Phase2SourceOfWealth";
 import Phase3FinancialProfile from "./onboarding/phases/Phase3FinancialProfile";
@@ -142,7 +142,8 @@ export default function OnboardingPage() {
       </div>
       {PHASES.map((phase) => <PhaseDetails key={phase.id} phase={phase} expanded={expandedPhase === phase.id} submitted={isPhaseSubmitted(phase.id)} editingSubmitted={visible.isSubmitted === true} locked={visible.canEditAnswers === false || isPhaseLocked(phase.id)} sectionProgress={visible.forms?.[String(phase.id)]?.sections || []} currentSection={visible.forms?.[String(phase.id)]?.currentSection || 0} assignedRm={visible.assignedRm || access.assignedRm} onStart={startPhase} />)}
     </div>
-    {prerequisitesOpen && <PrerequisitesModal companyName={companyName} onClose={() => setPrerequisitesOpen(false)} />}
+    {prerequisitesOpen && <PrerequisitesModal companyName={companyName} onClose={() => setPrerequisitesOpen(false)}
+      onReviewed={(prerequisite) => { if (!visible?.isSubmitted) recordOnboardingActivity({ type: "prerequisite_reviewed", prerequisite }); }} />}
     {activePhase && ActiveComponent && <PhaseModal key={`${identity}:${activePhase.id}`} id={activePhase.id} name={activePhase.name} totalPhases={PHASES.length} onClose={closePhase} onCompleted={completePhase} onSaved={saved} onBlocked={blocked} initialSection={initialSection} snapshot={visible}><ActiveComponent companyName={companyName} /></PhaseModal>}
   </div>;
 }

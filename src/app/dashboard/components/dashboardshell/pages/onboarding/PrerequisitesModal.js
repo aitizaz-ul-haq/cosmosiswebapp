@@ -19,11 +19,13 @@ const BOTTOM_TOLERANCE = 4;
 
 // Phase 0 modal: each document must be scrolled to the end before the
 // primary button unlocks ("Next" on the first, "Close" on the last).
-export default function PrerequisitesModal({ companyName, onClose }) {
+export default function PrerequisitesModal({ companyName, onClose, onReviewed }) {
   const { t: tUi } = useTranslation();
   const bodyRef = useRef(null);
   const [step, setStep] = useState(0);
   const [read, setRead] = useState({});
+  const readRef = useRef({}), reviewedCallback = useRef(onReviewed);
+  reviewedCallback.current = onReviewed;
 
   const brand = useMemo(() => getBrand(companyName), [companyName]);
   const current = STEPS[step];
@@ -35,6 +37,10 @@ export default function PrerequisitesModal({ companyName, onClose }) {
     const el = bodyRef.current;
     if (!el) return;
     if (el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_TOLERANCE) {
+      if (!readRef.current[current.key]) {
+        readRef.current[current.key] = true;
+        reviewedCallback.current?.(current.key);
+      }
       setRead((r) => (r[current.key] ? r : { ...r, [current.key]: true }));
     }
   }, [current.key]);

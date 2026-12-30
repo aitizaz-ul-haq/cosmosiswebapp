@@ -4,7 +4,7 @@ const EVENT_DATE_FIELDS = Object.freeze({
   approved: "onboarding.approvedAt",
 });
 
-export const ONBOARDING_NOTIFICATION_TYPES = Object.freeze(["phase_completed", "phase_report_submitted"]);
+export const ONBOARDING_NOTIFICATION_TYPES = Object.freeze(["phase_completed", "phase_report_submitted", "phase_report_required"]);
 export const isOnboardingNotificationType = (value) => ONBOARDING_NOTIFICATION_TYPES.includes(value);
 
 export const isNotificationObjectId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
@@ -31,6 +31,14 @@ export function validateNotificationReadInput(body) {
     || Object.keys(body).some((field) => !["profileId", "eventType", "eventDate", "eventId"].includes(field))) return null;
   const { profileId, eventType, eventDate, eventId } = body;
   if (typeof eventDate !== "string" || eventDate.length !== 24) return null;
+  if (eventType === "internal") {
+    if (profileId !== undefined && profileId !== null && !isNotificationObjectId(profileId)) return null;
+    if (typeof eventId !== "string" || eventId.length > 128
+      || !/^internal:[a-z_]+:[a-f\d]{8}-[a-f\d]{4}-[1-8][a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(eventId)) return null;
+    const date = new Date(eventDate);
+    if (!Number.isFinite(date.getTime()) || date.toISOString() !== eventDate) return null;
+    return { profileId: profileId?.toLowerCase() || null, eventType, eventDate, eventId, key: eventId };
+  }
   if (isOnboardingNotificationType(eventType)) {
     const prefix = `onboarding:${eventType}:`;
     if (!isNotificationObjectId(profileId) || typeof eventId !== "string" || eventId.length > 128

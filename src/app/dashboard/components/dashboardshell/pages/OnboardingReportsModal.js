@@ -8,9 +8,9 @@ import OnboardingReportDialog, { onboardingReportRequest, reportDate } from "./O
 import PhaseReportModal from "./PhaseReportModal";
 import FinalOnboardingReportModal from "./verification/FinalOnboardingReportModal";
 
-const reportTitle = (report, translate) => report.type === "phase_report"
+export const reportTitle = (report, translate) => report.type === "phase_report"
   ? translate("Phase {phase} completion report", { phase: report.phase }) : translate(report.title);
-const orderReports = (reports) => [...reports].sort((left, right) =>
+export const orderReports = (reports) => [...reports].sort((left, right) =>
   new Date(left.createdAt || 0) - new Date(right.createdAt || 0) || String(left.id).localeCompare(String(right.id)));
 
 export default function OnboardingReportsModal({ client, user, onClose, initialReportId = "" }) {
@@ -129,6 +129,15 @@ export default function OnboardingReportsModal({ client, user, onClose, initialR
         </aside>
         {selected ? <article ref={detailRef} className="onboarding-report-reader-detail" data-report-detail={selected.id}
           aria-labelledby={titleId} tabIndex={0}>
+          <OnboardingReportContent report={selected} titleId={titleId} />
+        </article> : <div className="onboarding-report-reader-detail onboarding-report-reader-state"><p className="client-report-empty"><UiText text="No reports have been saved for this client yet." /></p></div>}
+      </div>}
+  </OnboardingReportDialog>;
+}
+
+// Shared report text stays in its owning reader, including the Portfolio preview pane.
+export function OnboardingReportContent({ report: selected, titleId }) {
+  return <>
           <header className="onboarding-report-reader-report-header">
             <h3 id={titleId} className="onboarding-report-reader-title">{selected.reportTitle}</h3>
             {selected.phase && <p><UiText text="Phase {value0}" values={{ value0: selected.phase }} /> · <UiText text={selected.phaseName} /></p>}
@@ -143,7 +152,5 @@ export default function OnboardingReportsModal({ client, user, onClose, initialR
             <div><Icon name="users" size={19} /><dl><dt><UiText text="Role" /></dt><dd>{selected.roleLabel}</dd></dl></div>
             <div><Icon name="clock" size={19} /><dl><dt><UiText text="Date and Time" /></dt><dd><time dateTime={selected.createdAt || undefined}>{selected.dateLabel}</time></dd></dl></div>
           </footer>
-        </article> : <div className="onboarding-report-reader-detail onboarding-report-reader-state"><p className="client-report-empty"><UiText text="No reports have been saved for this client yet." /></p></div>}
-      </div>}
-  </OnboardingReportDialog>;
+  </>;
 }

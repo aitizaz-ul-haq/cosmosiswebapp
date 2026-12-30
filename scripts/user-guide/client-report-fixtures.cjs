@@ -1,6 +1,6 @@
 // Fictitious report records for browser checks and guide screenshots only.
 const { loadServerModule } = require("../lib/load-server-module.cjs");
-const { clientReportSnapshot, isReportClientEligible } = loadServerModule("src/lib/clientReports.js");
+const { clientReportSnapshot, isReportClientEligible, isReportClientListed } = loadServerModule("src/lib/clientReports.js");
 
 function reportFixture(client, author, date, id, remarks = "Personal details and source of wealth have been reviewed. Follow up with the client to complete the financial profile, risk assessment, signature and documentation.") {
   return { id, profileId: client.profileId, createdAt: new Date(date).toISOString(), authorName: author.fullName, authorEmail: author.email || "",
@@ -14,8 +14,8 @@ function initialReports(clients, author, now) {
     new Date(now).getTime() - (index + 1) * 86400000, `64b${String(index + 1).padStart(21, "0")}`));
 }
 
-function reportClients(clients, reports) {
-  return clients.filter(isReportClientEligible).map((client) => {
+function reportClients(clients, reports, { includeCompleted = false } = {}) {
+  return clients.filter(includeCompleted ? isReportClientEligible : isReportClientListed).map((client) => {
     const history = reports.filter((report) => report.profileId === client.profileId).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     return { ...client, ...clientReportSnapshot(client), reportCount: history.length, latestReportAt: history[0]?.createdAt || null };
   });

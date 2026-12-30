@@ -71,8 +71,8 @@ const documentsUnlock = () => keypadSteps("docs", documentsSidebar);
 const documentViewer = () => [
   ...documentsUnlock(),
   step("docs-review-button", "Click Review on the client's row."),
-  step("docs-select", "Select the document you want to open."),
-  step("docs-viewdoc", "Click View Doc to open the Document Viewer."),
+  step("docs-select", "Choose a document title in the left sidebar to show its preview on the right. File type, size and upload date appear below each title."),
+  step("docs-viewdoc", "The viewer lists document titles and file details on the left, with the selected document preview on the right."),
 ];
 const paginationTopic = (id, title, section, openingSteps, image) => ({
   id, title, section, tone: TONES.info,
@@ -106,10 +106,12 @@ export const rmUserGuideTopics = [
     keywords: ["records", "completed", "onboarded", "information", "documents", "final report"],
     steps: [
       step("records-list", "Open Records to view completed clients and their submitted information and documents."),
-      step("records-list", "Choose View information or View docs to open the client's submitted information or documents."),
-      step("records-reports", "Choose Reports in Records or Onboarding history on the Reports page to read dated IM and compliance reports from client creation through final verification."),
+      step("records-information", "In Records, choose View information or View docs to open that section in Portfolio, then enter its pass key."),
+      step("records-documents", "Information and Documents keep separate pass-key checks and respect your current data and download permissions."),
+      step("records-list", "Choose Portfolio beside a completed client to open Information, Documents and Reports in one reader."),
+      step("records-reports", "Select Reports in Portfolio to read dated IM and compliance reports from client creation through final verification."),
       step("records-reports", "Choose a report on the left to read its complete remarks on the right. The author's name, designation and recorded date and time appear below."),
-      step("records-list", "Completed clients leave Clients and Onboarding Status after final Compliance verification. Find them in Records."),
+      step("records-list", "Completed clients appear only in the Records client table after final Compliance verification."),
     ],
   },
   // ---- Dashboard
@@ -171,7 +173,7 @@ export const rmUserGuideTopics = [
     keywords: ["bell", "sun", "moon", "flag", "gear", "icons", "topbar", "header", "shortcuts"],
     steps: [
       step("top-icons-bell", "Click the bell to open the notification menu."),
-      step("top-notifications-open", "Click View recent client activity to open Notifications."),
+      step("top-notifications-open", "Click a notification preview in the bell menu to open it in Notifications."),
       step("top-icons-theme", "Click the sun or moon icon to open Appearance in Settings."),
       step("top-icons-flag", "Click the flag to open Language in Settings."),
       step("top-icons-gear", "The gear opens Settings."),
@@ -473,7 +475,7 @@ export const rmUserGuideTopics = [
       step("report-phases", "Review the recorded progress and all six phase states before saving."),
       step("report-save", "Click Save report to add an immutable snapshot to the client's report history."),
       step("report-details", "Report saved."),
-      step("report-close", "Click Back to reports to return to history, or Close to return to the client list."),
+      step("report-details", "Click Back to reports to return to history, or Close to return to the client list."),
     ],
   },
   {
@@ -485,10 +487,9 @@ export const rmUserGuideTopics = [
     steps: [
       reportsSidebar,
       step("report-view", "Click View reports on the client's row."),
-      step("report-history", "Search the history by an available field to find a saved report."),
-      step("report-history", "Read the report date, Investment Manager and recorded progress."),
-      step("report-history", "Use the page controls to browse up to 10 matching reports at a time."),
-      step("report-open", "Click Open beside the report you want to read."),
+      step("report-history", "The newest report is selected first. Each title shows the saved date, Investment Manager and recorded progress."),
+      step("report-history", "Search the report list, then select a report on the left to read its saved details on the right."),
+      step("report-open", "Use Arrow Up, Arrow Down, Home or End to select another report. The list and report details scroll independently."),
     ],
   },
   {
@@ -500,10 +501,10 @@ export const rmUserGuideTopics = [
     steps: [
       reportsSidebar,
       step("report-view", "Click View reports on the client's row."),
-      step("report-open", "Click Open beside the report you want to read."),
-      step("report-details", "Read the saved date, author, remarks, progress and phase checklist."),
-      step("report-details", "The snapshot preserves the client's recorded state when the report was saved."),
-      step("report-close", "Click Back to reports to return to history, or Close to return to the client list."),
+      step("report-open", "Search the report list, then select a report on the left to read its saved details on the right."),
+      step("report-open", "Read the saved date, author, remarks, progress and phase checklist."),
+      step("report-open", "The snapshot preserves the client's recorded state when the report was saved."),
+      step("report-close", "Click Close to go back to the list."),
     ],
   },
   {
@@ -714,8 +715,8 @@ export const rmUserGuideTopics = [
     steps: [
       ...documentViewer(),
       step("docs-viewer", "Look at the document in the viewer."),
-      step("docs-open-document", "Click Open Document to open it in a new browser tab."),
-      step("docs-back", "Click Back to Documents to return to the client's document list."),
+      step("docs-open-document", "Click Open Document in New Tab to open the full file in a new browser tab."),
+      step("docs-back", "Back to Documents or the viewer’s Close control returns to the client document table."),
     ],
   },
   // ---- Add Attachments
@@ -739,10 +740,11 @@ export const rmUserGuideTopics = [
     keywords: ["activity", "events", "bell", "recent", "updates", "news"],
     steps: [
       notificationsSidebar,
-      step("notif-list", "Notifications list recorded activity from your clients, newest first."),
-      step("notif-open", "Click Open on the notification you want to read."),
-      step("notif-modal", "Read the title, description, date and client. Opening a notification marks it as read."),
-      step("notif-close", "Click Close to go back to the list."),
+      step("notif-list", "Read client onboarding activity, compliance decisions, access changes and team updates, newest first."),
+      step("notif-open", "Select a notification title in the left sidebar to read its complete message and recorded details on the right."),
+      step("notif-modal", "Read the title, full message, date and affected client or account. Selecting a notification saves its Read status for your account."),
+      step("notif-close", "Choose another title to continue reading."),
+      step("notif-alerts", "New notifications appear across dashboard pages as up to six translucent green and purple title alerts. Dismiss an alert with its close button; selecting its title opens that notification in the reader."),
     ],
   },
   {
@@ -769,9 +771,9 @@ export const rmUserGuideTopics = [
     keywords: ["retry", "error", "failed", "unread", "read", "changed", "save"],
     steps: [
       notificationsSidebar,
-      step("notif-open", "Click Open on the notification you want to read."),
+      step("notif-open", "Select a notification title in the left sidebar to read its complete message and recorded details on the right."),
       step("notif-read-retry", "If saving Read status fails, the notification stays Unread. Click Retry to save it again."),
-      step("notif-read-retry", "If the activity changed, Retry reloads the notifications table."),
+      step("notif-read-retry", "If the activity changed, Retry reloads the notification reader."),
     ],
   },
   {
@@ -780,7 +782,7 @@ export const rmUserGuideTopics = [
     section: SECTIONS.notifications,
     tone: TONES.info,
     keywords: ["retry", "error", "load", "loading", "failed", "refresh"],
-    steps: [notificationsSidebar, step("notif-load-retry", "If notifications cannot load, click Retry to reload the table.")],
+    steps: [notificationsSidebar, step("notif-load-retry", "If notifications cannot load, click Retry to reload the notification reader.")],
   },
   // ---- Settings
   {
@@ -1316,8 +1318,8 @@ export const rmUserGuideTopics = [
     steps: [
       ...documentViewer(),
       step("docs-retry-preview", "If a PDF or text preview fails, click Retry Preview to try loading it again."),
-      step("docs-open-document", "Click Open Document to open it in a new browser tab."),
-      step("docs-back", "Click Back to Documents to return to the client's document list."),
+      step("docs-open-document", "Click Open Document in New Tab to open the full file in a new browser tab."),
+      step("docs-back", "Back to Documents or the viewer’s Close control returns to the client document table."),
     ],
   },
   {
@@ -1330,10 +1332,10 @@ export const rmUserGuideTopics = [
       ...documentsUnlock(),
       step("docs-list", "Review is unavailable for clients who have not uploaded any documents."),
       step("docs-review-button", "For a client with uploads, click Review to see the available files."),
-      step("docs-review-modal", "Choose an Available document. View Doc stays disabled for a selected Unavailable file."),
-      step("docs-viewdoc", "Click View Doc to open the Document Viewer."),
+      step("docs-review-modal", "Unavailable documents stay listed with an explanation. Select another document to continue."),
+      step("docs-viewdoc", "The viewer lists document titles and file details on the left, with the selected document preview on the right."),
       step("docs-viewer", "If a file type cannot be previewed, use Open Document when it is available."),
-      step("docs-back", "Click Back to Documents to return to the client's document list."),
+      step("docs-back", "Back to Documents or the viewer’s Close control returns to the client document table."),
       step("docs-review-modal", "Client Documents is read-only for Investment Managers. Uploading, editing and deleting client documents are not available here."),
     ],
   },
@@ -1526,5 +1528,9 @@ export const rmUserGuideTopics = [
   paginationTopic("team-pages", "How to move between pages of your teams", SECTIONS.teams, [teamSidebar], "teams-pagination"),
   paginationTopic("information-pages", "How to move between pages of Client Information", SECTIONS.information, informationUnlock(), "info-pagination"),
   paginationTopic("documents-pages", "How to move between pages of Client Documents", SECTIONS.documents, documentsUnlock(), "docs-pagination"),
-  paginationTopic("notification-pages", "How to move between pages of notifications", SECTIONS.notifications, [notificationsSidebar], "notif-pagination"),
+  {
+    id: "notification-sidebar", title: "How to browse the notification sidebar", section: SECTIONS.notifications, tone: TONES.info,
+    keywords: ["scroll", "sidebar", "titles", "reader", "keyboard"],
+    steps: [notificationsSidebar, step("notif-list", "Scroll the notification sidebar and select a title to continue reading.")],
+  },
 ];

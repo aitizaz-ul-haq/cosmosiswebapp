@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { DOCUMENT_CATEGORIES } from "@/lib/storage/documentCategories";
 import { OnboardingVerificationSchema, OnboardingImVerificationSchema } from "./OnboardingVerificationReport";
 import { OnboardingReportEventSchema } from "./OnboardingReportEvent";
+import { InternalNotificationEventSchema } from "@/lib/internalNotificationEvents";
 
 /** ------------------------------
  * Reusable embedded schemas
@@ -279,6 +280,7 @@ const ClientProfileSchema = new mongoose.Schema(
 
     onboardingForms: { type: SavedOnboardingSchema, default: () => ({}), select: false },
     onboardingReportEvents: { type: [OnboardingReportEventSchema], default: [], select: false },
+    internalNotificationEvents: { type: [InternalNotificationEventSchema], default: [], select: false },
     onboardingReportRequestKeys: { type: [{ type: String, maxlength: 64 }], default: undefined, select: false },
     onboardingImVerification: { type: OnboardingImVerificationSchema, default: null, select: false },
     onboardingImVerificationHistory: { type: [OnboardingImVerificationSchema], default: [], select: false },

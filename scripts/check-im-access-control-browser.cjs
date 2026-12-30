@@ -1,5 +1,5 @@
 // Real Compliance UI with invented, strictly intercepted HTTP state only.
-// NODE_PATH=/tmp/cosmosis-status-tools/node_modules BASE=http://localhost:3101 CAPTURE_GUIDE=1 node scripts/check-im-access-control-browser.cjs
+// NODE_PATH=/tmp/cosmosis-im-access-tools/node_modules BASE=http://localhost:3101 CAPTURE_GUIDE=1 node scripts/check-im-access-control-browser.cjs
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -40,6 +40,7 @@ async function fixture(browser, theme, mobile) {
   await context.route("**/api/**", async route => {
     const request = route.request(), url = new URL(request.url()), method = request.method();
     if (method === "GET" && url.pathname === "/api/me") return json(route, { success: true, user: actor });
+    if (method === "GET" && url.pathname === "/api/notifications") return json(route, { clients: [], notifications: [], pendingPhaseReports: [], reads: [] });
     if (method === "POST" && ["/api/log", "/api/log/batch"].includes(url.pathname)) return json(route, { success: true });
     if (url.pathname === "/api/users/im-access") {
       if (method === "GET") {
@@ -91,7 +92,7 @@ async function run(browser, theme, mobile) {
       const group = page.locator("#dashboard-sidebar .menu-group").filter({ has: page.getByRole("button", { name: "Management", exact: true }) });
       assert.deepEqual(await group.locator(".menu-group-items .menu-options-label").allTextContents(), ["Investment Managers", "IM Access Control", "Teams"]);
       assert.equal(await group.getByRole("button", { name: "IM Access Control", exact: true }).getAttribute("aria-current"), "page");
-      if (mobile) await page.getByRole("button", { name: "Close navigation", exact: true }).click();
+      if (mobile) await page.locator("#dashboard-sidebar").getByRole("button", { name: "Close navigation", exact: true }).click();
       assert.equal(await table.locator("tbody tr").count(), 10);
       assert.equal(await table.getByText("Inactive", { exact: true }).count(), 1);
       assert.equal(await table.getByRole("button", { name: "Permissions", exact: true }).count(), 10);
@@ -106,8 +107,9 @@ async function run(browser, theme, mobile) {
       assert.equal(await table.locator("tbody tr").count(), 10);
     });
     await check(`${prefix}: Permissions reloads latest settings and defaults all five legacy switches to enabled`, async () => {
+      const previousReads = state.reads.filter(id => id === state.users[0]._id).length;
       await open();
-      assert.equal(state.reads.filter(id => id === state.users[0]._id).length, 1);
+      assert(state.reads.filter(id => id === state.users[0]._id).length > previousReads, "Opening permissions must fetch current settings, including under React Strict Mode");
       assert.equal(await modal.getByRole("switch").count(), 5);
       for (const title of titles) assert.equal(await modal.getByRole("switch", { name: title, exact: true }).getAttribute("aria-checked"), "true");
       assert(await save().isDisabled());

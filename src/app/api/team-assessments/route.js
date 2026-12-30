@@ -75,7 +75,7 @@ export async function POST(req) {
     if (existing) return sameTeamAssessmentRequest(existing, value) ? json({ assessment: serializeTeamAssessment(existing) }) : conflict();
     if (value.memberId === auth.user.id) return json({ error: "Team leaders cannot evaluate themselves." }, 403);
     const team = await Team.findOne({
-      _id: value.teamId, companyId: auth.user.companyId, leaderUserId: auth.user.id, memberUserIds: value.memberId,
+      _id: value.teamId, companyId: auth.user.companyId, deletedAt: null, leaderUserId: auth.user.id, memberUserIds: value.memberId,
     }).select("_id name").lean();
     if (!team) return json({ error: "Only the current team leader can evaluate a member of this team." }, 403);
     const member = await User.findOne({

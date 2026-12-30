@@ -90,9 +90,9 @@ function applyUpdate(record, update, filter = {}) {
   }
 }
 function queryFor(source, filter, single = false) {
-  let populate = null, sorting = null, maximum = Infinity;
+  let populate = null, sorting = null, maximum = Infinity, selection = null;
   const query = {
-    select() { return query; },
+    select(value) { selection = value; return query; },
     limit(value) { maximum = value; return query; },
     populate(options) { populate = options; return query; },
     sort(options) { sorting = options; return query; },
@@ -103,6 +103,12 @@ function queryFor(source, filter, single = false) {
         return 0;
       });
       if (populate?.path === "userId") result.forEach((record) => { record.userId = clone(state.users.find((user) => scalar(user._id) === scalar(record.userId) && matches(user, populate.match || {})) || null); });
+      if (state.projectProfileSelection && source() === state.profiles && typeof selection === "string") {
+        // Honor the top-level fields selected by the staff list so a missing
+        // lifecycle projection cannot pass with an over-permissive model double.
+        const fields = new Set(selection.split(/\s+/).filter(Boolean).map((field) => field.replace(/^\+/, "").split(".")[0]));
+        result = result.map((record) => Object.fromEntries(Object.entries(record).filter(([key]) => fields.has(key))));
+      }
       result = result.slice(0, maximum);
       return single ? result[0] || null : result;
     },
@@ -253,7 +259,7 @@ function loader(custom = {}, environment = {}) {
 function reset() {
   databaseCalls = 0;
   session = actor();
-  Object.assign(state, { files: [], uploads: [], deleted: [], downloads: [], metadataWrites: 0, databaseFailure: false, storageFailure: false, acknowledgementFailure: false, beforeMetadataWrite: null, sessions: [], cleanups: [], replicas: [], errors: [] });
+  Object.assign(state, { files: [], uploads: [], deleted: [], downloads: [], metadataWrites: 0, databaseFailure: false, storageFailure: false, acknowledgementFailure: false, beforeMetadataWrite: null, projectProfileSelection: false, sessions: [], cleanups: [], replicas: [], errors: [] });
   state.users = [
     { _id: ids.client, fullName: "Fictional Client", username: "fixture.client", companyId: ids.company, role: "client", isActive: true },
     { _id: ids.otherClient, fullName: "Other Fictional Client", username: "fixture.other", companyId: ids.company, role: "client", isActive: true },
@@ -373,6 +379,13 @@ async function main() {
     assert.equal(output.documents[0].previewType, "pdf"); assert.equal(output.documents[0].uploadedAt, null); assert.equal(output.documents[1].name, "safe.txt"); assert.equal(output.documents[2].previewType, "unsupported");
     for (const url of ["javascript:alert(1)", "//evil.example/path", "https://user:password@example.test/doc", "data:text/html,x", "/\\evil.example/path"]) assert.equal(clientDocs.safeDocumentUrl(url), null);
   });
+  await check("document normalization exposes lifecycle as a safe scalar without leaking profile internals", async () => {
+    const output = clientDocs.normalizeClientDocuments({ ...state.profiles[0], status: "completed", internalNotificationEvents: [{ secret: "private-event" }] });
+    assert.equal(output.status, "completed");
+    assert(!JSON.stringify(output).includes("private-event"));
+    assert.equal(clientDocs.normalizeClientDocuments({ status: { secret: "private-status-object" } }).status, "");
+    assert.equal(clientDocs.normalizeClientDocuments({}).status, "");
+  });
   await check("staff document lists deny unauthenticated and invalid roles before database access", async () => {
     session = null; assert.equal((await staff.GET(request())).status, 401);
     for (const identity of [actor("client"), actor("superadmin"), actor("rm", { id: "bad" }), actor("supervisor", { companyId: "bad" })]) { session = identity; assert.equal((await staff.GET(request())).status, 403); }
@@ -382,6 +395,22 @@ async function main() {
     session = actor("supervisor"); const officer = await readJson(await staff.GET(request())); assert.equal(officer.status, 200); assert.equal(officer.body.clients.length, 3); assert.equal(officer.headers.get("cache-control"), "private, no-store");
     session = actor("rm"); const manager = await readJson(await staff.GET(request())); assert.deepEqual(manager.body.clients.map((client) => client.profileId).sort(), [ids.profile, ids.sharedProfile].sort());
     assert(!JSON.stringify(manager.body).includes(ids.tenantProfile));
+  });
+  await check("staff document lists project lifecycle while retaining completed Records documents within current access", async () => {
+    state.projectProfileSelection = true;
+    state.profiles[0].status = "completed";
+    state.profiles[0].documents.uploads = [{ originalName: "retained-record.txt", url: "/api/client-documents/file/retained", mimeType: "text/plain", sizeBytes: 17 }];
+    state.profiles.find((profile) => profile._id === ids.sharedProfile).status = "compliance_verification";
+    state.profiles.find((profile) => profile._id === ids.tenantProfile).status = "completed";
+    for (const role of ["rm", "supervisor"]) {
+      session = actor(role);
+      const result = await readJson(await staff.GET(request())); assert.equal(result.status, 200);
+      const completed = result.body.clients.find((client) => client.profileId === ids.profile);
+      assert.equal(completed.status, "completed"); assert.equal(completed.documentCount, 1);
+      assert.equal(completed.documents[0].name, "retained-record.txt");
+      assert.equal(result.body.clients.find((client) => client.profileId === ids.sharedProfile).status, "compliance_verification");
+      assert(!result.body.clients.some((client) => client.profileId === ids.tenantProfile));
+    }
   });
   await check("own-document list needs an active same-company client account and returns only that profile", async () => {
     session = null; assert.equal((await mine.GET(request())).status, 401);
@@ -405,7 +434,8 @@ async function main() {
       assert.equal(pdf.previewType, "pdf"); assert.equal(pdf.url, `/api/client-onboarding/pdf?profileId=${ids.profile}`);
       assert.equal(state.profiles[0].documents.uploads.length, 0);
       session = actor("rm"); const staffResult = await readJson(await staff.GET(request()));
-      assert.equal(staffResult.body.clients.find((client) => client.profileId === ids.profile).documentCount, 1);
+      const staffClient = staffResult.body.clients.find((client) => client.profileId === ids.profile);
+      assert.equal(staffClient.documentCount, 1); assert.equal(staffClient.status, status);
       session = actor();
     }
     delete state.profiles[0].onboardingForms.completedSnapshot.filledFormDocument;
@@ -792,14 +822,72 @@ async function main() {
     assert(!JSON.stringify(first).includes("upload_id=")); assert(!JSON.stringify(first).includes("sessionUrl")); assert(!JSON.stringify(first).includes("dummy-refresh"));
     await assert.rejects(api.cancelDocumentUpload(actor(), state.sessions[0]._id), (error) => error.code === "UPLOAD_ALREADY_SAVED");
   });
+  await check("successful upload notifications snapshot the owning client and document once across session retries", async () => {
+    const { api } = uploadHarness(), bytes = Buffer.from("Invented notified document"), input = uploadInput(bytes);
+    const client = actor("client", { fullName: "Untrusted token name", role: "client" });
+    const done = await api.uploadSmallDocument(client, { bytes, name: input.name, uploadId: input.uploadId, category: input.category });
+    const profile = state.profiles[0], event = profile.internalNotificationEvents[0], uploaded = profile.documents.uploads[0];
+    assert.equal(profile.internalNotificationEvents.length, 1); assert.equal(event.type, "document_uploaded");
+    assert.equal(String(event.recipientId), ids.rm); assert.equal(String(event.actorId), ids.client); assert.equal(event.actorRole, "client");
+    assert.equal(event.actorName, "Fictional Client"); assert.equal(event.clientName, "Fictional Client");
+    assert.equal(event.details.documentName, input.name); assert.equal(event.details.category, "Identity");
+    assert.equal(event.details.uploadId, input.uploadId); assert.equal(event.details.storageId, String(uploaded.storageId));
+    assert.equal(new Date(event.createdAt).getTime(), new Date(uploaded.uploadedAt).getTime());
+    assert(!JSON.stringify(done).includes("internalNotificationEvents"));
+    state.users[0].fullName = "Changed client name";
+    await api.initializeDocumentUpload(client, input);
+    await api.getDocumentUploadStatus(client, state.sessions[0]._id);
+    await api.receiveDocumentChunk(client, state.sessions[0]._id, { bytes, start: 0, total: bytes.length });
+    assert.equal(profile.internalNotificationEvents.length, 1); assert.equal(event.actorName, "Fictional Client");
+    assert.equal(state.metadataWrites, 1);
+  });
+  await check("a reassigned upload cannot notify the previous manager or commit outside the current assignment", async () => {
+    const { api, fixture } = uploadHarness(), bytes = Buffer.from("Invented reassigned upload"), input = uploadInput(bytes);
+    const start = await api.initializeDocumentUpload(actor(), input);
+    state.beforeMetadataWrite = () => { state.profiles[0].assignedToUserId = ids.otherRm; };
+    await assert.rejects(api.receiveDocumentChunk(actor(), start.uploadSessionId, { bytes, start: 0, total: bytes.length }), (error) => error.code === "UPLOAD_CONFLICT");
+    assert.equal(state.metadataWrites, 0); assert.equal(state.profiles[0].documents.uploads.length, 0);
+    assert.equal(state.profiles[0].internalNotificationEvents, undefined); assert(fixture.calls.deletes.includes(state.sessions[0].driveFileId));
+    await api.uploadSmallDocument(actor(), { bytes, name: input.name, uploadId: uploadUuid(2), category: input.category });
+    assert.equal(state.profiles[0].internalNotificationEvents.length, 1);
+    assert.equal(String(state.profiles[0].internalNotificationEvents[0].recipientId), ids.otherRm);
+  });
+  await check("notification capacity seals upload commits and concurrent activity cannot bypass the checked history", async () => {
+    const { api, fixture, uploadLoad } = uploadHarness(), bytes = Buffer.from("Invented history-bound upload");
+    const { MAX_INTERNAL_NOTIFICATION_EVENTS } = uploadLoad("src/lib/internalNotificationEvents.js");
+    state.profiles[0].internalNotificationEvents = Array.from({ length: MAX_INTERNAL_NOTIFICATION_EVENTS }, (_, index) => ({ id: `invented-${index}` }));
+    await assert.rejects(api.uploadSmallDocument(actor(), { bytes, name: "capacity.txt", uploadId: uploadUuid(1) }), (error) => error.status === 413 && error.code === "INTERNAL_NOTIFICATION_HISTORY_FULL");
+    assert.equal(state.metadataWrites, 0); assert.equal(state.profiles[0].documents.uploads.length, 0);
+    assert.equal(state.profiles[0].internalNotificationEvents.length, MAX_INTERNAL_NOTIFICATION_EVENTS);
+    assert(fixture.calls.deletes.includes(state.sessions[0].driveFileId));
+    state.profiles[0].internalNotificationEvents = [{ id: "existing-invented-activity" }];
+    const start = await api.initializeDocumentUpload(actor(), uploadInput(bytes, { uploadId: uploadUuid(2) }));
+    state.beforeMetadataWrite = () => { state.profiles[0].internalNotificationEvents.push({ id: "concurrent-invented-activity" }); };
+    await assert.rejects(api.receiveDocumentChunk(actor(), start.uploadSessionId, { bytes, start: 0, total: bytes.length }), (error) => error.code === "UPLOAD_CONFLICT");
+    assert.equal(state.metadataWrites, 0); assert.equal(state.profiles[0].internalNotificationEvents.length, 2);
+    assert.equal(state.profiles[0].documents.uploads.length, 0); assert(fixture.calls.deletes.includes(state.sessions[1].driveFileId));
+  });
+  await check("notification byte capacity leaves no saved document or activity after a rejected commit", async () => {
+    const { api, fixture } = uploadHarness(), bytes = Buffer.from("Invented byte-cap document");
+    state.profiles[0].internalNotificationEvents = [{ id: "invented-large-history", details: { note: "x".repeat(4 * 1024 * 1024 - 200) } }];
+    const before = JSON.stringify(state.profiles[0].internalNotificationEvents);
+    assert(Buffer.byteLength(before) < 4 * 1024 * 1024);
+    await assert.rejects(api.uploadSmallDocument(actor(), { bytes, name: "capacity.txt", uploadId: uploadUuid(1) }), (error) => error.status === 413 && error.code === "INTERNAL_NOTIFICATION_HISTORY_FULL");
+    assert.equal(state.metadataWrites, 0); assert.equal(state.profiles[0].documents.uploads.length, 0);
+    assert.equal(JSON.stringify(state.profiles[0].internalNotificationEvents), before);
+    assert(fixture.calls.deletes.includes(state.sessions[0].driveFileId));
+  });
   await check("large files resume across bounded chunks and duplicate chunks do not append twice", async () => {
     const { api, fixture } = uploadHarness(), bytes = Buffer.alloc(3 * 1024 * 1024 + 17, 65), input = uploadInput(bytes);
     const start = await api.initializeDocumentUpload(actor(), input); assert.equal(start.complete, false); assert.equal(start.nextOffset, 0); assert.equal(start.chunkSize, 3 * 1024 * 1024); assert.equal(Object.keys(start).length, 4);
+    assert.equal(state.profiles[0].internalNotificationEvents, undefined);
     const first = await api.receiveDocumentChunk(actor(), start.uploadSessionId, { bytes: bytes.subarray(0, start.chunkSize), start: 0, total: bytes.length }); assert.equal(first.nextOffset, start.chunkSize);
+    assert.equal(state.profiles[0].internalNotificationEvents, undefined);
     const retry = await api.receiveDocumentChunk(actor(), start.uploadSessionId, { bytes: bytes.subarray(0, start.chunkSize), start: 0, total: bytes.length }); assert.equal(retry.nextOffset, start.chunkSize);
     const done = await api.receiveDocumentChunk(actor(), start.uploadSessionId, { bytes: bytes.subarray(start.chunkSize), start: start.chunkSize, total: bytes.length }); assert.equal(done.complete, true); assert.equal(done.document.sizeBytes, bytes.length); assert.equal(state.metadataWrites, 1);
     const saved = state.profiles[0].documents.uploads[0]; assert.deepEqual(fixture.files.get(saved.driveFileId).bytes, bytes);
     assert.equal((await api.getDocumentUploadStatus(actor(), start.uploadSessionId)).complete, true);
+    assert.equal(state.profiles[0].internalNotificationEvents.length, 1);
   });
   await check("upload sessions cannot be resumed or cancelled by another client or tenant", async () => {
     const { api, fixture } = uploadHarness(), bytes = Buffer.from("Dummy content"), start = await api.initializeDocumentUpload(actor(), uploadInput(bytes));
@@ -824,14 +912,17 @@ async function main() {
     const { api, fixture } = uploadHarness(), bytes = Buffer.from("Dummy content"), start = await api.initializeDocumentUpload(actor(), uploadInput(bytes, { sha256: "a".repeat(64) }));
     await assert.rejects(api.receiveDocumentChunk(actor(), start.uploadSessionId, { bytes, start: 0, total: bytes.length }), (error) => error.code === "UPLOAD_CONTENT_INVALID");
     assert.equal(state.metadataWrites, 0); assert.equal(state.sessions[0].status, "failed"); assert.equal(fixture.files.size, 4); assert(fixture.calls.deletes.includes(state.sessions[0].driveFileId));
+    assert.equal(state.profiles[0].internalNotificationEvents, undefined);
     await assert.rejects(api.uploadSmallDocument(actor(), { bytes: Buffer.from("not a PDF"), name: "fake.pdf", uploadId: uploadUuid(2) }));
   });
   await check("database failures clean unattached Drive uploads and preserve committed files after lost acknowledgement", async () => {
     const { api, fixture } = uploadHarness(), bytes = Buffer.from("Dummy content"); state.databaseFailure = true;
     await assert.rejects(api.uploadSmallDocument(actor(), { bytes, name: "dummy.txt", uploadId: uploadUuid(1) }), (error) => error.code === "UPLOAD_SAVE_FAILED");
     assert.equal(state.profiles[0].documents.uploads.length, 0); assert.equal(fixture.files.size, 4); assert.equal(state.sessions[0].status, "failed");
+    assert.equal(state.profiles[0].internalNotificationEvents, undefined);
     state.databaseFailure = false; state.acknowledgementFailure = true;
     const recovered = await api.uploadSmallDocument(actor(), { bytes, name: "dummy.txt", uploadId: uploadUuid(2) }); assert.equal(recovered.complete, true); assert.equal(state.profiles[0].documents.uploads.length, 1); assert.equal(fixture.files.size, 5);
+    assert.equal(state.profiles[0].internalNotificationEvents.length, 1);
   });
   await check("expired/cancelled uploads are cleaned while paused clients retain cancellation access", async () => {
     const { api, fixture } = uploadHarness(), bytes = Buffer.from("Dummy content"), start = await api.initializeDocumentUpload(actor(), uploadInput(bytes));
@@ -839,12 +930,14 @@ async function main() {
     const other = await api.initializeDocumentUpload(actor(), uploadInput(bytes, { uploadId: uploadUuid(2) })); state.profiles[0].status = "on_hold";
     await assert.rejects(api.getDocumentUploadStatus(actor(), other.uploadSessionId), (error) => error.code === "ONBOARDING_PAUSED");
     assert.equal((await api.cancelDocumentUpload(actor(), other.uploadSessionId)).cancelled, true); assert.equal(state.sessions[1].status, "cancelled");
+    assert.equal(state.profiles[0].internalNotificationEvents, undefined);
   });
   await check("replacement saves a new version and preserves prior metadata and compliance notes in history", async () => {
     const { api, fixture } = uploadHarness(), bytes = Buffer.from("Dummy new version");
     const previous = { storageId: new mongoose.Types.ObjectId(ids.storage), url: `/api/client-documents/file/${ids.storage}`, originalName: "old.txt", label: "Old uploaded file", sha256: "0".repeat(64), storageProvider: "gridfs", sizeBytes: 3, mimeType: "text/plain", approvalStatus: "reviewed", complianceRemarks: { text: "Keep this invented note" } }; state.profiles[0].documents.uploads.push(previous);
     const done = await api.uploadSmallDocument(actor(), { bytes, name: "new.txt", uploadId: uploadUuid(1), replaceStorageId: ids.storage }); assert.equal(done.complete, true); assert.equal(done.documentCount, 1);
     assert.equal(state.profiles[0].documents.uploads[0].version, 2); assert.equal(state.profiles[0].documents.history.length, 1); assert.equal(state.profiles[0].documents.history[0].approvalStatus, "reviewed"); assert.equal(state.profiles[0].documents.history[0].complianceRemarks.text, "Keep this invented note"); assert.equal(fixture.calls.deletes.length, 0, "Existing legacy documents must not be deleted");
+    assert.equal(state.profiles[0].internalNotificationEvents.length, 1); assert.equal(state.profiles[0].internalNotificationEvents[0].details.documentName, "new.txt");
   });
   await check("remote metadata tampering cannot persist a document with another owner or folder", async () => {
     for (const [index, mutate] of [(meta) => { meta.appProperties.companyId = ids.otherCompany; }, (meta) => { meta.appProperties.clientId = ids.otherClient; }, (meta) => { meta.appProperties.profileId = ids.otherProfile; }, (meta) => { meta.appProperties.uploadId = uploadUuid(9); }, (meta) => { meta.appProperties.storageId = ids.storage; }, (meta) => { meta.appProperties.category = "Other Documents"; }, (meta) => { meta.parents = ["wrong-folder"]; }, (meta) => { meta.mimeType = "application/pdf"; }].entries()) {
@@ -907,6 +1000,8 @@ async function main() {
     const first = clone(state.profiles[0].documents.uploads[0]);
     await api.uploadSmallDocument(actor(), { bytes: replacement, name: "replacement.txt", uploadId: uploadUuid(2), replaceStorageId: String(first.storageId) });
     const current = state.profiles[0].documents.uploads[0], reconcile = uploadLoad("src/lib/storage/reconcileDocuments.js");
+    assert.equal(state.profiles[0].internalNotificationEvents.length, 2);
+    assert.equal(state.profiles[0].internalNotificationEvents[1].details.documentName, "replacement.txt");
     assert.equal(fixture.calls.deletes.length, 0); assert.equal(state.sessions[1].purgeAt, undefined);
     const result = await reconcile.reconcileDocumentStorage();
     assert.equal(result.removed, 1); assert.equal(result.failed, 0); assert(!fixture.files.has(first.driveFileId)); assert(fixture.files.has(current.driveFileId));

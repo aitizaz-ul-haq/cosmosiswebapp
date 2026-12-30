@@ -74,7 +74,7 @@ const clients = [
   client(14, "Felix Marchant", "register", { onboarding: submitted(3) }),
 ];
 
-const doc = (n, name, mimeType, sizeBytes, days) => ({ id: oid(900 + n), name, mimeType, sizeBytes, uploadedAt: daysAgo(days), url: `/guide-docs/${n}` });
+const doc = (n, name, mimeType, sizeBytes, days) => ({ id: oid(900 + n), name, mimeType, previewType: "image", sizeBytes, uploadedAt: daysAgo(days), url: `/guide-docs/${n}` });
 const documentClients = [3, 7, 9].map((n, i) => {
   const documents = [doc(n * 10 + 1, "Passport.png", "image/png", 482000, 9 + i), doc(n * 10 + 2, "Proof of address.png", "image/png", 356000, 8 + i), doc(n * 10 + 3, "Bank statement.png", "image/png", 611000, 7 + i)];
   const c = clients[n - 1];

@@ -61,15 +61,29 @@ async function managerChecks(browser, pdf) {
       await page.getByRole("heading", { name: "Access restricted", exact: true }).waitFor();
       assert.equal(await page.locator("[data-passkey-pad], [data-document-client-id], iframe").count(), 0);
     });
+    await check("The document reader permits supporting files while independently restricting filled forms", async () => {
+      flags.submittedInformation = false; flags.submittedDocuments = true; flags.downloadData = true;
+      await go("documents"); await unlock(page);
+      const before = state.requests.filter(request => request.includes("/api/client-onboarding/pdf")).length;
+      await page.locator("[data-document-client-id]").first().click();
+      const viewer = page.locator(".submitted-documents-viewer-overlay .mk-card");
+      await viewer.locator("[data-document-reader-id]").filter({ hasText: "Filled Onboarding Form.pdf" }).click();
+      await viewer.locator(".submitted-documents-reader-detail").getByRole("heading", { name: "Access restricted", exact: true }).waitFor();
+      assert.equal(await viewer.locator("iframe").count(), 0);
+      assert(await viewer.getByRole("button", { name: "Open Document in New Tab", exact: true }).isDisabled());
+      assert.equal(state.requests.filter(request => request.includes("/api/client-onboarding/pdf")).length, before);
+      await viewer.locator("[data-document-reader-id]").filter({ hasText: "Fixture identity.txt" }).click();
+      await viewer.getByText("Invented supporting document contents for verification review.", { exact: true }).waitFor();
+      assert.equal(await viewer.getByRole("link", { name: "Open Document in New Tab", exact: true }).count(), 1);
+      await viewer.getByRole("button", { name: "Back to Documents", exact: true }).click();
+    });
     await check("Download permission preserves private PDF preview and hides export controls", async () => {
       flags.submittedInformation = true; flags.submittedDocuments = true; flags.downloadData = false;
       await go("documents"); await unlock(page);
       await page.locator("[data-document-client-id]").first().click();
-      const review = page.locator(".submitted-documents-review-overlay .mk-card");
-      await review.locator(".submitted-documents-option").filter({ hasText: "Filled Onboarding Form.pdf" }).click();
-      await review.getByRole("button", { name: "View Doc", exact: true }).click();
       const viewer = page.locator(".submitted-documents-viewer-overlay .mk-card");
       await viewer.waitFor();
+      await viewer.locator("[data-document-reader-id]").filter({ hasText: "Filled Onboarding Form.pdf" }).click();
       assert(await viewer.getByRole("button", { name: "Open Document in New Tab", exact: true }).isDisabled());
       assert.equal(await viewer.locator("a[href]").count(), 0);
       await viewer.locator("iframe").waitFor();

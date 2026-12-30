@@ -7,6 +7,7 @@ import { FilledPdfBrandingError } from "./pdfBranding";
 import { filledFormDocument } from "./filledFormDocument";
 import { verificationSnapshot } from "./verification";
 import { phaseCompletionEvents } from "./reportHistory";
+import { assertInternalNotificationCapacity, createInternalNotificationEvent } from "@/lib/internalNotificationEvents";
 import ClientProfile from "@/models/ClientProfile";
 import User from "@/models/User";
 import { getDocumentProvider } from "@/lib/storage/documentProvider";
@@ -190,12 +191,12 @@ export function prepareOnboardingUpdate(profile, input, now = new Date().toISOSt
     }
     const validation = sectionValidation(input.phase, input.section, saved.answers, context);
     if (!validation.valid) fail("Complete all applicable fields in this subsection.", 422, "ONBOARDING_INCOMPLETE", validation);
-    part.completedAt = now;
+    part.completedAt ||= now;
   }
   if (input.completePhase) {
     const validation = phaseValidation(input.phase, saved.answers, context);
     if (!validation.valid || saved.sections.some((entry) => !entry.completedAt)) fail("Complete every subsection and required field in this phase.", 422, "ONBOARDING_INCOMPLETE", validation);
-    saved.completedAt = now;
+    saved.completedAt ||= now;
   }
   let snapshot = null;
   if (input.phase === 6 && input.completePhase) {
@@ -265,7 +266,7 @@ async function verifyFinalDocuments(profile) {
 }
 export async function saveOnboarding(req, body) {
   const actor = await onboardingAccount(req, ["client"]), input = validateOnboardingInput(body);
-  const profile = await ClientProfile.findOne(onboardingScope(actor)).select("+onboardingForms +onboardingVerification +onboardingImVerification +onboardingReportEvents -storagePlacement").lean();
+  const profile = await ClientProfile.findOne(onboardingScope(actor)).select("+onboardingForms +onboardingVerification +onboardingImVerification +onboardingReportEvents +internalNotificationEvents -storagePlacement").lean();
   if (!profile) fail("Client profile not found.", 404, "ONBOARDING_NOT_FOUND");
   let prepared;
   try { prepared = prepareOnboardingUpdate(profile, input); }
@@ -309,8 +310,34 @@ export async function saveOnboarding(req, body) {
     for (const event of phaseEvents) event.managerName = completionManager?.fullName || completionManager?.username || "";
     filter.assignedToUserId = profile.assignedToUserId;
   }
+  const notificationEvents = [];
+  const notify = (type, details) => {
+    const event = createInternalNotificationEvent({ type, actor, recipientId: profile.assignedToUserId,
+      clientName: actor.fullName || actor.username || "", details });
+    if (event) notificationEvents.push(event);
+  };
+  const previousSection = formsFromProfile(profile)[String(input.phase)].sections[input.section];
+  if (!prepared.amendment && input.completeSection && !previousSection.completedAt) {
+    notify("subsection_completed", { phase: input.phase, phaseName: getPhaseDefinition(input.phase).name,
+      section: input.section, sectionTitle: getSectionDefinition(input.phase, input.section).title });
+  }
+  if (finalSubmission) notify(prepared.amendment ? "onboarding_amended" : "onboarding_submitted", {
+    revision: prepared.record.revision, ...(prepared.amendment ? { phase: input.phase, phaseName: getPhaseDefinition(input.phase).name,
+      section: input.section, sectionTitle: getSectionDefinition(input.phase, input.section).title } : {}),
+  });
+  if (notificationEvents.length) {
+    try { assertInternalNotificationCapacity(profile.internalNotificationEvents || [], notificationEvents); }
+    catch (error) { fail(error.message, error.status, error.code); }
+    filter.assignedToUserId = profile.assignedToUserId;
+    // Notification events are append-only. Match the observed length so a
+    // simultaneous producer cannot overrun the checked byte/count capacity.
+    const count = profile.internalNotificationEvents?.length || 0;
+    filter[`internalNotificationEvents.${count}`] = { $exists: false };
+    if (count) filter[`internalNotificationEvents.${count - 1}`] = { $exists: true };
+  }
   const historyPush = {
     ...(phaseEvents.length ? { onboardingReportEvents: { $each: phaseEvents } } : {}),
+    ...(notificationEvents.length ? { internalNotificationEvents: { $each: notificationEvents } } : {}),
     ...(prepared.amendment && profile.onboardingVerification?.reportId ? { onboardingVerificationHistory: profile.onboardingVerification } : {}),
     ...(prepared.amendment && profile.onboardingImVerification ? { onboardingImVerificationHistory: profile.onboardingImVerification } : {}),
   };

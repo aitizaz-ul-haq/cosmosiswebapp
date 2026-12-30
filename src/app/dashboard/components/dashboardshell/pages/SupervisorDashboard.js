@@ -108,7 +108,7 @@ export default function SupervisorDashboard() {
   const completedTrend = monthlyTrend(completed.map((client) => client.onboarding?.approvedAt));
   const pending = useMemo(() => clients.filter((client) => client.status === "approval_pending").sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [clients]);
   const underReview = useMemo(() => clients.filter(clientUnderReview).sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)), [clients]);
-  const submissions = useMemo(() => submissionRows(clients), [clients]);
+  const submissions = useMemo(() => submissionRows(clients.filter((client) => client.status !== "completed")), [clients]);
   const progressClients = filterClients(clients, progressFilter);
   const value = (count, isAvailable = available.clients) => loading ? "…" : isAvailable ? count : "—";
   const documentCount = documentClients.reduce((total, client) => total + (Number(client.documentCount) || 0), 0);

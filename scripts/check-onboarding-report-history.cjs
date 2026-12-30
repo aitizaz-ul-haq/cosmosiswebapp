@@ -85,6 +85,7 @@ class ClientProfile {
 }
 class FilledPdfError extends Error {}
 const load = createServerModuleLoader({ overrides: {
+  "@/lib/internalNotifications": { readInternalNotifications: async () => [] },
   "@/lib/mongodb": { connectToDatabase: async () => {} }, "@/lib/auth": { verifyToken: req => actors[req.headers.get("x-actor")] || null },
   "@/models/User": { __esModule: true, default: User }, "@/models/ClientProfile": { __esModule: true, default: ClientProfile },
   "@/models/Company": { __esModule: true, default: { findById: id => query(() => scalar(id) === ids.company ? { _id: ids.company, name: "Invented Company" } : null) } },

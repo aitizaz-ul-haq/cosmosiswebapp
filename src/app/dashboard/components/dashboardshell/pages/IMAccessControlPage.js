@@ -26,6 +26,16 @@ const GROUPS = [
     { key: "addClients", title: "Add clients", description: "Allow this Investment Manager to add new clients." },
   ] },
 ];
+const PERMISSION_COLUMNS = GROUPS.flatMap((group) => group.controls).filter((control) => control.key !== "isActive");
+
+function PermissionIndicator({ enabled, permission }) {
+  const { t: tUi } = useTranslation();
+  const label = tUi(enabled ? "Enabled" : "Disabled");
+  return <span className={`im-access-permission-value${enabled ? " is-enabled" : ""}`} role="img" aria-label={label} title={label}
+    data-im-permission={permission}>
+    {enabled ? <Icon name="check" size={19} /> : <span aria-hidden="true">—</span>}
+  </span>;
+}
 
 async function accessRequest(url, options) {
   const response = await fetch(url, { credentials: "include", cache: "no-store", ...options });
@@ -111,6 +121,7 @@ function PermissionsModal({ manager, onClose, onSaved }) {
 
 export default function IMAccessControlPage() {
   const { user } = useUser();
+  const { t: tUi } = useTranslation();
   const [users, setUsers] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const [selection, setSelection] = useState(null), [saved, setSaved] = useState(false);
   const identity = `${user?._id || user?.id || ""}:${user?.companyId || ""}:${user?.role || ""}`;
@@ -136,11 +147,14 @@ export default function IMAccessControlPage() {
   if (user?.role !== "supervisor") return null;
   const selected = selection?.identity === identity ? selection.manager : null;
   const columns = [
-    { accessorKey: "fullName", header: "Name" },
-    { accessorKey: "username", header: "Username" },
-    { accessorKey: "email", header: "Email" },
-    { accessorKey: "phone", header: "Phone" },
+    { accessorKey: "fullName", header: "Name", meta: { showTitle: true } },
+    { accessorKey: "username", header: "Username", meta: { showTitle: true } },
+    { accessorKey: "email", header: "Email", meta: { showTitle: true } },
+    { accessorKey: "phone", header: "Phone", meta: { showTitle: true } },
     { accessorKey: "activation", header: "Profile activation", cell: ({ row }) => <span className={`im-access-status${row.original.isActive === false ? " is-inactive" : ""}`}><UiText text={row.original.isActive === false ? "Inactive" : "Active"} /></span> },
+    ...PERMISSION_COLUMNS.map(({ key, title }) => ({ id: key, header: title,
+      accessorFn: (manager) => tUi(normalizeImPermissions(manager.imPermissions)[key] ? "Enabled" : "Disabled"),
+      cell: ({ row }) => <PermissionIndicator permission={key} enabled={normalizeImPermissions(row.original.imPermissions)[key]} /> })),
     { id: "actions", header: "Actions", cell: ({ row }) => <div className="management-row-actions"><button type="button" className="management-row-action is-info"
       data-log-title={`Open Investment Manager permissions: ${row.original._id}`} onClick={() => { setSaved(false); setSelection({ identity, manager: row.original }); }}>
       <Icon name="shield" size={16} /><UiText text="Permissions" /></button></div> },
@@ -150,7 +164,7 @@ export default function IMAccessControlPage() {
     {saved && <p className="im-access-feedback is-success" role="status"><Icon name="checkCircle" size={18} /><UiText text="IM access settings saved." /></p>}
     <GenericTable title="IM Access Control" description="Manage login, submitted data, downloads and client creation for your company's Investment Managers."
       data={users.map((manager) => ({ ...manager, activation: manager.isActive === false ? "Inactive" : "Active" }))}
-      columns={columns} filterableFields={["fullName", "username", "email", "phone", "activation"]} loading={loading} disableRowModal />
+      columns={columns} filterableFields={["fullName", "username", "email", "phone", "activation", ...PERMISSION_COLUMNS.map((control) => control.key)]} loading={loading} disableRowModal />
     {selected && <PermissionsModal key={`${identity}:${selected._id}`} manager={selected} onClose={() => setSelection(null)} onSaved={(manager) => {
       setUsers((previous) => previous.map((entry) => entry._id === manager._id ? manager : entry));
       setSelection(null); setSaved(true);

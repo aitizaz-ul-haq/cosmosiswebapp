@@ -21,7 +21,7 @@ import "./styles/generictable.css";
 import "./styles/submissions.css";
 
 // Same clients as the Onboarding status page: those actively going through onboarding.
-const ENGAGED_STATUSES = new Set(["ongoing", "on_hold", "cancelled", "awaiting_verification", "im_verification", "compliance_verification", "completed"]);
+const ENGAGED_STATUSES = new Set(["ongoing", "on_hold", "cancelled", "awaiting_verification", "im_verification", "compliance_verification"]);
 const FILTERABLE_FIELDS = ["username", "status", "phase"];
 const FILTER_COLUMNS = [
   { accessorKey: "username", header: "Client" },
@@ -236,6 +236,13 @@ function SubmissionsContent({ onCancel, selectedProfileId = "", onShowAll }) {
   const details = useSavedOnboarding({ identity, enabled: Boolean(unlocked && viewingRow && viewingSummary), profileId: viewingRow?.id || "" });
   const savedDetails = useMemo(() => details.own ? buildSavedSubmissions(details.own) : [], [details.own]);
   const viewingSubmission = savedDetails.find((submission) => submission.phase === viewing?.phase);
+
+  useEffect(() => {
+    if (loading || !unlocked) return;
+    const visibleIds = new Set(rows.map((row) => row.id));
+    setViewing((current) => current && !visibleIds.has(current.profileId) ? null : current);
+    setOpenIds((current) => [...current].every((id) => visibleIds.has(id)) ? current : new Set([...current].filter((id) => visibleIds.has(id))));
+  }, [rows, loading, unlocked]);
 
   useEffect(() => {
     setPageIndex(0);

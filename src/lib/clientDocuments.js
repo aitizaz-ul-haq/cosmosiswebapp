@@ -121,6 +121,7 @@ export function normalizeClientDocuments(profile) {
     userId,
     fullName: cleanText(contact?.fullName) || username || "Unavailable client",
     username,
+    status: cleanText(profile?.status),
     documentCount: documents.length,
     totalSizeBytes: unknownSizeCount === 0 ? knownSizeBytes : null,
     knownSizeBytes,

@@ -70,7 +70,8 @@ function PreviousReports({ reports, onViewDocument }) {
         <strong>{phase.id}. <UiText text={phase.title} /></strong><span><UiText text="Completed at" /> {formatCompletedAt(phase.completedAt)}</span>
       </li>)}</ul>
       <SavedVerificationRemarks report={report} />
-      <DocumentRows documents={report.documents || []} onView={(document) => onViewDocument({ ...document, verificationClientName: report.clientName })} />
+      <DocumentRows documents={report.documents || []} onView={(document) => onViewDocument({ ...document,
+        verificationClientName: report.clientName, verificationDocuments: (report.documents || []).map(previewDocument) })} />
     </details>)}
   </div></ModalSection>;
 }
@@ -199,7 +200,8 @@ function FinalOnboardingReportContent({ client, user, mode, onClose, onSaved }) 
   if (selectedPhase) return createPortal(<div ref={dialogRef} data-verification-dialog tabIndex={-1}>
     <SubmissionViewModal clientName={clientName} submission={selectedPhase} onClose={() => setViewingPhase(null)} />
   </div>, document.body);
-  if (viewingDocument) return <><div data-verification-dialog /><DocumentViewerModal client={{ ...client, fullName: viewingDocument.verificationClientName || clientName }} document={viewingDocument} onClose={() => setViewingDocument(null)} /></>;
+  if (viewingDocument) return <><div data-verification-dialog /><DocumentViewerModal client={{ ...client, fullName: viewingDocument.verificationClientName || clientName }}
+    document={viewingDocument} documents={viewingDocument.verificationDocuments || documents.map(previewDocument)} onClose={() => setViewingDocument(null)} /></>;
 
   const title = isReview ? isManager ? "IM verification" : "Compliance verification" : "Final Onboarding Report";
   const viewPhase = (phase) => setViewingPhase(phase.phase);

@@ -140,15 +140,11 @@ async function actualDocumentViewerDimensions(h) {
   for (const digit of ["1", "2", "3", "4"]) await pad.getByRole("button", { name: digit, exact: true }).click();
   await pad.press("Enter"); await pad.waitFor({ state: "detached" });
   await page.locator("[data-document-client-id]").first().click();
-  const review = page.locator(".submitted-documents-review-overlay .mk-card");
-  await review.locator(".submitted-documents-option").first().click();
-  await review.getByRole("button", { name: "View Doc", exact: true }).click();
   const viewer = page.locator(".submitted-documents-viewer-overlay .mk-card");
   await viewer.waitFor();
   const dimensions = await cardDimensions(viewer);
   await page.keyboard.press("Escape");
   await viewer.waitFor({ state: "detached" });
-  await page.keyboard.press("Escape");
   return dimensions;
 }
 async function cleanDialogBounds(card) {

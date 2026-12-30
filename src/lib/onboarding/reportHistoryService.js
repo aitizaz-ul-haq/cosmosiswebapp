@@ -3,6 +3,7 @@ import { verifyToken } from "@/lib/auth";
 import ClientProfile from "@/models/ClientProfile";
 import ClientReport from "@/models/ClientReport";
 import User from "@/models/User";
+import { readInternalNotifications } from "@/lib/internalNotifications";
 import {
   assertReportHistoryCapacity, createOnboardingReportEvent, currentPhaseCompletions, onboardingPhaseNotifications,
   onboardingReportHistory, pendingPhaseReports, reportId, validReportObjectId, validReportRequestId, validateReportRemarks,
@@ -44,6 +45,7 @@ export async function readOnboardingReportTasks(actor) {
     tasks.push(...pendingPhaseReports(profile, account, client.fullName).filter((task) => task.canSubmit));
     notifications.push(...onboardingPhaseNotifications(profile, account, client.fullName, client.assignedToName));
   }
+  notifications.push(...await readInternalNotifications(account));
   return { pendingPhaseReports: tasks.sort((left, right) => left.completedAt.localeCompare(right.completedAt)),
     notifications: notifications.sort((left, right) => right.eventDate.localeCompare(left.eventDate) || left.key.localeCompare(right.key)), serverTime: new Date().toISOString() };
 }

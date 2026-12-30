@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { normalizeTeamName } from "@/lib/teamValidation";
+import { InternalNotificationEventSchema } from "@/lib/internalNotificationEvents";
 
 const TeamSchema = new mongoose.Schema(
   {
@@ -19,12 +20,15 @@ const TeamSchema = new mongoose.Schema(
       },
     },
     createdByUserId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    deletedAt: { type: Date, default: null, index: true },
+    teamRevision: { type: Number, default: 0, min: 0, select: false },
+    internalNotificationEvents: { type: [InternalNotificationEventSchema], default: [], select: false },
   },
   { timestamps: true }
 );
 
 TeamSchema.pre("validate", function (next) {
-  if (typeof this.name === "string") this.nameKey = normalizeTeamName(this.name);
+  if (!this.deletedAt && typeof this.name === "string") this.nameKey = normalizeTeamName(this.name);
   next();
 });
 

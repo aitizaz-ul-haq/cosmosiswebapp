@@ -61,7 +61,7 @@ export default function NotificationDetailsModal({ notification, onClose, readEr
       size="sm"
       icon="file"
       title="Notification details"
-      subtitle="Client activity information."
+      subtitle="Internal activity information."
       overlayClassName="notification-details-overlay"
       wrapperProps={{ ref: dialogRef, tabIndex: -1 }}
       onClose={onClose}
@@ -72,6 +72,7 @@ export default function NotificationDetailsModal({ notification, onClose, readEr
         <div><dt><UiText text={"Title"} /></dt><dd className="notification-details-title">{notification.title || "Untitled notification"}</dd></div>
         <div><dt><UiText text={"Description"} /></dt><dd className="notification-details-description">{notification.description || "No description available."}</dd></div>
       </dl>
+      {notification.remarks && <div className="notification-details-message"><h3><UiText text="Remarks" /></h3><p className="notification-details-description">{notification.remarks}</p></div>}
       <dl className="notification-details-metadata">
         <div><dt><UiText text={"Date and Time"} /></dt><dd>{formatDate(notification.date, true)}</dd></div>
         <div><dt><UiText text={"User"} /></dt><dd>{userName}</dd></div>

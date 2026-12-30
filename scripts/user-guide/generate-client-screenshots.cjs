@@ -60,6 +60,7 @@ async function open(viewport = VIEW) {
       return json(route, { success: true, user: state.user });
     }
     if (pathname === "/api/clients/me") { snapshot(); return json(route, fx.responseFor(state.profile)); }
+    if (pathname === "/api/client-onboarding/activity" && method === "POST") return json(route, { success: true, recorded: true });
     if (pathname === "/api/client-onboarding") {
       try {
         snapshot();
@@ -288,13 +289,12 @@ async function generate() {
       await shot(page, "docs-open", modal().getByRole("link", { name: "Open Document in New Tab", exact: true }), { include: modal() });
       const back = () => modal().getByRole("button", { name: "Back to Documents", exact: true });
       await shot(page, "docs-back", back(), { include: modal() });
-      await back().click();
-      await choose("sample-document.pdf");
+      const readerOption = (filename) => modal().locator("[data-document-reader-id]").filter({ hasText: filename });
+      await readerOption("sample-document.pdf").click();
       await page.locator(".submitted-documents-preview iframe").waitFor();
       await page.waitForTimeout(700);
       await shot(page, "docs-pdf", modal());
-      await back().click();
-      await choose("sample-proof-of-address.png");
+      await readerOption("sample-proof-of-address.png").click();
       await page.locator(".submitted-documents-image-preview img").evaluate((image) => image.complete ? undefined : new Promise((resolve) => { image.onload = resolve; image.onerror = resolve; }));
       await shot(page, "docs-image", modal());
       await back().click();

@@ -30,6 +30,7 @@ const User = {
       else row[key] = value;
     }
     for (const [key, value] of Object.entries(update.$inc || {})) row[key] = (row[key] || 0) + value;
+    for (const [key, value] of Object.entries(update.$push || {})) (row[key] ||= []).push(clone(value));
     return row;
   }),
 };

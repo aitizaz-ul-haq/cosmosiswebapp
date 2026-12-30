@@ -2,12 +2,13 @@
 import { UiText, useTranslation } from "@/app/context/LanguageContext";
 
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useUser } from "@/app/context/UserContext";
 import { logUIAction } from "@/lib/logUIAction";
 import { hasImPermission } from "@/lib/imAccess";
+import { watchVisibleRefresh } from "@/lib/liveRefresh";
 import ImPermissionGate from "./ImPermissionGate";
 import { formatBytes, safeDocumentUrl } from "@/lib/clientDocuments";
 import GenericTable from "./GenericTable";
@@ -207,79 +208,113 @@ function PdfDocumentPreview({ url, name, allowDownload = true }) {
   return <div className="submitted-documents-preview"><iframe title={tUi("PDF document: {value0}", { value0: name })} src={`${fileUrl}#${view}`} referrerPolicy="no-referrer" tabIndex={-1} onError={() => setStatus("failed")} /></div>;
 }
 
-export function DocumentViewerModal({ client, document, onClose }) {
-  const permissions = ["submittedDocuments"];
-  if (String(document.url || "").startsWith("/api/client-onboarding/pdf")) permissions.push("submittedInformation");
-  return <ImPermissionGate permissions={permissions} title="Document Viewer" onClose={onClose}>
-    <DocumentViewerContent client={client} document={document} onClose={onClose} />
+export function DocumentViewerModal({ client, document, documents, onSelectDocument, onClose }) {
+  return <ImPermissionGate permission="submittedDocuments" title="Document Viewer" onClose={onClose}>
+    <DocumentViewerContent client={client} document={document} documents={documents} onSelectDocument={onSelectDocument} onClose={onClose} />
   </ImPermissionGate>;
 }
 
-function DocumentViewerContent({ client, document, onClose }) {
+function DocumentViewerContent({ client, document: initialDocument, documents: suppliedDocuments, onSelectDocument, onClose }) {
+  const { t: tUi } = useTranslation();
+  const documents = useMemo(() => Array.isArray(suppliedDocuments) ? suppliedDocuments
+    : Array.isArray(client.documents) ? client.documents : initialDocument ? [initialDocument] : [], [suppliedDocuments, client.documents, initialDocument]);
+  const [selectedId, setSelectedId] = useState(initialDocument?.id || documents[0]?.id || "");
+  const [search, setSearch] = useState("");
+  const listRef = useRef(null);
+  const titleId = useId();
+  const selectedDocument = documents.find((entry) => entry.id === selectedId) || documents[0] || null;
+  const filtered = documents.filter((entry) => matchesDocument(entry, "all", search));
+  const selectedVisible = filtered.some((entry) => entry.id === selectedDocument?.id);
+  useEffect(() => { if (initialDocument?.id) setSelectedId(initialDocument.id); }, [initialDocument?.id]);
+  const selectDocument = (entry) => {
+    setSelectedId(entry.id);
+    onSelectDocument?.(entry);
+    logUIAction("document_viewed", { title: `Viewed submitted document: ${clientName(client)}`, entityType: "client_document", clientProfileId: clientId(client), documentId: entry.id });
+  };
+  const navigateDocuments = (event, index) => {
+    let next;
+    if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = filtered.length - 1;
+    else if (event.key === "ArrowDown") next = Math.min(filtered.length - 1, index + 1);
+    else if (event.key === "ArrowUp") next = Math.max(0, index - 1);
+    else return;
+    event.preventDefault();
+    if (!filtered[next]) return;
+    selectDocument(filtered[next]);
+    listRef.current?.querySelectorAll("button[data-document-reader-id]")[next]?.focus();
+  };
   const { user } = useUser();
   const canDownload = hasImPermission(user, "downloadData");
-  const [imageFailed, setImageFailed] = useState(false);
-  const url = safeDocumentUrl(document.url);
-  const preview = inlinePreviewType(document);
-  const pdfPath = url?.startsWith("/") ? new URL(url, "https://documents.invalid").pathname : "";
-  const privatePdf = preview === "pdf" && (/^\/api\/client-documents\/file\/[a-f\d]{24}$/i.test(pdfPath) || pdfPath === "/api/client-onboarding/pdf");
+  const url = safeDocumentUrl(selectedDocument?.url);
+  const canReadDocument = !url?.startsWith("/api/client-onboarding/pdf") || hasImPermission(user, "submittedInformation");
   return createPortal(
     <ModalShell
       icon="file"
       title="Document Viewer"
-      subtitle={<>
-        <span className="submitted-documents-viewer-identity" title={`${clientName(client)} · ${document.name}`}>{clientName(client)} · {document.name}</span>
-        <span className="submitted-documents-viewer-details">
-          <span>{document.mimeType || <UiText text="File type unavailable" />}</span>
-          <span>{formatBytes(document.sizeBytes)}</span>
-          <span>{uploadDate(document.uploadedAt)}</span>
-          {privatePdf && canDownload && <span className="submitted-documents-viewer-hint"><UiText text="If the PDF preview is unavailable, use Open Document to view the file in a new tab." /></span>}
-        </span>
-      </>}
+      subtitle={clientName(client)}
       size="lg"
       overlayClassName="submitted-documents-overlay submitted-documents-viewer-overlay"
       onClose={onClose}
       closeLogTitle="Close Document Viewer"
       footer={<>
         <ModalButton variant="neutral" onClick={onClose} autoFocus><UiText text={"Back to Documents"} /></ModalButton>
-        {url && canDownload ? <a className="mk-btn mk-btn-primary" href={url} target="_blank" rel="noopener noreferrer" data-log-title="Open submitted document in a new tab"><Icon name="file" size={17} /><UiText text={"Open Document in New Tab"} /></a> : <ModalButton variant="primary" icon="file" disabled><UiText text={"Open Document in New Tab"} /></ModalButton>}
+        {url && canDownload && canReadDocument ? <a className="mk-btn mk-btn-primary" href={url} target="_blank" rel="noopener noreferrer" data-log-title="Open submitted document in a new tab"><Icon name="file" size={17} /><UiText text={"Open Document in New Tab"} /></a> : <ModalButton variant="primary" icon="file" disabled><UiText text={"Open Document in New Tab"} /></ModalButton>}
       </>}
     >
-      {!url ? <p className="submitted-documents-notice" role="status"><UiText text={"This document is unavailable. Its stored file link is missing or cannot be opened safely."} /></p>
-        : !canDownload && (!url.startsWith("/api/") || preview === "unsupported") ? <p className="submitted-documents-preview-message" role="status"><UiText text="Preview unavailable while downloads are disabled." /></p>
-          : privatePdf ? <PdfDocumentPreview key={String(canDownload)} url={url} name={document.name} allowDownload={canDownload} />
-          : preview === "image" && !imageFailed ? <div className="submitted-documents-preview submitted-documents-image-preview"><Image src={url} alt={document.name || "Submitted document"} width={1200} height={1600} unoptimized onError={() => setImageFailed(true)} referrerPolicy="no-referrer" /></div>
-            : preview === "text" ? <TextDocumentPreview url={url} />
-              : <p className="submitted-documents-preview-message" role="status">{imageFailed ? <UiText text={"This image could not be previewed."} /> : <UiText text={"An inline preview is not available for this file type."} />}{canDownload && <UiText text={" Use Open Document to view it in a new tab."} />}</p>}
-      {!canDownload && <p className="submitted-documents-notice"><UiText text="Downloads are disabled by your Compliance Officer." /></p>}
+      <div className="submitted-documents-reader">
+        <aside className="submitted-documents-reader-sidebar" aria-label={tUi("Submitted Documents")}>
+          <div className="submitted-documents-reader-sidebar-header">
+            <div className="submitted-documents-reader-list-heading"><h3><UiText text="Submitted Documents" /></h3><span>{filtered.length}{search.trim() ? ` / ${documents.length}` : ""}</span></div>
+            <label className="submitted-documents-reader-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+              <input type="search" aria-label={tUi("Search documents")} placeholder={tUi("Search documents")} value={search}
+                onChange={(event) => setSearch(event.target.value)} data-log-title="Search submitted documents" />
+            </label>
+          </div>
+          <ul ref={listRef} className="submitted-documents-reader-list">
+            {filtered.map((entry, index) => {
+              const active = entry.id === selectedDocument?.id;
+              const available = Boolean(safeDocumentUrl(entry.url));
+              return <li key={entry.id}><button type="button" data-document-reader-id={entry.id} aria-pressed={active}
+                className={`submitted-documents-reader-document${active ? " is-selected" : ""}`}
+                tabIndex={active || (!selectedVisible && index === 0) ? 0 : -1}
+                aria-label={tUi("Open {value0}", { value0: entry.name || "Unnamed document" })}
+                onClick={() => selectDocument(entry)} onKeyDown={(event) => navigateDocuments(event, index)}
+                data-log-title={`Read submitted document: ${entry.id}`}>
+                <strong>{entry.name || "Unnamed document"}</strong>
+                <span className="submitted-documents-reader-file-type">{entry.mimeType || fileExtension(entry.name || "").toUpperCase() || <UiText text="File type unavailable" />}</span>
+                <span>{formatBytes(entry.sizeBytes)}{entry.category ? ` · ${entry.category}` : ""}</span>
+                <span>{uploadDate(entry.uploadedAt)}</span>
+                {!available && <span className="submitted-documents-reader-unavailable"><UiText text="Unavailable" /></span>}
+              </button></li>;
+            })}
+            {!filtered.length && <li className="submitted-documents-reader-empty"><UiText text={documents.length ? "No documents match this filter." : "No documents uploaded yet."} /></li>}
+          </ul>
+        </aside>
+        <section className="submitted-documents-reader-detail" aria-labelledby={titleId} data-document-detail={selectedDocument?.id}>
+          <h3 id={titleId} className="submitted-documents-reader-title">{selectedDocument?.name || <UiText text="Choose a document" />}</h3>
+          {selectedDocument ? !canReadDocument ? <div className="submitted-documents-preview-message" role="status"><h4><UiText text="Access restricted" /></h4><p><UiText text="Your Compliance Officer has disabled this access. Contact your Compliance Officer to request access." /></p></div>
+            : <DocumentPreview key={`${selectedDocument.id}:${selectedDocument.url}:${canDownload}`} document={selectedDocument} canDownload={canDownload} />
+            : <p className="submitted-documents-preview-message" role="status"><UiText text="No documents uploaded yet." /></p>}
+          {!canDownload && <p className="submitted-documents-notice"><UiText text="Downloads are disabled by your Compliance Officer." /></p>}
+        </section>
+      </div>
     </ModalShell>,
     window.document.body
   );
 }
 
-function DocumentReviewModal({ client, selectedId, onSelect, onView, onClose }) {
-  const documents = Array.isArray(client.documents) ? client.documents : [];
-  const selectedDocument = documents.find((document) => document.id === selectedId);
-  const canView = Boolean(safeDocumentUrl(selectedDocument?.url));
-  return createPortal(
-    <ModalShell
-      icon="file"
-      title="Review Documents"
-      subtitle={<>{clientName(client)}</>}
-      size="lg"
-      overlayClassName="submitted-documents-overlay submitted-documents-review-overlay"
-      onClose={onClose}
-      closeLogTitle={`Close document review: ${clientName(client)}`}
-      footer={<>
-        <ModalButton variant="neutral" onClick={onClose}><UiText text={"Close"} /></ModalButton>
-        <ModalButton variant="primary" icon="eye" disabled={!canView} onClick={() => onView(selectedDocument)} data-log-title="View selected submitted document"><UiText text={"View Doc"} /></ModalButton>
-      </>}
-    >
-      <DocumentSelection client={client} documents={documents} selectedId={selectedId} onSelect={onSelect} />
-      {selectedDocument && !canView && <p className="submitted-documents-notice" role="status"><UiText text={"The selected document is unavailable. Choose another document to continue."} /></p>}
-    </ModalShell>,
-    document.body
-  );
+export function DocumentPreview({ document, canDownload }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const url = safeDocumentUrl(document.url);
+  const preview = inlinePreviewType(document);
+  const pdfPath = url?.startsWith("/") ? new URL(url, "https://documents.invalid").pathname : "";
+  const privatePdf = preview === "pdf" && (/^\/api\/client-documents\/file\/[a-f\d]{24}$/i.test(pdfPath) || pdfPath === "/api/client-onboarding/pdf");
+  return !url ? <p className="submitted-documents-preview-message" role="status"><UiText text="This document is unavailable. Its stored file link is missing or cannot be opened safely." /></p>
+    : !canDownload && (!url.startsWith("/api/") || preview === "unsupported") ? <p className="submitted-documents-preview-message" role="status"><UiText text="Preview unavailable while downloads are disabled." /></p>
+      : privatePdf ? <PdfDocumentPreview url={url} name={document.name} allowDownload={canDownload} />
+        : preview === "image" && !imageFailed ? <div className="submitted-documents-preview submitted-documents-image-preview"><Image src={url} alt={document.name || "Submitted document"} width={1200} height={1600} unoptimized onError={() => setImageFailed(true)} referrerPolicy="no-referrer" /></div>
+          : preview === "text" ? <TextDocumentPreview url={url} />
+            : <p className="submitted-documents-preview-message" role="status">{imageFailed ? <UiText text="This image could not be previewed." /> : <UiText text="An inline preview is not available for this file type." />}{canDownload && <UiText text=" Use Open Document to view it in a new tab." />}</p>;
 }
 
 function DocumentSelection({ client, documents, selectedId, onSelect, onOpen }) {
@@ -342,7 +377,8 @@ function SubmittedDocumentsContent({ onCancel, selectedProfileId = "", onShowAll
   const [filterField, setFilterField] = useState("all");
   const [filterValue, setFilterValue] = useState("");
   const returnFocus = useRef(null);
-  const visibleClients = unlocked && loadedFor === identity ? clients.filter((client) => isClient || !selectedProfileId || clientId(client) === selectedProfileId) : [];
+  const visibleClients = unlocked && loadedFor === identity ? clients.filter((client) => isClient ||
+    (client.status !== "completed" && (!selectedProfileId || clientId(client) === selectedProfileId))) : [];
   const reviewClient = isClient ? visibleClients[0] : visibleClients.find((client) => clientId(client) === reviewId);
   const viewedDocument = reviewClient?.documents?.find((document) => document.id === viewingId);
   const activeModal = reviewedModalKey(isClient && !viewedDocument ? null : reviewClient, viewedDocument);
@@ -374,20 +410,32 @@ function SubmittedDocumentsContent({ onCancel, selectedProfileId = "", onShowAll
       try {
         const response = await fetch(isClient ? "/api/client-documents/mine" : "/api/client-documents", { credentials: "include", cache: "no-store" });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "Failed to load submitted documents");
+        if (!response.ok) {
+          if (active && [401, 403, 404].includes(response.status)) setClients([]);
+          throw new Error(data.error || "Failed to load submitted documents");
+        }
         if (active) {
           setClients(isClient ? [ownDocumentsRow(data, ownUserId, ownFullName, ownUsername)] : Array.isArray(data.clients) ? data.clients : []);
           setLoadedFor(identity);
+          setError("");
         }
       } catch (failure) {
-        if (active) { setClients([]); setLoadedFor(identity); setError(failure?.message || "Failed to load submitted documents"); }
+        if (active) { setLoadedFor(identity); setError(failure?.message || "Failed to load submitted documents"); }
       } finally {
         if (active) setLoading(false);
       }
     };
-    load();
-    return () => { active = false; };
+    let stop = () => {};
+    if (isClient) load();
+    else stop = watchVisibleRefresh(load, 3000);
+    return () => { active = false; stop(); };
   }, [unlocked, identity, isClient, loadVersion, ownUserId, ownFullName, ownUsername]);
+
+  useEffect(() => {
+    if (!isClient && loadedFor === identity && reviewId && !reviewClient) {
+      setReviewId(null); setSelectedId(null); setViewingId(null);
+    }
+  }, [isClient, loadedFor, identity, reviewId, reviewClient]);
 
   useEffect(() => {
     if (!activeModal) return;
@@ -423,10 +471,12 @@ function SubmittedDocumentsContent({ onCancel, selectedProfileId = "", onShowAll
   }, [activeModal]);
 
   const openReview = (client, event) => {
+    const firstDocument = client.documents?.find((entry) => safeDocumentUrl(entry.url)
+      && (!entry.url.startsWith("/api/client-onboarding/pdf") || hasImPermission(user, "submittedInformation"))) || client.documents?.[0];
     returnFocus.current = event.currentTarget;
     setReviewId(clientId(client));
-    setSelectedId(null);
-    setViewingId(null);
+    setSelectedId(firstDocument?.id || null);
+    setViewingId(firstDocument?.id || null);
     logUIAction("document_review_opened", { title: `Reviewed submitted documents: ${clientName(client)}`, entityType: "client_documents", clientProfileId: clientId(client), documentCount: client.documentCount });
   };
   const openDocument = (selectedDocument) => {
@@ -467,8 +517,8 @@ function SubmittedDocumentsContent({ onCancel, selectedProfileId = "", onShowAll
       </TablePageLayout> : <GenericTable title="Submitted Documents" description="Review your clients’ uploaded documents and the storage they use." className="submitted-documents-page" data={visibleClients} columns={columns} filterableFields={["clientName", "documentCount", "storage"]} loading={unlocked && (loading || loadedFor !== identity)} disableRowModal filtersSlot={selectedProfileId && <button type="button" className="management-row-action is-neutral" onClick={onShowAll}><UiText text="Show all clients" /></button>} />}
     </div>
     {!unlocked && <PassKeyGate key={identity} section="documents" showKeypadOnDefault={user?.role === "rm"} onVerified={() => setVerifiedFor(identity)} onCancel={onCancel} sectionLabel="Submitted Documents" />}
-    {!isClient && reviewClient && !viewedDocument && <DocumentReviewModal client={reviewClient} selectedId={selectedId} onSelect={setSelectedId} onView={openDocument} onClose={closeReview} />}
-    {reviewClient && viewedDocument && <DocumentViewerModal key={viewedDocument.id} client={reviewClient} document={viewedDocument} onClose={() => setViewingId(null)} />}
+    {reviewClient && (!isClient || viewedDocument) && <DocumentViewerModal client={reviewClient} document={viewedDocument}
+      onSelectDocument={(entry) => setSelectedId(entry.id)} onClose={isClient ? () => setViewingId(null) : closeReview} />}
   </>;
 }
 

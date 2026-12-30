@@ -34,6 +34,10 @@ async function capture(target, directory, name) {
     for (const kind of ["manager", "officer"]) {
       const h = await harness(browser, pdf, kind);
       await attachReportFixture(h);
+      const json = (route, body) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+      await h.context.route("**/api/me/passkeys*", route => json(route, { sections: { information: { isDefault: false }, documents: { isDefault: false } } }));
+      await h.context.route("**/api/me/passkeys/verify", route => json(route, { success: true }));
+      await h.context.route("**/api/client-documents", route => json(route, { clients: [{ ...h.state.dto(), documents: h.state.dto().documents }] }));
       try {
         const directory = path.join(root, "public/images/user-guide", kind === "manager" ? "rm" : "");
         fs.mkdirSync(directory, { recursive: true });
@@ -56,16 +60,25 @@ async function capture(target, directory, name) {
         await h.page.locator("#dashboard-sidebar").getByRole("button", { name: "Reports", exact: true }).waitFor();
         await capture(h.page.locator("#dashboard-sidebar"), directory, "reports-sidebar");
         await h.go("records");
-        await h.page.locator(".records-table tbody").getByRole("button", { name: "Reports", exact: true }).waitFor();
+        await h.page.locator(".records-table [data-portfolio-client]").waitFor();
         await capture(h.page.locator(".records-table"), directory, "records-list");
-        await h.page.locator(".records-table tbody").getByRole("button", { name: "Reports", exact: true }).click();
-        const history = h.page.locator(".onboarding-reports-history-overlay .mk-card");
-        await history.locator(".onboarding-report-reader-list [data-report-id]").first().waitFor();
-        await capture(history, directory, "records-reports");
-        await history.locator(".mk-footer").getByRole("button", { name: "Final Onboarding Report", exact: true }).click();
-        await modal.locator(".verification-phase-list .sub-phase").nth(5).waitFor();
-        await modal.locator(".mk-body").evaluate(element => { element.scrollTop = element.scrollHeight; });
-        await capture(modal, directory, "verification-final");
+        await h.page.locator(".records-table [data-portfolio-client]").click();
+        const portfolio = h.page.locator(".onboarding-portfolio-overlay .mk-card");
+        await portfolio.locator("[data-portfolio-item]").first().waitFor();
+        await capture(portfolio, directory, "records-reports");
+        await portfolio.locator("[data-portfolio-item]").last().click();
+        await capture(portfolio, directory, "verification-final");
+        for (const section of ["information", "documents"]) {
+          await portfolio.locator(`[data-portfolio-section="${section}"]`).click();
+          const pad = portfolio.locator("[data-passkey-pad]");
+          await pad.waitFor();
+          for (const digit of "1234") await pad.getByRole("button", { name: digit, exact: true }).click();
+          await pad.press("Enter");
+          await portfolio.locator(`[data-portfolio-item^="${section}:"]`).first().waitFor();
+          // Supporting text previews give an immediately readable document example.
+          if (section === "documents") await portfolio.locator('[data-portfolio-item^="documents:"]').filter({ hasText: "Fixture address.txt" }).first().click();
+          await capture(portfolio, directory, `records-${section}`);
+        }
         await h.assertClean();
       } finally { await h.context.close(); }
     }

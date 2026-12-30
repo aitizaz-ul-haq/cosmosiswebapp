@@ -1,0 +1,100 @@
+/* Staff Notifications use the same split reader proportions as Reports. */
+.notifications-reader-page {
+  --notifications-ink: #1a1a1a;
+  --notifications-line: #eef0f5;
+  --notifications-selected: #e3f8f2;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  height: 100%;
+  min-height: 580px;
+  padding-bottom: 24px;
+}
+.notifications-reader-page .management-table-heading { flex: 0 0 auto; }
+.notifications-reader-page .notification-reader-panel { display: flex; flex: 1 1 0%; flex-direction: column; min-height: 0; }
+.notifications-reader-page .management-table-toolbar { flex: 0 0 auto; justify-content: space-between; max-width: none; gap: 14px; margin-bottom: 20px; }
+.notifications-reader-page .management-table-filters { flex: 1 1 640px; max-width: 840px; }
+.notifications-reader-page .management-table-toolbar > .mk-btn { flex-shrink: 0; min-height: 43px; }
+.notifications-reader-page .notifications-load-error { flex: 0 0 auto; margin-bottom: 16px; }
+.notification-reader { display: grid; grid-template-columns: minmax(240px, 28%) minmax(0, 1fr); flex: 1 1 0%; min-width: 0; min-height: 0; border: 1px solid var(--notifications-border); border-radius: 12px; overflow: hidden; }
+.notification-reader-sidebar { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--notifications-border); background: var(--notifications-soft); }
+.notification-reader-sidebar-header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 16px 16px; border-bottom: 1px solid var(--notifications-border); }
+.notification-reader-sidebar-header h2 { margin: 0; color: var(--notifications-ink); font-size: 15px; font-weight: 600; line-height: 1.6; }
+.notification-reader-count { color: var(--notifications-muted); font-size: 12px; white-space: nowrap; }
+.notification-reader-list { flex: 1 1 0%; min-height: 60px; margin: 0; padding: 8px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.notification-reader-list li + li { margin-top: 5px; }
+.notification-reader-item { display: grid; gap: 6px; width: 100%; padding: 14px 12px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--notifications-ink); text-align: left; font: inherit; cursor: pointer; }
+.notification-reader-item-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
+.notification-reader-item.is-unread .notification-reader-item-title { font-weight: 600; }
+.notification-reader-unread-dot { display: none; }
+.notification-reader-item.is-unread .notification-reader-unread-dot { display: inline-block; flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; background: #3a6fd8; }
+.notification-reader-item time, .notification-reader-subject { color: var(--notifications-muted); font-size: 11px; font-weight: 400; line-height: 1.7; overflow-wrap: anywhere; }
+.notification-reader-subject { font-size: 12px; }
+.notification-reader-item:hover { border-color: var(--notifications-border); background: var(--notifications-surface); }
+.notification-reader-item.is-selected { border-color: var(--notifications-focus); background: var(--notifications-selected); }
+.notification-reader-item.is-selected .notification-reader-item-title { color: var(--notifications-focus); font-weight: 600; }
+.notification-reader-item:focus-visible, .notification-reader-detail:focus-visible { outline: 2px solid var(--notifications-focus); outline-offset: -2px; }
+.notification-reader-list-empty { padding: 16px 10px; color: var(--notifications-muted); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.notification-reader-pending { flex: 0 1 auto; min-height: 0; max-height: 38%; padding: 16px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--notifications-border); }
+.notification-reader-pending h3 { margin: 0 0 12px; color: var(--notifications-ink); font-size: 13px; font-weight: 600; line-height: 1.65; }
+.notification-reader-pending ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.notification-reader-pending li { display: grid; gap: 7px; padding: 11px; border: 1px solid var(--notifications-border); border-radius: 10px; background: var(--notifications-surface); color: var(--notifications-muted); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.notification-reader-pending strong { color: var(--notifications-text); font-weight: 500; }
+.notification-reader-pending .mk-btn { justify-self: start; padding: .5rem .65rem; font-size: 12px; white-space: normal; }
+.notification-reader-detail { min-width: 0; min-height: 0; padding: 36px 40px; overflow-y: auto; overscroll-behavior: contain; background: var(--notifications-surface); }
+.notification-reader-detail-header { padding-bottom: 22px; border-bottom: 1px solid var(--notifications-line); }
+.notification-reader-title { margin: 0; color: var(--notifications-ink); font-size: 25px; font-weight: 600; line-height: 1.5; letter-spacing: -.4px; overflow-wrap: anywhere; }
+.notification-reader-heading-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; color: var(--notifications-muted); font-size: 12px; line-height: 1.7; }
+.notification-reader-message { margin: 0; padding: 26px 0 30px; color: var(--notifications-ink); font-size: 14px; font-weight: 400; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notification-reader-remarks, .notification-reader-details { margin: 0 0 26px; padding: 18px; border: 1px solid var(--notifications-border); border-radius: 10px; background: var(--notifications-soft); }
+.notification-reader-remarks h3, .notification-reader-details h3 { margin: 0 0 12px; color: var(--notifications-ink); font-size: 14px; font-weight: 500; line-height: 1.65; }
+.notification-reader-remarks p, .notification-reader-details p { margin: 0; color: var(--notifications-ink); font-size: 13px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notification-reader-details dl { display: grid; gap: 12px; margin: 0; }
+.notification-reader-details dl > div { display: grid; grid-template-columns: minmax(105px, 30%) minmax(0, 1fr); align-items: start; gap: 14px; }
+.notification-reader-details dt, .notification-reader-metadata dt { color: var(--notifications-muted); font-size: 12px; font-weight: 400; line-height: 1.7; overflow-wrap: anywhere; }
+.notification-reader-details dd { margin: 0; color: var(--notifications-ink); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.notification-reader-metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; margin: 4px 0 0; padding-top: 24px; border-top: 1px solid var(--notifications-line); }
+.notification-reader-metadata > div { min-width: 0; }
+.notification-reader-metadata dt { margin-bottom: 6px; }
+.notification-reader-metadata dd { margin: 0; color: var(--notifications-ink); font-size: 13px; font-weight: 500; line-height: 1.8; overflow-wrap: anywhere; }
+.notification-reader-metadata dd > span { display: block; color: var(--notifications-muted); font-size: 12px; font-weight: 400; }
+.notification-reader-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.notification-reader-actions .mk-btn { white-space: normal; }
+.notification-reader-empty { display: flex; align-items: center; justify-content: center; color: var(--notifications-muted); font-size: 13px; line-height: 1.8; text-align: center; }
+.notification-reader-detail .notification-details-pending { color: var(--notifications-muted); }
+html[data-dashboard-theme="dark"] .notifications-reader-page { --notifications-ink: var(--dm-text); --notifications-line: var(--dm-border); --notifications-selected: var(--dm-green-bg); }
+html[data-dashboard-theme="dark"] .notification-reader-item.is-unread .notification-reader-unread-dot { background: #82b5ff; }
+@media (max-width: 1100px) {
+  .notifications-reader-page .management-table-filters { flex-basis: 100%; width: 100%; max-width: none; }
+  .notification-reader { grid-template-columns: minmax(210px, 31%) minmax(0, 1fr); }
+  .notification-reader-detail { padding: 26px 24px; }
+  .notification-reader-title { font-size: 22px; }
+}
+@media (max-width: 900px) {
+  .notification-reader-metadata { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .notification-reader-details dl > div { grid-template-columns: minmax(90px, 34%) minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .notifications-reader-page { min-height: 720px; padding-bottom: 16px; }
+  .notifications-reader-page .notification-reader-panel { padding: 14px 12px; }
+  .notifications-reader-page .management-table-toolbar { gap: 10px; margin-bottom: 14px; }
+  .notifications-reader-page .management-table-filters { flex-wrap: wrap; gap: 10px; }
+  .notifications-reader-page .notifications-filters { flex: 1 1 130px; }
+  .notifications-reader-page .management-filter-select { flex: 1 1 130px; }
+  .notifications-reader-page .management-filter-search { flex-basis: 100%; }
+  .notifications-reader-page .management-table-toolbar > .mk-btn { min-height: 36px; padding: .5rem .7rem; font-size: 12px; }
+  .notification-reader { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(170px, 34%) minmax(0, 1fr); }
+  .notification-reader-sidebar { border-right: 0; border-bottom: 1px solid var(--notifications-border); }
+  .notification-reader-sidebar-header { padding: 12px; }
+  .notification-reader-sidebar-header h2 { font-size: 14px; }
+  .notification-reader-item { gap: 3px; padding: 9px 10px; }
+  .notification-reader-item-title { font-size: 12px; }
+  .notification-reader-pending { max-height: 120px; padding: 10px 12px; }
+  .notification-reader-pending h3 { margin-bottom: 8px; font-size: 12px; }
+  .notification-reader-detail { padding: 22px 18px; }
+  .notification-reader-title { font-size: 20px; }
+  .notification-reader-detail-header { padding-bottom: 16px; }
+  .notification-reader-message { padding: 20px 0 26px; font-size: 13px; line-height: 1.85; }
+  .notification-reader-remarks, .notification-reader-details { margin-bottom: 20px; padding: 14px; }
+  .notification-reader-metadata { gap: 16px; padding-top: 18px; }
+}

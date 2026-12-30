@@ -97,7 +97,7 @@ export async function GET(req) {
         ...(auth.user.role === "rm" ? { complianceOfficerEmails: officerEmails } : {}),
       });
     }
-    // Reports are available only once clients reach an engaged onboarding status.
+    // Completed clients leave operational lists; their scoped history stays readable above.
     const profiles = await ClientProfile.find(clientReportScope(auth.user))
       .select(PROFILE_FIELDS).sort({ createdAt: -1, _id: -1 }).lean();
     const [people, summaries] = await Promise.all([

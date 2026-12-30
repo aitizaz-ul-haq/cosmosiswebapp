@@ -62,7 +62,7 @@ const modal = (page) => page.locator(".mk-card").first();
 const footerButton = (page, name) => modal(page).locator(".mk-footer").getByRole("button", { name }).first();
 
 (async () => {
-  const { browser, page } = await open(VIEW);
+  const { browser, page, state } = await open(VIEW);
   page.on("pageerror", (e) => console.log("pageerror", e.message));
   const goHome = async () => menu(page, "Dashboard");
   const closeModal = async () => { await page.keyboard.press("Escape"); await page.waitForTimeout(500); };
@@ -236,7 +236,7 @@ const footerButton = (page, name) => modal(page).locator(".mk-footer").getByRole
     await shot(page, "dash-pending-viewall", { highlight: [pending.locator(".dsh-text-action")], include: [pending], pad: 30 });
     const quick = panel("Quick Actions");
     await shot(page, "dash-quick", { highlight: [quick], include: [quick], pad: 30 });
-    const recent = panel("Recently Submitted Information");
+    const recent = panel("Recent Client Information");
     await shot(page, "dash-recent", { highlight: [recent], include: [recent], pad: 30 });
     await shot(page, "dash-recent-viewall", { highlight: [recent.locator(".dsh-text-action")], include: [recent], pad: 30 });
     const perf = panel("Investment Manager Performance");
@@ -245,6 +245,10 @@ const footerButton = (page, name) => modal(page).locator(".mk-footer").getByRole
     await shot(page, "dash-performance-period", { highlight: [perf.locator("select")], include: [perf], pad: 30 });
     await perf.locator("select").selectOption("this_month");
 
+  });
+
+  await section("topbar", async () => {
+    await goHome();
     const search = page.locator(".dashboard-header-search-input");
     const searchBox = await search.boundingBox();
     await shot(page, "header-search", { highlight: [search], include: [{ x: searchBox.x, y: 0, width: searchBox.width, height: 200 }], pad: 40, aspect: 2.2 });
@@ -259,7 +263,13 @@ const footerButton = (page, name) => modal(page).locator(".mk-footer").getByRole
     const account = page.locator(".dashboard-account-trigger").last();
     const icons = [bell, theme, flag, gear];
     for (const [name, target] of [["header-bell", bell], ["header-theme", theme], ["header-flag", flag], ["header-gear", gear]]) {
-      await shot(page, name, { highlight: [target], include: [...icons, account], pad: 50, aspect: 2.4 });
+      if (name === "header-bell") {
+        await bell.click();
+        const previews = page.locator("#dashboard-notifications-popover");
+        await previews.waitFor();
+        await shot(page, name, { highlight: [previews.locator("[data-notification-preview]").first()], include: [bell, previews], pad: 30, aspect: 1.2 });
+        await bell.click();
+      } else await shot(page, name, { highlight: [target], include: [...icons, account], pad: 50, aspect: 2.4 });
     }
     await shot(page, "header-account", { highlight: [account], include: [...icons, account], pad: 60, aspect: 2.4 });
     await account.click(); await page.waitForTimeout(500);
@@ -416,21 +426,7 @@ const footerButton = (page, name) => modal(page).locator(".mk-footer").getByRole
     await goHome();
     await sidebarShot(page, "notif-sidebar", "Notifications");
     await menu(page, "Notifications");
-    const readFilter = page.locator("select").nth(0);
-    const fieldFilter = page.locator("select").nth(1);
-    await readFilter.selectOption({ label: "Unread" }); await page.waitForTimeout(500);
-    await shot(page, "notif-read-filter", { highlight: [readFilter], include: [readFilter, fieldFilter, searchInput()], pad: 50, aspect: 2.2 });
-    await readFilter.selectOption({ index: 0 }); await page.waitForTimeout(500);
-    await fieldFilter.selectOption({ label: "Title" }); await page.waitForTimeout(500);
-    await searchInput().fill("client"); await page.waitForTimeout(500);
-    await shot(page, "notif-search", { highlight: [fieldFilter, searchInput()], include: [readFilter, fieldFilter, searchInput()], pad: 50, aspect: 2.2 });
-    await searchInput().fill(""); await fieldFilter.selectOption({ index: 0 }); await page.waitForTimeout(400);
-    const open = page.locator("button.management-row-action.is-info").first();
-    await shot(page, "notif-open-button", { highlight: [open], include: [row(/.*/).locator("td").last(), page.locator("thead th").last()], pad: 140 });
-    await open.click(); await page.waitForTimeout(900);
-    await shot(page, "notif-modal", { include: [modal(page)], pad: 10 });
-    await shot(page, "notif-close", { highlight: [footerButton(page, /Close/)], include: [modal(page)], pad: 10 });
-    await closeModal();
+    await require("./notification-reader-shots.cjs")({ page, state, shot, menu });
   });
 
   // Close-up of a filter bar plus the first table rows under it, without the page header or full table width.
@@ -478,8 +474,8 @@ const footerButton = (page, name) => modal(page).locator(".mk-footer").getByRole
 
   await section("documents", async () => {
     await goHome();
-    await sidebarShot(page, "docs-sidebar", "Submitted Documents");
-    await menu(page, "Submitted Documents");
+    await sidebarShot(page, "docs-sidebar", "Client Documents");
+    await menu(page, "Client Documents");
     await shot(page, "docs-keypad", { include: [modal(page)], pad: 10 });
     for (const d of "0000") await page.locator(".pk-pad button", { hasText: new RegExp(`^${d}$`) }).first().click();
     await shot(page, "docs-keypad-typed", { highlight: [page.locator(".pk-slots, .pk-display").first()], include: [modal(page)], pad: 10 });
@@ -493,18 +489,18 @@ const footerButton = (page, name) => modal(page).locator(".mk-footer").getByRole
     const review = row("Isabella").getByRole("button", { name: /Review/ });
     await rowAction("docs-review-button", review, row("Isabella"));
     await review.click(); await page.waitForTimeout(1200);
-    await shot(page, "docs-review-modal", { include: [modal(page)], pad: 10 });
-    const radios = page.locator("input[name=submittedDocument]");
-    await radios.nth(1).check({ force: true }); await page.waitForTimeout(400);
-    await shot(page, "docs-select", { highlight: [radios.nth(1).locator("xpath=ancestor::*[self::label or self::li or self::div][1]")], include: [modal(page)], pad: 10 });
-    await shot(page, "docs-view-doc", { highlight: [footerButton(page, /View Doc/)], include: [modal(page).locator(".mk-footer")], pad: 60 });
-    await footerButton(page, /View Doc/).click(); await page.waitForTimeout(2000);
-    const viewer = page.locator(".mk-card").last();
+    const viewer = page.locator(".submitted-documents-viewer-overlay .mk-card");
+    const documentOptions = viewer.locator("[data-document-reader-id]");
+    await documentOptions.first().waitFor();
+    await shot(page, "docs-review-modal", { include: [viewer], pad: 10 });
+    await documentOptions.nth(1).click(); await page.waitForTimeout(400);
+    await shot(page, "docs-select", { highlight: [documentOptions.nth(1)], include: [viewer], pad: 10 });
+    // Keep existing tutorial image IDs while documenting the direct sidebar action.
+    await shot(page, "docs-view-doc", { highlight: [viewer.locator(".submitted-documents-reader-sidebar")], include: [viewer], pad: 10 });
     await shot(page, "docs-viewer", { include: [viewer], pad: 10 });
     await shot(page, "docs-viewer-back", { highlight: [viewer.locator(".mk-footer").getByRole("button", { name: /Back to Documents/ })], include: [viewer.locator(".mk-footer")], pad: 60 });
     await shot(page, "docs-viewer-open", { highlight: [viewer.locator(".mk-footer").getByText("Open Document")], include: [viewer.locator(".mk-footer")], pad: 60 });
     await viewer.locator(".mk-footer").getByRole("button", { name: /Back to Documents/ }).click(); await page.waitForTimeout(800);
-    await closeModal();
   });
 
   await section("settings-more", async () => {

@@ -148,7 +148,7 @@ async function check(name, run) { reset(); await run(); console.log(`ok ${++chec
     const translate = (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key]));
     const managerRow = onboardingReportNotificationRows(events, [task], "rm", translate)[0];
     assert.equal(managerRow.phaseTask, task); assert.equal(managerRow.eventId, events[0].key);
-    assert.equal(managerRow.title, "Phase 1 completed"); assert(managerRow.description.includes("Submit your phase completion report"));
+    assert.equal(managerRow.title, "Phase 1 completed"); assert(managerRow.description.includes("completed Phase"));
     const officerRow = onboardingReportNotificationRows([event("phase_report_submitted", secondId, { reportId: secondId })], [], "supervisor", translate)[0];
     assert.equal(officerRow.phaseTask, null); assert.equal(officerRow.reportId, secondId); assert(officerRow.description.includes("Invented Investment Manager"));
     assert.deepEqual(onboardingReportNotificationRows([{ ...events[0], eventDate: "invalid" }], [], "rm", translate), []);
