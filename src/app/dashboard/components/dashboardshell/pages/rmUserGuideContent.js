@@ -741,6 +741,7 @@ export const rmUserGuideTopics = [
     steps: [
       notificationsSidebar,
       step("notif-list", "Read client onboarding activity, compliance decisions, access changes and team updates, newest first."),
+      step("notif-list", "Each title shows the sender role, date and name on one line, with a read or unread icon in the top-right corner."),
       step("notif-open", "Select a notification title in the left sidebar to read its complete message and recorded details on the right."),
       step("notif-modal", "Read the title, full message, date and affected client or account. Selecting a notification saves its Read status for your account."),
       step("notif-close", "Choose another title to continue reading."),

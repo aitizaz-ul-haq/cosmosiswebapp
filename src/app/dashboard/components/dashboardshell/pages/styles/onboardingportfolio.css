@@ -13,6 +13,7 @@
 .portfolio-items small { color: var(--mk-slate); font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
 .portfolio-group-status { margin: 0; padding: 12px; color: var(--mk-slate); font-size: 12px; }
 .portfolio-detail { min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 36px 40px; background: #fff; }
+.portfolio-detail.portfolio-gate-detail { display: flex; flex-direction: column; padding: 24px; }
 .portfolio-detail:focus-visible { outline: 2px solid var(--mk-green-deep); outline-offset: -2px; }
 .portfolio-detail > .onboarding-report-reader-state { height: 100%; box-sizing: border-box; }
 .portfolio-information-header h3 { margin: 0; color: var(--mk-ink); font-size: 22px; }
@@ -38,7 +39,10 @@
 .portfolio-archive-label { display: grid; gap: 8px; padding: 12px 8px; color: var(--mk-slate); font-size: 11px; }
 .portfolio-archive-label strong { color: var(--mk-ink); font-size: 12px; }
 .portfolio-archive-label .mk-btn { justify-self: start; font-size: 11px; padding: 7px 9px; }
-.portfolio-passkey { width: min(100%, 420px); margin: auto; padding: 24px 0; color: var(--mk-slate); text-align: center; }
+.portfolio-passkey { flex: 0 0 auto; box-sizing: border-box; width: min(100%, 420px); margin: auto; padding: 24px; border: 1px solid var(--mk-card-line); border-radius: 14px; color: var(--mk-slate); text-align: center; }
+.portfolio-passkey .pk-keys { width: min(100%, 14.05rem); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.portfolio-passkey .pk-slots { width: min(100%, 14.25rem); }
+.portfolio-passkey .pk-slot { flex: 1 1 0; min-width: 0; }
 .portfolio-passkey h3 { margin: 0; color: var(--mk-ink); font-size: 21px; }
 .portfolio-passkey > p { font-size: 13px; }
 .portfolio-passkey .pk-default-notice { text-align: left; }
@@ -56,6 +60,7 @@ html[data-dashboard-theme="dark"] .portfolio-detail { background: var(--dm-surfa
   .portfolio-group h3 > button { padding: 10px; font-size: 12px; }
   .portfolio-detail { padding: 22px 18px; }
   .portfolio-document-detail .submitted-documents-preview { flex-basis: 300px; }
-  .portfolio-passkey { padding: 8px 0; }
+  .portfolio-detail.portfolio-gate-detail { padding: 18px; }
+  .portfolio-passkey { padding: 20px 12px; }
   .portfolio-passkey h3 { font-size: 18px; }
 }

@@ -88,6 +88,29 @@ async function check(name, run) { reset(); await run(); console.log(`ok ${++grou
     assert.equal(created.senderName, "Original Manager"); assert.equal(created.senderDashboard, "Investment Manager dashboard");
     const upload = rows.find(row => row.type === "document_uploaded");
     assert.equal(upload.senderRole, "client"); assert.equal(upload.senderDashboard, "Client dashboard");
+    const approved = rows.find(row => row.eventType === "approved");
+    assert.equal(approved.senderRole, ""); assert.equal(approved.senderDashboard, "Unavailable");
+    assert.equal(approved.senderName, "", "A historical completion date does not identify its original verifier");
+  });
+  await check("older phase notices identify their source role without inventing an unknown creator", async () => {
+    const { body } = await get();
+    body.clients[0].createdByRoleSnapshot = "";
+    body.notifications.push(...["phase_completed", "phase_report_required", "phase_report_submitted"].map((eventType, index) => ({
+      key: `onboarding:${eventType}:${uuid}`, eventType, profileId: oid(10), eventDate: when,
+      completionId: uuid, phase: index + 1, clientName: "Original Client", managerName: "Original Manager",
+    })));
+    const rows = dashboardNotificationRows(body, "rm");
+    for (const eventType of ["phase_completed", "phase_report_required"]) {
+      const row = rows.find(entry => entry.eventType === eventType);
+      assert.equal(row.senderRole, "client"); assert.equal(row.senderName, "Original Client");
+    }
+    const phaseReport = rows.find(row => row.eventType === "phase_report_submitted");
+    assert.equal(phaseReport.senderRole, "rm"); assert.equal(phaseReport.senderName, "Original Manager");
+    const created = rows.find(row => row.profileId === oid(10) && row.eventType === "created");
+    assert.equal(created.senderRole, ""); assert.equal(created.senderDashboard, "Unavailable");
+    body.notifications.at(-1).actorRole = "supervisor";
+    assert.equal(dashboardNotificationRows(body, "rm").find(row => row.eventType === "phase_report_submitted").senderRole, "supervisor",
+      "Recorded author identity takes precedence over old event fallbacks");
   });
   await check("recorded submissions suppress duplicate legacy notices and malformed dates stay out", async () => {
     const { body } = await get();

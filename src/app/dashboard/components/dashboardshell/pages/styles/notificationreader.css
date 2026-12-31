@@ -24,12 +24,18 @@
 .notification-reader-list { flex: 1 1 0%; min-height: 60px; margin: 0; padding: 8px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 .notification-reader-list li + li { margin-top: 5px; }
 .notification-reader-item { display: grid; gap: 6px; width: 100%; padding: 14px 12px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--notifications-ink); text-align: left; font: inherit; cursor: pointer; }
-.notification-reader-item-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
+.notification-reader-item-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; }
+.notification-reader-item-title { min-width: 0; font-size: 13px; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
 .notification-reader-item.is-unread .notification-reader-item-title { font-weight: 600; }
-.notification-reader-unread-dot { display: none; }
-.notification-reader-item.is-unread .notification-reader-unread-dot { display: inline-block; flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; background: #3a6fd8; }
-.notification-reader-item time, .notification-reader-subject { color: var(--notifications-muted); font-size: 11px; font-weight: 400; line-height: 1.7; overflow-wrap: anywhere; }
-.notification-reader-subject { font-size: 12px; }
+.notification-reader-read-icon { display: inline-flex; flex: 0 0 24px; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 7px; }
+.notification-reader-read-icon.is-unread { color: #3a6fd8; background: #e6effd; }
+.notification-reader-read-icon.is-read { color: #17b89b; background: #e3f8f2; }
+.notification-reader-item-meta { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
+.notification-reader-item time, .notification-reader-subject { min-width: 0; overflow: hidden; color: var(--notifications-muted); font-size: 11px; font-weight: 400; line-height: 1.7; text-overflow: ellipsis; white-space: nowrap; }
+.notification-reader-item time { flex: 1 1 85px; }
+.notification-reader-subject { flex: 1 1 85px; }
+.notification-reader-meta-divider { flex: 0 0 auto; color: var(--notifications-muted); font-size: 11px; }
+.notification-reader-item .notification-reader-sender-pill { display: block; flex: 0 1 auto; min-width: 0; max-width: 48%; padding: 2px 6px; overflow: hidden; font-size: 9px; font-weight: 500; line-height: 1.7; text-overflow: ellipsis; white-space: nowrap; }
 .notification-reader-item:hover { border-color: var(--notifications-border); background: var(--notifications-surface); }
 .notification-reader-item.is-selected { border-color: var(--notifications-focus); background: var(--notifications-selected); }
 .notification-reader-item.is-selected .notification-reader-item-title { color: var(--notifications-focus); font-weight: 600; }
@@ -63,7 +69,8 @@
 .notification-reader-empty { display: flex; align-items: center; justify-content: center; color: var(--notifications-muted); font-size: 13px; line-height: 1.8; text-align: center; }
 .notification-reader-detail .notification-details-pending { color: var(--notifications-muted); }
 html[data-dashboard-theme="dark"] .notifications-reader-page { --notifications-ink: var(--dm-text); --notifications-line: var(--dm-border); --notifications-selected: var(--dm-green-bg); }
-html[data-dashboard-theme="dark"] .notification-reader-item.is-unread .notification-reader-unread-dot { background: #82b5ff; }
+html[data-dashboard-theme="dark"] .notification-reader-read-icon.is-unread { color: #82b5ff; background: var(--dm-blue-bg); }
+html[data-dashboard-theme="dark"] .notification-reader-read-icon.is-read { color: var(--dm-teal); background: var(--dm-green-bg); }
 @media (max-width: 1100px) {
   .notifications-reader-page .management-table-filters { flex-basis: 100%; width: 100%; max-width: none; }
   .notification-reader { grid-template-columns: minmax(210px, 31%) minmax(0, 1fr); }

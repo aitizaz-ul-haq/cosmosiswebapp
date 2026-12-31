@@ -49,7 +49,8 @@ module.exports = async ({ page, state, shot, menu, retries = false }) => {
     const eventId = `30000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`;
     return { id: `internal:${type}:${eventId}`, key: `internal:${type}:${eventId}`, eventType: "internal", type,
       profileId: type === "document_uploaded" ? state.clients[0].profileId : null,
-      clientName: type === "document_uploaded" ? state.clients[0].fullName : "", actorName: "Example Compliance Officer",
+      clientName: type === "document_uploaded" ? state.clients[0].fullName : "", actorName: type === "document_uploaded" ? state.clients[0].fullName : "Example Compliance Officer",
+      actorRole: type === "document_uploaded" ? "client" : "supervisor",
       eventDate: new Date().toISOString(), details: { teamName: "Example Client Team", documentName: "Example identity.pdf", category: "Identity",
         changes: [{ permission: "downloadData", enabled: true }] } };
   });

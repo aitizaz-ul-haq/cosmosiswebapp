@@ -581,5 +581,27 @@
     "Painel do superadministrador",
     "Superadministratörens instrumentpanel",
     "Süper yönetici kontrol paneli"
+  ],
+  "IM": [
+    "IM",
+    "IM",
+    "IM",
+    "IM",
+    "IM",
+    "IM",
+    "IM",
+    "IM",
+    "IM"
+  ],
+  "Each title shows the sender role, date and name on one line, with a read or unread icon in the top-right corner.": [
+    "Unter jedem Titel stehen Absenderrolle, Datum und Name in einer Zeile. Oben rechts zeigt ein Symbol an, ob die Benachrichtigung gelesen oder ungelesen ist.",
+    "Chaque titre affiche le rôle de l’expéditeur, la date et le nom sur une seule ligne, avec une icône lu ou non lu dans le coin supérieur droit.",
+    "Cada título muestra el rol del remitente, la fecha y el nombre en una sola línea, con un icono de leído o no leído en la esquina superior derecha.",
+    "Ogni titolo mostra il ruolo del mittente, la data e il nome su una sola riga, con un’icona di lettura o non lettura nell’angolo in alto a destra.",
+    "Każdy tytuł pokazuje rolę nadawcy, datę i nazwę w jednym wierszu, z ikoną przeczytane lub nieprzeczytane w prawym górnym rogu.",
+    "Bij elke titel staan de rol van de afzender, datum en naam op één regel, met rechtsboven een pictogram voor gelezen of ongelezen.",
+    "Cada título mostra a função do remetente, a data e o nome numa só linha, com um ícone de lida ou não lida no canto superior direito.",
+    "Varje titel visar avsändarens roll, datum och namn på en rad, med en ikon för läst eller oläst i det övre högra hörnet.",
+    "Her başlık, sağ üst köşede okundu veya okunmadı simgesiyle birlikte gönderenin rolünü, tarihi ve adı tek satırda gösterir."
   ]
 }

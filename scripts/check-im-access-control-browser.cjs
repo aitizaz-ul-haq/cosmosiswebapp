@@ -101,7 +101,7 @@ async function run(browser, theme, mobile) {
       await table.getByRole("button", { name: "Page 2", exact: true }).click();
       assert.equal(await table.locator("tbody tr").count(), 2);
       assert.equal(await table.locator("tbody tr").first().locator("td").first().textContent(), "Fixture Manager 11");
-      await table.locator('input[type="search"]').fill("fixture.manager.12");
+      await table.locator('input[type="search"]').fill("manager12@example.test");
       assert.equal(await table.locator("tbody tr").count(), 1);
       await table.locator('input[type="search"]').fill("");
       assert.equal(await table.locator("tbody tr").count(), 10);

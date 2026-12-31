@@ -116,6 +116,8 @@ async function attachReportFixture(h, { completed = false, pending = false } = {
     const read = { key, readAt: iso(20) }; fixture.reads.set(key, read);
     return json(route, { read });
   });
+  await context.route("**/api/notifications", route => json(route, { clients: [client()],
+    notifications: fixture.notifications(), pendingPhaseReports: fixture.tasks(), reads: [...fixture.reads.values()], serverTime: iso(20) }));
   return fixture;
 }
 
@@ -133,7 +135,7 @@ async function actualDocumentViewerDimensions(h) {
   const json = (route, body) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   await context.route("**/api/me/passkeys*", route => json(route, { sections: { information: { isDefault: false }, documents: { isDefault: false } } }));
   await context.route("**/api/me/passkeys/verify", route => json(route, { success: true }));
-  await context.route("**/api/client-documents", route => json(route, { success: true, clients: [{ ...state.dto(),
+  await context.route("**/api/client-documents", route => json(route, { success: true, clients: [{ ...state.dto(), status: "ongoing",
     documents: state.dto().documents, documentCount: 3, totalSizeBytes: 1234, unknownSizeCount: 0 }] }));
   await h.go("documents");
   const pad = page.locator("[data-passkey-pad]"); await pad.waitFor();
@@ -181,7 +183,7 @@ async function historyChecks(browser, pdf, kind, theme = "light", mobile = false
       documentDimensions = await actualDocumentViewerDimensions(h);
       await go("records");
       const row = page.locator(".records-table tbody tr").first();
-      assert.deepEqual(await row.locator(".management-row-action").allTextContents(), ["View information", "View docs", "Reports"]);
+      assert.deepEqual(await row.locator(".management-row-action").allTextContents(), ["View information", "View docs", "Reports", "Portfolio"]);
       await row.getByRole("button", { name: "Reports", exact: true }).click();
       await historyItems(page).nth(11).waitFor();
       assert.equal(await historyItems(page).count(), 12, "Every report is available in the scrollable sidebar");
@@ -314,7 +316,7 @@ async function notificationChecks(browser, pdf) {
   try {
     await check("A completed phase creates an actionable IM notification with compulsory report remarks", async () => {
       await go("notifications");
-      const row = page.locator(".notifications-table-page tbody tr").filter({ has: page.getByRole("button", { name: "Submit report", exact: true }) });
+      const row = page.locator(".notification-reader-pending li").filter({ has: page.getByRole("button", { name: "Submit report", exact: true }) });
       await row.waitFor();
       assert((await row.innerText()).includes(ORIGINAL_NAME));
       await row.getByRole("button", { name: "Submit report", exact: true }).click();
@@ -338,20 +340,21 @@ async function notificationChecks(browser, pdf) {
         "The submitted task disappears after success");
     });
     await check("Phase notifications retain read state and expose original report history", async () => {
-      const row = page.locator(".notifications-table-page tbody tr").filter({ hasText: "Phase 1 completed" });
-      await row.getByRole("button", { name: /Open Phase 1 completed/i }).click();
-      const card = page.locator(".notification-details-overlay .mk-card");
+      const row = page.locator("button[data-notification-key]").filter({ hasText: "Phase 1 completed" });
+      await row.click();
+      const card = page.locator(".notification-reader-detail");
       await card.waitFor();
       await eventually(async () => fixture.reads.size > 0, "A phase notification gets a persisted receipt");
-      await card.getByRole("button", { name: "View onboarding reports", exact: true }).click();
+      await card.getByRole("button", { name: "Reports", exact: true }).click();
       await historyItems(page).first().waitFor();
       await historySearch(page).fill(PHASE_REMARKS);
       await historyCard(page).getByRole("button", { name: "Open Phase 1 completion report", exact: true }).click();
       await historyDetail(page).getByText(PHASE_REMARKS, { exact: true }).waitFor();
       await page.keyboard.press("Escape");
       await go("notifications");
-      await page.locator(".notifications-table-page tbody tr").filter({ hasText: "Phase 1 completed" }).waitFor();
-      assert((await page.locator(".notifications-table-page tbody tr").filter({ hasText: "Phase 1 completed" }).innerText()).includes("Read"));
+      await page.locator("button[data-notification-key]").filter({ hasText: "Phase 1 completed" }).waitFor();
+      await page.getByRole("combobox", { name: "Filter notifications by read status", exact: true }).selectOption("read");
+      await page.locator("button[data-notification-key]").filter({ hasText: "Phase 1 completed" }).waitFor();
       await page.screenshot({ path: path.join(OUT, "manager-phase-notifications.png"), fullPage: true });
     });
     await h.assertClean();

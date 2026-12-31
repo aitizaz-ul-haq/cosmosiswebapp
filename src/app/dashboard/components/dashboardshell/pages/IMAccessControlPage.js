@@ -148,9 +148,7 @@ export default function IMAccessControlPage() {
   const selected = selection?.identity === identity ? selection.manager : null;
   const columns = [
     { accessorKey: "fullName", header: "Name", meta: { showTitle: true } },
-    { accessorKey: "username", header: "Username", meta: { showTitle: true } },
     { accessorKey: "email", header: "Email", meta: { showTitle: true } },
-    { accessorKey: "phone", header: "Phone", meta: { showTitle: true } },
     { accessorKey: "activation", header: "Profile activation", cell: ({ row }) => <span className={`im-access-status${row.original.isActive === false ? " is-inactive" : ""}`}><UiText text={row.original.isActive === false ? "Inactive" : "Active"} /></span> },
     ...PERMISSION_COLUMNS.map(({ key, title }) => ({ id: key, header: title,
       accessorFn: (manager) => tUi(normalizeImPermissions(manager.imPermissions)[key] ? "Enabled" : "Disabled"),
@@ -164,7 +162,7 @@ export default function IMAccessControlPage() {
     {saved && <p className="im-access-feedback is-success" role="status"><Icon name="checkCircle" size={18} /><UiText text="IM access settings saved." /></p>}
     <GenericTable title="IM Access Control" description="Manage login, submitted data, downloads and client creation for your company's Investment Managers."
       data={users.map((manager) => ({ ...manager, activation: manager.isActive === false ? "Inactive" : "Active" }))}
-      columns={columns} filterableFields={["fullName", "username", "email", "phone", "activation", ...PERMISSION_COLUMNS.map((control) => control.key)]} loading={loading} disableRowModal />
+      columns={columns} filterableFields={["fullName", "email", "activation", ...PERMISSION_COLUMNS.map((control) => control.key)]} loading={loading} disableRowModal />
     {selected && <PermissionsModal key={`${identity}:${selected._id}`} manager={selected} onClose={() => setSelection(null)} onSaved={(manager) => {
       setUsers((previous) => previous.map((entry) => entry._id === manager._id ? manager : entry));
       setSelection(null); setSaved(true);

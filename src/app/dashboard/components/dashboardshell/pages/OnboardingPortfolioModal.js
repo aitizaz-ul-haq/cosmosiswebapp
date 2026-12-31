@@ -186,7 +186,7 @@ function PortfolioWorkspace({ identity, client, user, onClose, initialSection })
           </div>}
         </section>)}</div>
       </aside>
-      <section ref={detailRef} className={`portfolio-detail${category === "documents" ? " portfolio-document-detail" : ""}`} data-portfolio-detail={selected?.id || category} tabIndex={0} aria-label={tUi(CATEGORIES.find((entry) => entry.id === category).title)}>
+      <section ref={detailRef} className={`portfolio-detail${allowed && gate ? " portfolio-gate-detail" : category === "documents" ? " portfolio-document-detail" : ""}`} data-portfolio-detail={selected?.id || category} tabIndex={0} aria-label={tUi(CATEGORIES.find((entry) => entry.id === category).title)}>
         {!allowed ? <div className="onboarding-report-reader-state" role="status"><Icon name="lock" size={30} /><h3><UiText text="Access restricted" /></h3><p><UiText text="Your Compliance Officer has disabled this access. Contact your Compliance Officer to request access." /></p></div>
           : gate ? <PassKeyGate key={`${identity}:${gate}`} embedded section={gate} sectionLabel={gate === "information" ? "Submitted Information" : "Submitted Documents"} showKeypadOnDefault={user.role === "rm"} onVerified={() => setVerified((previous) => ({ ...previous, [gate]: true }))} onCancel={() => setCategory("reports")} />
             : <ResourceState resource={resource} empty={category === "information" ? "No phases submitted yet." : category === "documents" ? "No documents uploaded yet." : "No reports have been saved for this client yet."}>

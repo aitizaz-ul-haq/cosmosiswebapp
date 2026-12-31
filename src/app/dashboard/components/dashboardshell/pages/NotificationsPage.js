@@ -36,7 +36,7 @@ const NOTIFICATION_PERMISSION_LABELS = {
 
 function notificationSubject(notification, user, translate) {
   return notification.profileId
-    ? notification.userName || notification.clientName || notification.username || translate("Unavailable user")
+    ? notification.clientName || notification.userName || notification.username || translate("Unavailable user")
     : user.fullName || user.username || translate(getRoleLabel(user.role));
 }
 
@@ -44,6 +44,13 @@ function notificationSidebarSubject(notification, user, translate) {
   return user.role === "supervisor" && notification.senderRole === "rm"
     ? notification.senderName || notification.managerName || notificationSubject(notification, user, translate)
     : notificationSubject(notification, user, translate);
+}
+
+function notificationSenderBadge(notification) {
+  const role = notification.senderRole || notification.actorRole;
+  return { label: role === "rm" ? "IM" : getRoleLabel(role) || "Unavailable",
+    designation: getRoleLabel(role) || "Unavailable",
+    tone: role === "client" ? "green" : role === "supervisor" ? "violet" : role === "rm" ? "blue" : "slate" };
 }
 
 function notificationDetailRows(notification, translate) {
@@ -87,8 +94,9 @@ function StaffNotifications({ user }) {
       };
       const values = filterField === "all" ? [...Object.values(fields), notification.date, notification.remarks,
         notification.userName, notification.clientName, notification.username, notification.userEmail,
-        notificationSubject(notification, user, tUi), notification.senderName, notification.senderDashboard,
+        notificationSubject(notification, user, tUi), notification.senderName,
         notification.actorName, notification.managerName, tUi(getRoleLabel(notification.senderRole || notification.actorRole)),
+        tUi(notificationSenderBadge(notification).label),
         ...notificationDetailRows(notification, tUi).flat(), typeof notification.details === "string" ? tUi(notification.details) : ""] : [fields[filterField]];
       return terms.every((term) => values.some((value) => String(value || "").toLocaleLowerCase().includes(term)));
     });
@@ -98,8 +106,9 @@ function StaffNotifications({ user }) {
   const selectedVisible = filtered.some((notification) => notification.key === selectedKey);
   const selectedUpdate = selected ? readUpdates[selected.key] : null;
   const detailRows = selected ? notificationDetailRows(selected, tUi) : [];
-  const senderName = selected?.senderName || selected?.actorName || tUi("Dashboard");
+  const senderName = selected?.senderName || selected?.actorName || "";
   const senderRole = selected?.senderRole || selected?.actorRole;
+  const recipientName = user.fullName || user.username || "";
   const tasks = user.role === "rm" ? pendingPhaseReports.filter((task) => task.canSubmit !== false) : [];
 
   useEffect(() => {
@@ -178,15 +187,26 @@ function StaffNotifications({ user }) {
           <ul ref={listRef} className="notification-reader-list" aria-label={tUi("Notifications")}>
             {filtered.map((notification, index) => {
               const active = notification.key === selectedKey;
+              const sender = notificationSenderBadge(notification);
+              const subject = notificationSidebarSubject(notification, user, tUi);
+              const unread = notification.status === "Unread";
               return <li key={notification.key}><button type="button" data-notification-key={notification.key} aria-pressed={active}
                 className={`notification-reader-item${active ? " is-selected" : ""}${notification.status === "Unread" ? " is-unread" : ""}`}
                 tabIndex={active || (!selectedVisible && index === 0) ? 0 : -1}
-                aria-label={`${tUi("Open {value0} for {value1}", { value0: notification.title, value1: notificationSidebarSubject(notification, user, tUi) })} · ${tUi(notification.status)}`}
+                aria-label={`${tUi("Open {value0} for {value1}", { value0: notification.title, value1: subject })} · ${tUi(sender.designation)} · ${tUi(notification.status)}`}
                 onClick={() => openNotification(notification)} onKeyDown={(event) => navigateNotifications(event, index)}
                 data-log-title={`Open notification: ${notification.title} for ${notificationSubject(notification, user, tUi)}`}>
-                <span className="notification-reader-item-title">{notification.title}<span className="notification-reader-unread-dot" aria-label={tUi(notification.status)} /></span>
-                <time dateTime={notification.date}>{notification.dateLabel}</time>
-                <span className="notification-reader-subject">{notificationSidebarSubject(notification, user, tUi)}</span>
+                <span className="notification-reader-item-heading"><span className="notification-reader-item-title">{notification.title}</span>
+                  <span className={`notification-reader-read-icon${unread ? " is-unread" : " is-read"}`} role="img"
+                    aria-label={tUi(notification.status)} title={tUi(notification.status)} data-read-status={notification.status}>
+                    <Icon name={unread ? "mail" : "checkCircle"} size={15} />
+                  </span>
+                </span>
+                <span className="notification-reader-item-meta" title={`${notification.dateLabel} · ${subject} · ${tUi(sender.designation)}`}>
+                  <time dateTime={notification.date}>{notification.dateLabel}</time><span className="notification-reader-meta-divider" aria-hidden="true">·</span>
+                  <span className="notification-reader-subject">{subject}</span>
+                  <StatusPill className="notification-reader-sender-pill" tone={sender.tone} title={tUi(sender.designation)}>{tUi(sender.label)}</StatusPill>
+                </span>
               </button></li>;
             })}
             {!filtered.length && <li className="notification-reader-list-empty" role="status"><UiText text={loading ? "Loading notifications…" : error && !notifications.length ? "Notifications are unavailable." : notifications.length ? "No notifications match your filters." : "No notifications yet."} /></li>}
@@ -209,10 +229,9 @@ function StaffNotifications({ user }) {
             {typeof selected.details === "string" ? <p>{tUi(selected.details)}</p> : <dl>{detailRows.map(([label, value], index) => <div key={`${label}:${index}`}><dt><UiText text={label} /></dt><dd>{value}</dd></div>)}</dl>}
           </section>}
           <dl className="notification-reader-metadata">
-            <div><dt><UiText text="Sender" /></dt><dd>{senderName}{senderRole && <span>{tUi(getRoleLabel(senderRole))}</span>}</dd></div>
-            <div><dt><UiText text="Dashboard" /></dt><dd>{selected.senderDashboard ? tUi(selected.senderDashboard) : tUi(getRoleLabel(user.role))}{user.companyName && <span>{user.companyName}</span>}</dd></div>
-            <div><dt><UiText text={selected.profileId ? "Client" : "Investment Manager"} /></dt><dd>{notificationSubject(selected, user, tUi)}{selected.userEmail && <span>{selected.userEmail}</span>}</dd></div>
-            <div><dt><UiText text="Recipient" /></dt><dd>{user.fullName || user.username || tUi(getRoleLabel(user.role))}</dd></div>
+            <div><dt><UiText text="Sender" /></dt><dd>{senderName || tUi(getRoleLabel(senderRole) || "Unavailable")}{senderName && senderRole && <span>{tUi(getRoleLabel(senderRole))}</span>}</dd></div>
+            {selected.profileId && <div><dt><UiText text="Client" /></dt><dd>{notificationSubject(selected, user, tUi)}{selected.userEmail && <span>{selected.userEmail}</span>}</dd></div>}
+            <div><dt><UiText text="Recipient" /></dt><dd>{recipientName || tUi(getRoleLabel(user.role) || "Unavailable")}{recipientName && user.role && <span>{tUi(getRoleLabel(user.role))}</span>}</dd></div>
           </dl>
           {selectedUpdate?.pending && <p className="notification-details-pending" role="status"><UiText text="Marking as read…" /></p>}
           {selectedUpdate?.error && <div className="notification-details-read-error"><p role="alert">{tUi(selectedUpdate.error)}</p>

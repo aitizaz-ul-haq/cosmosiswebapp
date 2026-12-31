@@ -14,9 +14,11 @@ export function dashboardNotificationRows(data, role, translate = (value) => val
     const key = event.key || notificationEventKey(event.profileId, event.eventType, event.date);
     if (!key || !Number.isFinite(new Date(event.date).getTime())) return [];
     const profile = profiles.get(event.profileId);
-    const senderRole = event.actorRole || (event.eventType === "submitted" ? "client" : "");
+    // Legacy approval timestamps do not identify the original verifier's role.
+    const senderRole = event.actorRole || (event.eventType === "phase_report_submitted" ? "rm"
+      : ["submitted", "phase_completed", "phase_report_required"].includes(event.eventType) ? "client" : "");
     const senderName = event.actorName || (event.eventType === "created" ? profile?.createdByNameSnapshot
-      : event.eventType === "phase_report_submitted" ? event.managerName : event.eventType === "submitted" ? event.userName : "") || "";
+      : event.eventType === "phase_report_submitted" ? event.managerName : senderRole === "client" ? event.userName : "") || "";
     const roleCode = senderRole || (event.eventType === "created" ? profile?.createdByRoleSnapshot : "");
     return [{ ...event, key, date: new Date(event.date).toISOString(), dateLabel: formatDate(event.date, true),
       senderName, senderRole: roleCode || "", senderDashboard: DASHBOARDS[roleCode] || "Unavailable" }];

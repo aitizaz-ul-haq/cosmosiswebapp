@@ -52,6 +52,7 @@ const client = (n, fullName, status, extra = {}) => {
     _id: oid(500 + n), profileId: oid(500 + n), userId: oid(600 + n), username: slug, fullName, email: `${slug}@example.com`,
     phone: `+44 7700 900${String(100 + n)}`, status, onboardingType: "individual", companyId: COMPANY_ID, companyName: COMPANY,
     assignedToUserId: manager._id, assignedTo: manager._id, assignedToName: manager.fullName, assignedByName: manager.fullName,
+    createdByNameSnapshot: manager.fullName, createdByRoleSnapshot: "rm",
     sharedWithUserIds: [], sharedWithNames: [], rmRemarks: "Documents reviewed and the client has confirmed all details.",
     createdAt: daysAgo(CREATED_DAYS[n - 1]), onboarding: { status: "in_progress", currentStep: 2, completedSteps: [1] }, ...extra,
   };

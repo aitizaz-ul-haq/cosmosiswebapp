@@ -4,14 +4,134 @@ This file is the hand-off for any AI coding agent (Codex, Copilot, etc.) working
 Read sections 1–9 before changing anything. Section 10 lists what was changed recently, section 11
 lists known problems. Everything here was verified against the code unless marked *(not reviewed)*.
 
-Last updated: 2026-12-30. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
+Last updated: 2026-12-31. Repo: `aitizaz-ul-haq/cosmosiswebapp`, branch `main`.
 
 **Standing user instruction:** Whenever you change this application, update `agent.md` in the
 same task before handing it back. Record the resulting behaviour, relevant files, verification
 performed and remaining limitations; correct any descriptions made stale by the change. Keep
 the latest handoff and change log current so GitHub Copilot or another agent can continue.
 
-## Latest handoff for GitHub Copilot — 30 Dec 2026
+## Latest handoff for GitHub Copilot — 31 Dec 2026
+
+- **IM Access Control columns:** removed Username and Phone from the table and its field
+  filters. The eight remaining columns are Name, Email, Profile activation, the four saved
+  permission indicators and Actions. Updated scoped widths and permission-column alignment
+  for the shorter table. Permissions and underlying account/contact data remain unchanged.
+- Files: `IMAccessControlPage.js`, `styles/imaccesscontrol.css`, access-control documentation
+  and the existing browser fixture's search term (now a displayed email). Focused ESLint,
+  script syntax and whitespace checks pass.
+- **Six focused invented-fixture browser groups** pass on desktop light/mobile dark:
+  eight headers and matching filters, correctly aligned permission ticks/activation badges,
+  Name/Email search, intact five-switch Permissions dialog and Cancel without writes. No page
+  overflow; narrow screens retain the table's own horizontal scroll. Refreshed and visually
+  inspected `im-access-list.webp`. Evidence: `/tmp/cosmosis-im-access-columns-review/results.json`.
+  The isolated preview is stopped; the user's development `/login` returns HTTP 200. No
+  backend, live data or deployment changes; no new production build was needed.
+
+## Previous handoff — 31 Dec 2026 — Portfolio pass-key alignment
+
+- **Portfolio pass-key alignment:** Information and Documents now use the same centered gate
+  layout in the right-hand pane, including matching padding. Both embedded pass-key prompts
+  have a 420px maximum width, rounded theme-aware border and internal padding. Keypad columns
+  and masked slots shrink within the card on narrow screens; prompts taller than the pane
+  remain scrollable from the top. Unlocked readers keep their existing layouts.
+- Files: `OnboardingPortfolioModal.js` and scoped `styles/onboardingportfolio.css`. Focused
+  ESLint and whitespace checks pass. Verification behavior, separate keys and other pass-key
+  dialogs are unchanged.
+- **12 focused invented-fixture browser groups** pass across both staff roles, desktop light
+  and mobile dark. Ready Key 1/Key 2 cards have identical bounds and visible 1px borders/14px
+  radii. Separate keyboard entry, wrong-key/retry and no protected pre-gate requests remain
+  correct. Default warnings and long errors remain reachable on short screens, including
+  320px width, with no horizontal overflow. Screenshots visually inspected; evidence:
+  `/tmp/cosmosis-portfolio-passkey-review/results.json`. Existing guide screenshots show
+  unlocked readers, so no guide refresh is needed. The isolated preview is stopped and the
+  user's development `/login` returns HTTP 200. This scoped presentation change did not need
+  a new production build; no live records/accounts/storage or deployment changed.
+
+## Previous handoff — 31 Dec 2026 — notification message footer
+
+- **Notification message footer correction:** removed the Dashboard/company block beneath
+  staff notification messages. The footer now shows Sender, Client only for client-related
+  notices, and Recipient once with their role. Team/access messages no longer repeat the
+  signed-in IM in a second Investment Manager field. Known sender roles are used when names
+  are absent; unknown names no longer display Dashboard. Source `clientName` takes priority
+  over generic adapter user labels. Timestamp-only legacy completion notices no longer infer
+  a Compliance Officer author when the original actor is unavailable.
+- Files: `NotificationsPage.js`, `dashboardNotifications.js`, notification documentation,
+  existing feed/browser regressions and refreshed staff notification guide captures. This
+  changes presentation/attribution only; notification delivery and receipts are unchanged.
+- Focused ESLint, whitespace and localization (**2,964 phrases × nine languages**) pass.
+  All seven offline feed/attribution groups and **14 internal notification browser groups**
+  pass, including exact sender/client/recipient identities, account-only notices and confirmed
+  read/retry behavior. Browser evidence: `/tmp/cosmosis-notification-metadata-internal/`.
+- Another **16 focused metadata browser groups** pass across both staff roles, desktop light
+  and mobile dark: source client names override differing generic user labels; account-only
+  notices contain exactly Sender/Recipient; missing sender names show a known role once or
+  Unavailable; legacy completion timestamps do not invent authors; dashboard/company metadata
+  is absent. Evidence: `/tmp/cosmosis-notification-metadata-review/results.json`.
+- **17 notification guide captures** refreshed, **nine WebPs** changed and both role message
+  views visually inspected. Evidence: `/tmp/cosmosis-notification-metadata-guides/results.json`.
+  The isolated preview is stopped; the user's development `/login` returns HTTP 200. No live
+  accounts, records, storage or deployment changed. The prior production build predates this
+  small follow-up; this change was verified with focused lint, localization, offline and browser checks.
+
+## Previous handoff — 31 Dec 2026 — compact notifications and completed-client visibility
+
+- **Interrupted requests recovered:** the final two requests on 30 Dec were completed-client
+  visibility and compact notification entries. The earlier Reports/Portfolio/access-control
+  requests were already completed. Completed-client filtering was saved in HEAD before the
+  interruption; this task finishes its verification and the remaining notification interface.
+- **Notification entries:** each sidebar title now has a top-right accessible read/unread icon.
+  Date/time, client-or-IM name and a sender badge share one line below it, with ellipsis and
+  full tooltips for long values. Badges identify **Client**, **Compliance Officer** or **IM**
+  using the original sender; IM retains its full designation in its tooltip/accessibility label.
+  Explicit recorded actors take precedence. Legacy phase reports resolve to IM, phase completions/
+  report-required notices to Client, and final approvals to Compliance. Missing historical
+  creator roles remain Unavailable rather than assigning an invented author.
+- Existing filters/search/keyboard navigation, full-message metadata, confirmed receipts and
+  retry behavior remain available. Role badges also participate in All Fields search. Light
+  and dark icons use the existing semantic colors. Files: `NotificationsPage.js`, scoped
+  `notificationreader.css`, `dashboardNotifications.js`, `dashboardreaders.json`, notification
+  documentation, shared Compliance Help, both staff guides and guide fixture/capture helpers.
+- **Completed clients:** the client tables/lists in Clients, Onboarding Status, Submitted
+  Information, Submitted Documents and Reports exclude lifecycle `completed`; staff dashboard
+  activity/submission tables do likewise. Live refresh removes newly completed entries and
+  their open readers. Records retains gated saved information/documents and original reports
+  through Portfolio. Authorized detail/history reads, notification history and aggregate
+  completion metrics are retained. No underlying records are deleted.
+- Verification: full-source ESLint, whitespace, localization (**2,964 phrases × nine languages**),
+  client/IM guide checks and Compliance Help/Guide integrity pass. Notification browser review
+  passes **76 groups** (shared readers/alerts 46, existing internal notifications 14, compact
+  metadata/icons/source roles 16), across both staff roles, desktop light and mobile dark.
+  Seven offline feed/source-attribution groups and the existing internal/phase receipt checks
+  pass. All browser APIs use invented intercepted fixtures; no live accounts or records changed.
+  Compact UI evidence: `/tmp/cosmosis-notification-compact-review/`; shared suites retain their
+  documented `/tmp/cosmosis-dashboard-readers-browser/` and internal notification evidence.
+- **44 completed-client visibility browser groups** pass across both roles and viewports,
+  including live refresh, closing three open readers, retained Records access and historical
+  notifications. All **15 distinct onboarding-report-history browser groups** pass (five
+  manager history groups plus ten remaining history/decision/phase-notification groups).
+  Existing report-history fixtures now supply the shared notification feed and use current
+  Portfolio/sidebar-reader selectors. Offline client-report (36), saved-submission (7),
+  document-storage (78) and company document-access (14) checks also pass. Evidence:
+  `/tmp/cosmosis-completed-client-visibility/results.json` and
+  `/tmp/cosmosis-onboarding-report-history/remaining-results.json`.
+- All **16 existing Records browser groups** pass after updating obsolete page-navigation
+  expectations to the current inline Portfolio readers. Checks retain separate fresh section
+  pass keys, actual saved fields/document previews, other-client isolation, report history,
+  pagination and lifecycle refresh. Evidence:
+  `/tmp/cosmosis-verification-stages/records/results.json`. Combined browser coverage is
+  **151 distinct groups** across these five suites and the focused notification review.
+- **17 notification guide captures** were regenerated; **13 WebPs** changed and representative
+  desktop/mobile light/dark views were inspected. Guide evidence: `/tmp/cosmosis-resume-guides/`.
+  The isolated dummy-config production build passes using two build workers; all **1,108**
+  `src/` and `public/` files match the final workspace (static guide assets refreshed after
+  compilation). Existing non-fatal `/api/logs` static-render and Browserslist diagnostics remain.
+  Build/parity evidence: `/tmp/cosmosis-resume-build/{build.log,source-parity.json}`.
+- The isolated preview is stopped. The user's development server was preserved and its
+  `/login` returns HTTP 200. No live storage, account settings or deployment changed.
+
+## Previous handoff — 30 Dec 2026
 
 - **Reports → View reports sidebar reader:** manual report history now uses the same
   1440px viewport-filling reader layout as Records Reports/Documents. A searchable left
@@ -2520,7 +2640,7 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
 | `team-assessments` | GET POST PATCH | Active RM/CO only. GET requires teamId and/or memberId, company-scoped; RM sees only own authored assessments. RM POST `{teamId,memberId,rating,remarks,requestId}` requires current leadership/member and saves immutable snapshots. CO PATCH `?id=` with `{remarks,requestId}` appends dated remarks. Both writes are retry-safe; historical reads survive team changes. No edit/delete of original assessments. |
 | `notification-reads` | GET PATCH | Compliance Officer/Investment Manager account+company-scoped receipts. Legacy PATCH validates `{profileId,eventType,eventDate}`; phase/internal events require stable `eventId` and validate it/date/recipient against the scoped source ledger. Internal account/team events allow null profileId. Idempotently records first read time; changed source events409. |
 | `client-reports/onboarding` | GET POST | Staff scoped history/tasks. GET `?profileId=` merges original lifecycle/manual/verification reports; `?tasks=1` returns phase obligations and expanded internal notifications. Assigned active IM POST `{profileId,completionId,remarks,requestId}` saves a required current phase report with retry/CAS checks. |
-| `client-reports` | GET POST | Engaged clients (ongoing/on_hold/cancelled/im_verification/compliance_verification/completed (legacy awaiting_verification remains readable)): RM assigned/shared, CO company clients. GET list+counts/latest dates, `?profileId=` history and `&latest=true` newest only. Current contact fields: client `assignedToEmail`, report `authorEmail`, RM detail-only `complianceOfficerEmails` (active same-company officers). RM-only POST `{profileId,remarks,requestId}` stores immutable server-derived snapshot with idempotent UUID retry. No-store responses; no edit/delete. |
+| `client-reports` | GET POST | Engaged clients (ongoing/on_hold/cancelled/im_verification/compliance_verification, plus readable legacy awaiting_verification): RM assigned/shared, CO company clients. GET list excludes completed; authorized `?profileId=` history and `&latest=true` retain completed access for Records. Returns counts/latest dates and current contact fields: client `assignedToEmail`, report `authorEmail`, RM detail-only `complianceOfficerEmails` (active same-company officers). RM-only POST `{profileId,remarks,requestId}` stores immutable server-derived snapshot with idempotent UUID retry. No-store responses; no edit/delete. |
 | `companies`, `companies/[id]/users` | POST GET PATCH DELETE / GET DELETE | Active Super Admin management; ordinary company GET restricted to persisted membership; safe storage DTOs |
 | `companies/[id]/storage`, `storage/test-connection` | GET POST / POST | Active persisted Super Admin; protected connection lifecycle/draft validation, no credential fields in results |
 | `companies/[id]/logo` | PUT GET HEAD | Private company logo. Super Admin/primary-company CO upload one PNG/JPEG/WebP (2 MiB/4096px); persisted own-company accounts read. Verify pinned Drive ownership/content, metadata-only optimistic replacement; no extra document-grant access. |
@@ -2564,14 +2684,18 @@ All models use `mongoose.models.X || mongoose.model(...)`. DB connection is cach
   the required IM report form or related history; visible refresh preserves read state. IM actions
   require current assignment and CO reads its company. A shell-level account-scoped provider
   polls `/api/notifications` every five visible seconds; the page, bell previews and at most
-  six translucent incoming alerts share the same source and confirmed read state.
+  six translucent incoming alerts share the same source and confirmed read state. Sidebar
+  titles show a top-right read/unread icon; date/name and Client/Compliance Officer/IM sender
+  badge occupy one line below the title, with ellipsis and full tooltips where needed.
+  Message footers contain the recorded sender, relevant client and recipient; no dashboard
+  or company block is shown, and account-only notices have no duplicate Investment Manager row.
 - **Help**: both staff roles and clients share a bounded 30% search/topic control column and 70% scrollable
   information column. Topic clicks and Back to top scroll information only, honoring reduced motion;
   mobile stacks the fixed controls above the scrollable information. The topic list has independent
   scrolling when necessary. HelpMagnifier copies nested scroll positions into its inert reading clone.
   Topics use 14px labels, 22px icons and 13px counts. Once enabled, the magnifier dismisses on the
   next primary mouse/pen click, its toggle button or Escape; touch gestures remain available for sampling.
-- **Data fetching pattern**: each page `fetch("/api/...", { credentials: "include" })` in `useEffect`; global account state is in `UserContext`/`PreferencesContext`; `LanguageContext` supplies explicit UI translation. Pagination/filtering is client-side. `getDashboardPageSize` (`lib/dashboardPagination.js`) sets every paginated role to 10 records. Both roles paginate Notifications at 10 records/events per page.
+- **Data fetching pattern**: each page `fetch("/api/...", { credentials: "include" })` in `useEffect`; global account state is in `UserContext`/`PreferencesContext`; `LanguageContext` supplies explicit UI translation. Pagination/filtering is client-side. `getDashboardPageSize` (`lib/dashboardPagination.js`) sets every paginated role to 10 records. Staff Notifications instead displays matching events in its independently scrolling sidebar reader.
 - `GenericTable` preserves the selected page when fresh data arrives, including the Clients page's
   three-second visible refresh. Search text/field, page size and explicit custom-filter reset keys
   return to page 1; removed records clamp an invalid page to the final available page.
@@ -2602,7 +2726,7 @@ assigned-IM reports before final IM verification. Phase notifications connect th
 CO review. See [docs/onboarding-report-history.md](docs/onboarding-report-history.md) for permissions,
 retry behaviour, historical data and the ledger capacity limit.
 
-RM sidebar → Reports lists accessible In progress, On hold, Cancelled, IM verification, Compliance verification and Completed clients. Generate report fetches current recorded
+RM sidebar → Reports lists accessible In progress, On hold, Cancelled, IM verification and Compliance verification clients; completed clients appear in Records. Generate report fetches current recorded
 progress/phases and server time; required remarks plus Save create a dated snapshot for that client.
 Save time, actor and completion are derived on the server. Both roles have View reports (newest-first
 history with a searchable scrolling sidebar and persistent larger report pane) and Latest report
@@ -2661,7 +2785,7 @@ Client sidebar → **Onboarding** (`OnboardingPage`): a timeline of Phase 0–6.
 - `OnboardingPage` loads saved forms through `/api/client-onboarding`; client status/contact is refreshed through `ClientOnboardingAccessProvider`. Saved subsection progress refreshes visible manager/officer status, clients, submissions and home dashboards. Non-individual types retain the coming-soon message. Final Phase 6 requires actual Identity and Proof of Address documents and stores a protected full snapshot after provider ownership checks.
 
 ### Submissions (saved form records)
-`SubmissionsPage` (Investment Manager + Compliance Officer): pass key gate (`PassKeyGate` with `section="information"` → `/api/me/passkeys/verify`, 4-digit keypad, Pass Key 1, default `0000` must be changed first, asked on every open; **client-side gate only**) → paginated accordion of engaged clients (ongoing/on_hold/cancelled/im_verification/compliance_verification/completed (legacy awaiting_verification remains readable)) → per-phase rows (`PhaseRow`) → `SubmissionViewModal`.
+`SubmissionsPage` (Investment Manager + Compliance Officer): pass key gate (`PassKeyGate` with `section="information"` → `/api/me/passkeys/verify`, 4-digit keypad, Pass Key 1, default `0000` must be changed first, asked on every open; **client-side gate only**) → paginated accordion of engaged clients (ongoing/on_hold/cancelled/im_verification/compliance_verification (legacy awaiting_verification remains readable)) → per-phase rows (`PhaseRow`) → `SubmissionViewModal`. Completed clients' saved information is available in Records → View information/Portfolio instead.
 `ClientSubmissionsPage` shows only the completed client's own saved phases (no staff accordion or pass key gate), with All Fields / Phase number / Phase name / Status search. The shared client gate mounts this page and its viewers only at lifecycle `completed`; On hold/Cancelled show the same centered status panel as Onboarding, verification stages show review notices and other incomplete states show the completion-required notice. All blocked backgrounds contain only safe progress summaries. `useSavedOnboarding` refreshes protected summaries/details; `buildSavedSubmissions` includes saved drafts, exact applicable values and recorded dates, with individual subsection completion states. Blank or legacy seeded profiles have no invented rows. A completed client's **Edit** opens the matching saved form via `?menu=onboarding&phase=&section=`. Saving returns to IM verification and closes both submitted pages until completion again. Normal draft forms remain in Onboarding. The unfinished Notify action was removed; automatic notifications remain deferred. Contact Investment Manager opens the system email app.
 
 All six phase data views share a 1200px maximum width, capped to the content stage, and have
@@ -2693,7 +2817,7 @@ API replacement and deletion do not add controls or alter existing review screen
 `docs/google-drive-storage.md` for endpoint payloads, setup, cleanup scheduling and verification.
 
 `SubmittedDocumentsPage` serves Compliance Officer and Investment Manager roles with a fresh page-scoped pass key gate (`PassKeyGate`, `section="documents"`, Pass Key 2) →
-primary/explicitly-granted company client table for officers, assigned/shared-client table for Investment Managers (Client Name, Documents Uploaded, Total Storage Used) → Review → Document Viewer.
+primary/explicitly-granted company client table for officers, assigned/shared-client table for Investment Managers (Client Name, Documents Uploaded, Total Storage Used) → Review → Document Viewer. Staff tables exclude completed clients, whose documents remain in Records → View docs/Portfolio.
 The reader matches Reports: titles and file details in a searchable left sidebar, selected
 PDF/image/text preview on the right, independently scrolling content and a stacked mobile layout.
 The first available permitted document opens initially; sidebar buttons switch files immediately.
@@ -2797,6 +2921,32 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 31 Dec 2026 — Remove Username and Phone from IM Access Control
+- Keep Name, Email, activation, permission indicators and Actions; remove the two columns
+  from field filters and adjust table widths/alignment. Refresh the table guide capture.
+- Scope changes to this table; account data and permission controls remain unchanged.
+
+### 31 Dec 2026 — Center and border both Portfolio pass-key prompts
+- Use a shared gate layout for Information and Documents, centering both prompts in the
+  same right-hand pane position. Add a matching rounded border and responsive internal
+  keypad sizing; tall prompts retain accessible scrolling on short screens.
+- Keep the presentation scoped to Portfolio. Verification evidence is in the latest handoff.
+
+### 31 Dec 2026 — Correct notification message details and remove Dashboard information
+- Remove the dashboard/company metadata; show the recorded sender, relevant client and
+  recipient without duplicating account-only recipients. Use known role/Unavailable fallbacks
+  and avoid assigning a verifier from a historical completion timestamp alone.
+- Keep the notification sidebar badges, complete messages and confirmed receipts intact.
+  Verification and guide refresh evidence are recorded in the latest handoff.
+
+### 31 Dec 2026 — Finish compact notifications and completed-client visibility verification
+- Show a top-right read/unread icon and one-line date/name/sender-role metadata on notification
+  sidebar entries. Preserve saved actors, receipt retries, full messages and responsive themes;
+  infer only known legacy event sources and leave unknown historical creators Unavailable.
+- Complete regression verification of saved completed-client filters while keeping Records'
+  protected readers and report history available. Refresh staff guidance, translations and
+  13 guide images. See latest handoff for verification results and evidence.
 
 ### 30 Dec 2026 — Manual View reports sidebar and report pane
 - Replace the manual report history table/detail switching with the shared wide reader layout:
@@ -4288,13 +4438,19 @@ treating historical work as uncommitted.
 
 **User-requested upcoming work (recorded 16 Oct; implement when directed)**
 - Onboarding persistence was completed on 18 Dec 2026; unsupported account types remain separate follow-ups.
-- Client/Compliance internal notification types were completed on 30 Dec 2026. External email generation, push/toast delivery and client/platform inboxes remain separate follow-ups.
+- Client/Compliance internal notification types, dashboard title toasts and bell previews were completed on 30 Dec 2026. External email/push delivery and client/platform inboxes remain separate follow-ups.
 - Complete the superadmin audit trail for user clicks, including user name, date/time and clicked button title; build on the existing logger.
 - The four role dashboard redesigns were completed on 20 Oct using the supplied images (latest handoff above).
 
 ## 12. How to verify changes (what has worked here)
 
-- Dashboard readers/alerts: `node scripts/check-dashboard-notification-feed.cjs` (6 isolated
+- Completed-client visibility: against the isolated preview with external Playwright
+  `NODE_PATH`, run `BASE=http://localhost:3101 node scripts/check-completed-client-visibility-browser.cjs`.
+  Mixed completed/operational fixtures exercise both staff roles and desktop/mobile, live row
+  and open-reader removal, Records' separate pass keys/information/documents/report history,
+  dashboard tables and retained historical notification messages. The existing Records and
+  onboarding-report-history browser suites use the inline Portfolio/notification readers.
+- Dashboard readers/alerts: `node scripts/check-dashboard-notification-feed.cjs` (7 isolated
   server/normalization groups), and against the isolated localhost preview with external
   Playwright `NODE_PATH`, `BASE=http://localhost:3101 node scripts/check-dashboard-readers-browser.cjs`
   (46 groups). Existing internal notification (14), phase notification (5) and onboarding

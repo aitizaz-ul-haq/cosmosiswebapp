@@ -737,6 +737,7 @@ export const userGuideTopics = [
     steps: [
       notificationsSidebar,
       step("notif-open-button", "Select a notification title in the left sidebar to read its complete message and recorded details on the right."),
+      step("notif-open-button", "Each title shows the sender role, date and name on one line, with a read or unread icon in the top-right corner."),
       step("notif-modal", "Read the title, full message, date and affected client or account. Selecting a notification saves its Read status for your account."),
       step("notif-close", "Choose another title to continue reading."),
       step("notif-alerts", "New notifications appear across dashboard pages as up to six translucent green and purple title alerts. Dismiss an alert with its close button; selecting its title opens that notification in the reader."),

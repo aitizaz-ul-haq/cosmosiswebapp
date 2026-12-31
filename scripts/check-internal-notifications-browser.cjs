@@ -51,6 +51,14 @@ async function run(browser, pdf, mobile) {
     await item.click();
     await eventually(() => detail.getAttribute("data-notification-detail").then(value => value === key), `Open inline notification ${title}`);
   };
+  const assertMetadata = async (entries) => {
+    const rows = await detail.locator(".notification-reader-metadata > div").evaluateAll(nodes => nodes.map(node => ({
+      label: node.querySelector("dt").textContent.trim(),
+      values: node.querySelector("dd").innerText.split("\n").map(value => value.trim()).filter(Boolean),
+    })));
+    assert.deepEqual(rows, entries.map(([label, ...values]) => ({ label, values })), "Metadata contains only the actual sender, related client and one recipient");
+    assert.equal(await detail.locator(".notification-reader-metadata dt").filter({ hasText: /^Dashboard$/ }).count(), 0);
+  };
   const label = mobile ? "dark/mobile" : "light/desktop";
   try {
     await h.go("notifications");
@@ -75,20 +83,23 @@ async function run(browser, pdf, mobile) {
       failRead = false; await detail.getByRole("button", { name: "Retry", exact: true }).click();
       await detail.getByText("Read", { exact: true }).waitFor();
       assert.equal(reads.size, 1);
-      assert((await detail.locator(".notification-reader-metadata").innerText()).includes("Fixture Investment Manager"));
+      await assertMetadata([["Sender", "Invented Compliance Officer", "Compliance Officer"],
+        ["Recipient", "Fixture Investment Manager", "Investment Manager"]]);
     });
-    await check(`${label}: approval details retain original remarks, sender dashboard and report-history action`, async () => {
+    await check(`${label}: approval details retain original remarks, exact sender/client/recipient metadata and report-history action`, async () => {
       await open("Client registration approved");
       await detail.getByText("Invented decision remarks retained in full.", { exact: true }).waitFor();
       assert(await detail.getByRole("button", { name: "Reports", exact: true }).isVisible());
-      const metadata = await detail.locator(".notification-reader-metadata").innerText();
-      assert(metadata.includes("Invented Compliance Officer")); assert(metadata.includes("Compliance Officer dashboard"));
+      await assertMetadata([["Sender", "Invented Compliance Officer", "Compliance Officer"],
+        ["Client", "Invented Notification Client"], ["Recipient", "Fixture Investment Manager", "Investment Manager"]]);
       await detail.getByText("Read", { exact: true }).waitFor();
       assert.equal(reads.size, 2, "Same-time events have independent receipts");
     });
     await check(`${label}: profile-free team notices keep durable read status across reload`, async () => {
       await open("Team leader role assigned"); await detail.getByText("Read", { exact: true }).waitFor();
       assert((await detail.innerText()).includes("Invented Growth Team"));
+      await assertMetadata([["Sender", "Invented Compliance Officer", "Compliance Officer"],
+        ["Recipient", "Fixture Investment Manager", "Investment Manager"]]);
       await h.go("notifications");
       await page.getByRole("combobox", { name: "Filter notifications by read status" }).selectOption("read");
       assert.equal(await items.count(), 3);
