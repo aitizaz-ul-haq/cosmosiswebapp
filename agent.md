@@ -13,6 +13,26 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 31 Dec 2026
 
+- **IM dashboard loading flash:** the dashboard's data effect now depends on stable
+  role/account/company identity rather than the complete `user` object. The 15-second
+  `/api/me` access refresh and window focus/visibility checks can update the user without
+  restarting the initial page loader. Client summaries continue refreshing every three
+  visible seconds. Initial navigation/account changes retain normal loading behavior.
+- File: `RMDashboard.js`. Focused ESLint, regression-script syntax and whitespace checks pass.
+- **12 isolated invented-fixture browser groups** pass across desktop light/mobile dark:
+  delayed initial data retains the normal loader; three-second client polling updates counts;
+  repeated focus/visibility refreshes and the actual 15-second access poll produce zero new
+  loader insertions. The selected progress filter and interactive content remain available.
+  Deactivation still redirects to login; no unexpected API requests, runtime errors or
+  unhandled rejections occurred. The baseline reproduced the original flash on each focus/
+  visibility refresh. Evidence: `/tmp/cosmosis-im-dashboard-loading-fixed/results.json` and
+  `/tmp/cosmosis-im-dashboard-loading-baseline/results.json`.
+- The isolated preview is stopped and the user's development `/login` returns HTTP 200.
+  This scoped effect-dependency fix did not need a production build or guide refresh;
+  live records, permissions and deployment are unchanged.
+
+## Previous handoff — 31 Dec 2026 — Shorter IM permission titles
+
 - **Shorter IM permission titles:** removed “Submitted” from the three permission labels.
   The table headers, field filters and Permissions dialog now use Information access,
   Documents access and Download data. Matching notification labels, Compliance Help,
@@ -2933,6 +2953,13 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 31 Dec 2026 — Stop IM dashboard reloading during background access checks
+- Key the dashboard data effect to role/account/company identity. Previously every refreshed
+  `/api/me` user object restarted the effect and showed the shared loader for at least
+  1.2 seconds, including on the 15-second permission poll and returning to the tab.
+- Keep initial loading, three-second client refresh and live permission/session checks.
+  Verification details are recorded in the latest handoff.
 
 ### 31 Dec 2026 — Shorten IM permission titles
 - Removed “Submitted” from Information access, Documents access and Download data across

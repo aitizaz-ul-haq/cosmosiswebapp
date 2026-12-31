@@ -18,11 +18,13 @@ export default function RMDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [progressFilter, setProgressFilter] = useState("all");
+  const accountIdentity = user ? `${user.role}:${user._id || user.id}:${user.companyId?._id || user.companyId || ""}` : "";
 
   useDashboardPageLoading(loading);
 
+  // Access checks replace the user object; only an account change restarts initial loading.
   useEffect(() => {
-    if (!user) return;
+    if (!accountIdentity) return;
     let active = true;
     setLoading(true);
     const load = async () => {
@@ -40,7 +42,7 @@ export default function RMDashboard() {
     };
     const stop = watchVisibleRefresh(load, 3000);
     return () => { active = false; stop(); };
-  }, [user]);
+  }, [accountIdentity]);
 
   const navigate = (menu) => router.push(`/dashboard?menu=${menu}`);
   const events = useMemo(() => clientEvents(clients), [clients]);
