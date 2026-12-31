@@ -13,6 +13,18 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 31 Dec 2026
 
+- **Shorter IM permission titles:** removed “Submitted” from the three permission labels.
+  The table headers, field filters and Permissions dialog now use Information access,
+  Documents access and Download data. Matching notification labels, Compliance Help,
+  nine-language translations, existing test expectations and access-control documentation
+  use the same wording. Permission keys, descriptions and access behavior are unchanged.
+- Verification: focused ESLint, localization (2,964 phrases × nine languages), all 18 offline
+  internal-notification groups, modified browser-script syntax and whitespace checks pass.
+  This copy-only follow-up did not rerun browser suites or a production build; existing
+  guide screenshots retain their previous captures.
+
+## Previous handoff — 31 Dec 2026 — IM Access Control columns
+
 - **IM Access Control columns:** removed Username and Phone from the table and its field
   filters. The eight remaining columns are Name, Email, Profile activation, the four saved
   permission indicators and Actions. Updated scoped widths and permission-column alignment
@@ -157,8 +169,8 @@ the latest handoff and change log current so GitHub Copilot or another agent can
   This presentation change did not require a new production build or live data access.
   The isolated preview is stopped; the original development `/login` still returns HTTP 200.
 
-- **IM Access Control permission columns:** the table now shows Submitted information access,
-  Submitted documents access, Download submitted data and Add clients as separate columns.
+- **IM Access Control permission columns:** the table now shows Information access,
+  Documents access, Download data and Add clients as separate columns.
   Enabled configured flags show a green tick; disabled flags show a muted dash. Each value
   has a translated Enabled/Disabled accessible label and tooltip. Profile activation retains
   its existing Active/Inactive badge; inactive accounts can still display their configured
@@ -2921,6 +2933,15 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 31 Dec 2026 — Shorten IM permission titles
+- Removed “Submitted” from Information access, Documents access and Download data across
+  IM Access Control headers/filters/dialogs, matching notification labels, Compliance Help
+  and nine-language translations. Updated existing test expectations and documentation;
+  underlying permission flags and descriptions are unchanged.
+- Focused ESLint, localization, 18 offline notification groups, browser-script syntax and
+  whitespace checks pass. Browser suites/build and guide captures were not rerun for this
+  copy-only change.
 
 ### 31 Dec 2026 — Remove Username and Phone from IM Access Control
 - Keep Name, Email, activation, permission indicators and Actions; remove the two columns

@@ -75,7 +75,7 @@ async function run(browser, pdf, mobile) {
     await check(`${label}: permission notices retain switch details and retry failed reads inline`, async () => {
       failRead = true; await open("IM access changed");
       await detail.getByRole("alert").waitFor();
-      assert((await detail.innerText()).includes("Download submitted data: Disabled"));
+      assert((await detail.innerText()).includes("Download data: Disabled"));
       assert((await detail.innerText()).includes("Add clients: Enabled"));
       assert.equal(await detail.getByRole("button", { name: "Reports", exact: true }).count(), 0);
       assert.equal(reads.size, 0); assert.equal(await items.first().getAttribute("class").then(value => value.includes("is-unread")), true);

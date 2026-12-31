@@ -16,7 +16,7 @@ const checks = [], captures = [];
 const defaults = () => ({ submittedInformation: true, submittedDocuments: true, downloadData: true, addClients: true });
 const oid = (value) => value.toString(16).padStart(24, "0");
 const json = (route, body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-const titles = ["Profile activation", "Submitted information access", "Submitted documents access", "Download submitted data", "Add clients"];
+const titles = ["Profile activation", "Information access", "Documents access", "Download data", "Add clients"];
 async function check(name, work) { await work(); checks.push(name); console.log(`ok ${checks.length} - ${name}`); }
 async function capture(target, name) {
   const file = path.join(root, "public/images/user-guide", `${name}.webp`);

@@ -30,8 +30,8 @@ const NOTIFICATION_FILTER_COLUMNS = [
 ];
 const NOTIFICATION_FILTER_FIELDS = NOTIFICATION_FILTER_COLUMNS.map((column) => column.accessorKey);
 const NOTIFICATION_PERMISSION_LABELS = {
-  isActive: "Profile activation", submittedInformation: "Submitted information access",
-  submittedDocuments: "Submitted documents access", downloadData: "Download submitted data", addClients: "Add clients",
+  isActive: "Profile activation", submittedInformation: "Information access",
+  submittedDocuments: "Documents access", downloadData: "Download data", addClients: "Add clients",
 };
 
 function notificationSubject(notification, user, translate) {

@@ -14,8 +14,8 @@ const COPY = {
   team_lead_removed: ["Team leader role removed", "{officer} removed your team leader role in {team}."],
   team_updated: ["Team updated", "{officer} updated your team, {team}."],
 };
-const PERMISSIONS = { isActive: "Profile activation", submittedInformation: "Submitted information access",
-  submittedDocuments: "Submitted documents access", downloadData: "Download submitted data", addClients: "Add clients" };
+const PERMISSIONS = { isActive: "Profile activation", submittedInformation: "Information access",
+  submittedDocuments: "Documents access", downloadData: "Download data", addClients: "Add clients" };
 
 export function internalNotificationRows(events, translate = (value) => value) {
   return (events || []).flatMap((event) => {

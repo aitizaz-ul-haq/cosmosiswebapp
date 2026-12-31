@@ -276,7 +276,7 @@ async function main() {
     users[0].internalNotificationEvents[0].details.changes.push({ permission: "submittedInformation", enabled: true });
     const rows = internalNotificationRows(await feed.readInternalNotifications(actor), translate);
     const access = rows.find((row) => row.type === "im_access_changed");
-    assert(access.description.includes("Download submitted data: Disabled")); assert(access.description.includes("Submitted information access: Enabled"));
+    assert(access.description.includes("Download data: Disabled")); assert(access.description.includes("Information access: Enabled"));
     assert(access.description.includes("Original Compliance Officer"));
     assert(rows.find((row) => row.type === "team_removed").description.includes("Original Deleted Team"));
     const approval = rows.find((row) => row.type === "compliance_approval"); assert.equal(approval.reportId, uuid(40)); assert.equal(approval.remarks, "Approval report text.");

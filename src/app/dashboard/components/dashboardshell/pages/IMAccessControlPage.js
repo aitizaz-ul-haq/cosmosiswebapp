@@ -16,11 +16,11 @@ const GROUPS = [
     { key: "isActive", title: "Profile activation", description: "Allow this Investment Manager to log in. Turning this off also ends access for existing sessions." },
   ] },
   { title: "Data access control", icon: "shield", controls: [
-    { key: "submittedInformation", title: "Submitted information access", description: "Allow access to clients' submitted onboarding information." },
-    { key: "submittedDocuments", title: "Submitted documents access", description: "Allow access to clients' submitted documents and document previews." },
+    { key: "submittedInformation", title: "Information access", description: "Allow access to clients' submitted onboarding information." },
+    { key: "submittedDocuments", title: "Documents access", description: "Allow access to clients' submitted documents and document previews." },
   ] },
   { title: "Download access", icon: "file", controls: [
-    { key: "downloadData", title: "Download submitted data", description: "Allow downloads of submitted information and documents when the related data access is enabled." },
+    { key: "downloadData", title: "Download data", description: "Allow downloads of submitted information and documents when the related data access is enabled." },
   ] },
   { title: "Client creation", icon: "userPlus", controls: [
     { key: "addClients", title: "Add clients", description: "Allow this Investment Manager to add new clients." },

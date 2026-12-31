@@ -39,7 +39,7 @@ export const complianceHelpSections = [
       { title: "Permissions", action: "Choose Permissions beside an Investment Manager.", note: "Changes take effect after you save. Each data permission is controlled separately." },
       { title: "Profile activation", action: "Allow this Investment Manager to log in. Turning this off also ends access for existing sessions." },
       { title: "Data access control", action: "Allow access to clients' submitted onboarding information.", data: "Allow access to clients' submitted documents and document previews." },
-      { title: "Download submitted data", action: "Allow downloads of submitted information and documents when the related data access is enabled." },
+      { title: "Download data", action: "Allow downloads of submitted information and documents when the related data access is enabled." },
       { title: "Add clients", action: "Allow this Investment Manager to add new clients." },
       { title: "Save Changes", action: "Switch permissions on or off, then choose Save Changes." },
     ],

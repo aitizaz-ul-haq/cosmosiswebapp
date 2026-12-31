@@ -2,14 +2,14 @@
 
 Compliance Officer → **Management → IM Access Control** lists all Investment Managers in the officer's own company, including inactive accounts. **Permissions** opens the latest saved settings for that IM. Edit the switches and choose **Save Changes**; **Cancel** discards the draft.
 
-The table identifies each Investment Manager by Name and Email, followed by Profile activation, separate Submitted information access, Submitted documents access, Download submitted data and Add clients columns, and Actions. A tick means the saved permission is enabled; a dash means disabled, with accessible Enabled/Disabled labels. Profile activation retains its Active/Inactive badge. Permission ticks show the configured settings independently of activation, so inactive accounts can still have enabled permission flags. The displayed columns support the existing search/filter controls and update after confirmed saves or visible refresh. Narrow screens scroll within the table.
+The table identifies each Investment Manager by Name and Email, followed by Profile activation, separate Information access, Documents access, Download data and Add clients columns, and Actions. A tick means the saved permission is enabled; a dash means disabled, with accessible Enabled/Disabled labels. Profile activation retains its Active/Inactive badge. Permission ticks show the configured settings independently of activation, so inactive accounts can still have enabled permission flags. The displayed columns support the existing search/filter controls and update after confirmed saves or visible refresh. Narrow screens scroll within the table.
 
 | Control | Effect when switched off |
 | --- | --- |
 | Profile activation | Blocks IM login and authenticated API requests from existing IM sessions. |
-| Submitted information access | Blocks saved onboarding answers and submitted-information viewers. |
-| Submitted documents access | Blocks submitted document lists, files and previews. |
-| Download submitted data | Blocks application download requests and attachment-only file responses; disables Open Document in New Tab and hides the PDF toolbar in the application viewer. |
+| Information access | Blocks saved onboarding answers and submitted-information viewers. |
+| Documents access | Blocks submitted document lists, files and previews. |
+| Download data | Blocks application download requests and attachment-only file responses; disables Open Document in New Tab and hides the PDF toolbar in the application viewer. |
 | Add clients | Disables Add Client and rejects client creation through both supported creation APIs. |
 
 All four `User.imPermissions` flags default to enabled for existing and new IMs; `User.isActive` controls activation. The controls are independent: downloading a document also requires its data access. Filled onboarding PDFs contain both submitted answers and document information, so they require both data permissions. Final IM verification also requires both; report remarks and Records lists remain available without exposing saved answers or disabled document content.
