@@ -13,6 +13,41 @@ the latest handoff and change log current so GitHub Copilot or another agent can
 
 ## Latest handoff for GitHub Copilot — 31 Dec 2026
 
+- **All-page IM loading follow-up:** fixed the four remaining user-object-dependent data
+  effects in Clients, Awaiting Registry, Scheduled Onboarding and Onboarding Status. They now
+  load/reset by stable role/account/company identity, preserving open drafts, details and
+  timelines across background `/api/me` updates. Clients/Onboarding Status retain their
+  three-second polling; Registry/Scheduled explicitly retain the prior fifteen-second list
+  refresh and focus/visibility refresh without restarting the blocking loader.
+- The full IM/client source audit found the other IM destinations already use stable
+  identities or have no background loading effect. Client dashboard/status polling,
+  onboarding forms, saved information/documents, Settings, Help and User Guide do not
+  restart page loading on unchanged status refreshes; genuine lifecycle changes still close
+  blocked forms/readers. No client source changes were needed.
+- Files: `ClientsPage.js`, `RegistryPage.js`, `ScheduledPage.js`, `OnboardingStatusPage.js`.
+  Focused ESLint and whitespace checks pass. All nine existing IM permission/revocation
+  browser groups and all eleven client submitted-access browser groups pass using invented,
+  intercepted state.
+- **54 all-page browser groups** pass: all sixteen IM sidebar destinations and all seven
+  client destinations in desktop light/mobile dark. Changed same-account user fields,
+  repeated focus/visibility events and browser timers advanced beyond the fifteen-second
+  poll produced zero new loader insertions. IM drafts/details/timelines, the open client
+  onboarding phase and completed-client information/document readers remain open. Actual
+  creation revocation and client On hold transitions still close restricted views. No
+  unexpected APIs, runtime errors or unhandled rejections occurred. Evidence:
+  `/tmp/cosmosis-all-pages-loading-review/results.json`; client gate suite:
+  `/tmp/cosmosis-client-access-loader-review/results.json`.
+- **Four additional natural-timer groups** pass on the affected IM pages after actual
+  sixteen-second waits: the fifteen-second access poll ran, no loader reappeared, content
+  stayed interactive and each open draft/details/timeline remained intact. Evidence:
+  `/tmp/cosmosis-im-natural-poll-review/results.json`. Combined coverage is 58 focused
+  loading groups plus the 20 existing IM/client access groups.
+- The isolated preview is stopped; the user's development `/login` returns HTTP 200.
+  No live records, account permissions or deployment changed. This scoped loading fix
+  did not require a production build or guide screenshot refresh.
+
+## Previous handoff — 31 Dec 2026 — IM home dashboard loading flash
+
 - **IM dashboard loading flash:** the dashboard's data effect now depends on stable
   role/account/company identity rather than the complete `user` object. The 15-second
   `/api/me` access refresh and window focus/visibility checks can update the user without
@@ -2953,6 +2988,14 @@ Their **width/height must not change** (`.onb-modal { width:80vw; max-width:80vw
 ---
 
 ## 10. Change log — what was done in the last four days
+
+### 31 Dec 2026 — Audit every IM/client page and stop remaining IM loading flashes
+- Replace whole-user data dependencies in Clients, Awaiting Registry, Scheduled Onboarding
+  and Onboarding Status with stable account/company/role identities. Keep background client
+  data updates and live permissions while preserving initial navigation/account loading.
+- Audit all other IM and client destinations, form snapshot handling, status/permission
+  gates and shared loader boundaries. Client status refreshes already avoid repeated page
+  loading, so no client behavior change was necessary. Verification is in the latest handoff.
 
 ### 31 Dec 2026 — Stop IM dashboard reloading during background access checks
 - Key the dashboard data effect to role/account/company identity. Previously every refreshed

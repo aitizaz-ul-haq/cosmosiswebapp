@@ -24,11 +24,13 @@ import {
   ModalTextarea,
 } from "./modalkit/ModalKit";
 import { logUIAction } from "@/lib/logUIAction";
+import { watchVisibleRefresh } from "@/lib/liveRefresh";
 import ScheduleOnboardingModal from "./scheduling/ScheduleOnboardingModal";
 
 export default function RegistryPage() {
   const { t: tUi } = useTranslation();
   const { user } = useUser();
+  const accountIdentity = user ? `${user.role}:${user._id || user.id}:${user.companyId?._id || user.companyId || ""}` : "";
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -50,8 +52,8 @@ export default function RegistryPage() {
 
   useEffect(() => {
     let isMounted = true;
+    setLoading(true);
     const load = async () => {
-      setLoading(true);
       setError("");
       try {
         const res = await fetch("/api/clients?status=register", {
@@ -70,12 +72,13 @@ export default function RegistryPage() {
         if (isMounted) setLoading(false);
       }
     };
-    if (user) load();
-    else setLoading(false);
+    const stop = accountIdentity ? watchVisibleRefresh(load, 15000) : () => {};
+    if (!accountIdentity) setLoading(false);
     return () => {
       isMounted = false;
+      stop();
     };
-  }, [user]);
+  }, [accountIdentity]);
 
   const getId = (client) => client?.profileId || client?.userId || client?._id || null;
 

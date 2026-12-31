@@ -108,6 +108,7 @@ function SharePanel({ form, rmUsers, onSharedChange, onToggleRm }) {
 export default function ClientsPage() {
   const { t: tUi } = useTranslation();
   const { user } = useUser();
+  const accountIdentity = user ? `${user.role}:${user._id || user.id}:${user.companyId?._id || user.companyId || ""}` : "";
   const canAddClient = hasImPermission(user, "addClients");
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -382,13 +383,13 @@ export default function ClientsPage() {
         }
       }
     };
-    const stop = user ? watchVisibleRefresh(loadClients, 3000) : () => {};
-    if (!user) setLoading(false);
+    const stop = accountIdentity ? watchVisibleRefresh(loadClients, 3000) : () => {};
+    if (!accountIdentity) setLoading(false);
     return () => {
       isMounted = false;
       stop();
     };
-  }, [user?.companyId, user]);
+  }, [accountIdentity]);
 
   useEffect(() => {
     if (!showInfoModal || !infoClient) return;

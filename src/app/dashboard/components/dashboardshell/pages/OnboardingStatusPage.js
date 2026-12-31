@@ -658,7 +658,7 @@ function ClientRow({
 
 export default function OnboardingStatusPage({ onNavigate }) {
   const { user } = useUser();
-  const identity = `${user?.role || ""}:${user?.companyId || ""}:${user?.id || user?._id || ""}`;
+  const identity = user ? `${user.role}:${user.companyId?._id || user.companyId || ""}:${user.id || user._id || ""}` : "";
   const identityRef = useRef(identity);
   identityRef.current = identity;
   const refreshGeneration = useRef(0);
@@ -745,13 +745,13 @@ export default function OnboardingStatusPage({ onNavigate }) {
         if (isMounted) setLoading(false);
       }
     };
-    const stopRefresh = user ? watchVisibleRefresh(load) : () => {};
-    if (!user) setLoading(false);
+    const stopRefresh = identity ? watchVisibleRefresh(load) : () => {};
+    if (!identity) setLoading(false);
     return () => {
       isMounted = false;
       stopRefresh();
     };
-  }, [identity, user]);
+  }, [identity]);
 
   const rows = useMemo(
     () =>
